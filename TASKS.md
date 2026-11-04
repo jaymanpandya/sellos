@@ -333,7 +333,7 @@ The regression milestones are tasks in this file (SOS-REG-0 to SOS-REG-6, and SO
 - **Priority:** P0
 - **Story Points:** 5
 - **Dependencies:** none
-- **Status:** Not Started
+- **Status:** In Progress
 
 ### SOS-P0-08: Write the deployment scripts
 - **Epic:** Platform foundations and DevOps
