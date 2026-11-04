@@ -18,6 +18,7 @@ export function applyCompanyTheme(company) {
 	root.style.setProperty("--sos-brand", company.brandColor);
 	// The dark and light shades are derived from the company colour in a later story.
 	root.style.setProperty("--sos-brand-dark", company.brandColor);
+	root.style.setProperty("--sos-brand-mid", company.brandColor);
 }
 
 export async function loadSession() {

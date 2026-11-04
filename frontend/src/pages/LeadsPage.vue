@@ -75,7 +75,13 @@
 			class="field mt-4"
 			@input="load"
 		/>
-		<p v-if="!leads.length" data-testid="sellos-leads-empty" class="mt-4 text-ink-muted">
+		<p v-if="loadError" data-testid="sellos-leads-error" role="alert" class="mt-4 text-accent">
+			{{ loadError }}
+		</p>
+		<p v-else-if="loading" data-testid="sellos-leads-loading" class="mt-4 text-ink-muted">
+			Loading leads.
+		</p>
+		<p v-else-if="!leads.length" data-testid="sellos-leads-empty" class="mt-4 text-ink-muted">
 			No leads yet.
 		</p>
 		<ul class="mt-4 divide-y divide-line rounded-input border border-line bg-surface">
@@ -107,7 +113,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import { CLIENT_TYPES, crmApi } from "../crm/crmApi";
+import { CLIENT_TYPES, crmApi, serverMessage } from "../crm/crmApi";
 
 const route = useRoute();
 const router = useRouter();
@@ -118,6 +124,8 @@ const leads = ref([]);
 const search = ref("");
 const creating = ref(false);
 const error = ref("");
+const loadError = ref("");
+const loading = ref(true);
 const form = reactive({
 	client_name: "",
 	client_type: "Buyer",
@@ -129,18 +137,28 @@ const form = reactive({
 });
 
 async function load() {
-	leads.value = (await crmApi.listLeads(search.value)).message || [];
+	loading.value = true;
+	loadError.value = "";
+	try {
+		leads.value = (await crmApi.listLeads(search.value)) || [];
+	} catch (e) {
+		leads.value = [];
+		loadError.value = serverMessage(e, "The leads could not be loaded.");
+		console.error("list_leads failed", e);
+	} finally {
+		loading.value = false;
+	}
 }
 
 async function create() {
 	error.value = "";
 	try {
 		const { source, ...clientValues } = form;
-		const client = (await crmApi.saveClient(clientValues)).message;
-		const lead = (await crmApi.saveLead({ client: client.name, source })).message;
+		const client = await crmApi.saveClient(clientValues);
+		const lead = await crmApi.saveLead({ client: client.name, source });
 		router.push(`${basePath.value}/${lead.lead.name}`);
 	} catch (e) {
-		error.value = "The lead could not be saved.";
+		error.value = serverMessage(e, "The lead could not be saved.");
 	}
 }
 
