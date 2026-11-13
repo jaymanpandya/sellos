@@ -71,6 +71,36 @@ def get_provisioner_password():
 	)
 
 
+def read_keychain_item(service):
+	"""(value, failure) for the macOS login Keychain item `service`. The value is None when the item
+	cannot be read, and the failure never holds it (SOS-N21A).
+
+	Commands run only in this package (SOS-P1-02, sellos/provisioning/test_p1_02_worker.py), so code
+	elsewhere that needs a Keychain item, such as the bake-off's provider keys, reads it through here.
+	"""
+	if sys.platform != "darwin":
+		return None, "the Keychain is only read on macOS"
+	security = shutil.which("security")
+	if not security:
+		return None, "the macOS security command was not found"
+	try:
+		result = subprocess.run(
+			[security, "find-generic-password", "-s", service, "-w"],
+			stdin=subprocess.DEVNULL,
+			capture_output=True,
+			text=True,
+			timeout=30,
+			check=False,
+		)
+	except (OSError, subprocess.SubprocessError):
+		# The exception may carry the command's output. Drop it and say only what failed.
+		return None, "the security command could not be run"
+	value = result.stdout.rstrip("\n")
+	if result.returncode == 0 and value:
+		return value, None
+	return None, f"the security command exited {result.returncode}"
+
+
 def child_env(password, base=None):
 	"""A copy of the environment for a child process, with the password in it and nowhere else."""
 	env = dict(os.environ if base is None else base)
