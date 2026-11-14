@@ -264,6 +264,23 @@ def remove_seeded_leads():
 	return {"clients": len(clients), "leads": len(leads)}
 
 
+def remove_gate_lead_sources():
+	"""Remove what the lead source spec committed (tests only, SOS-P1-20): its clients, their leads and
+	the sources named Gate Source. The CRM refuses a delete through the app, so this goes to the tables."""
+	clients = frappe.get_all("Client", filters={"client_name": ["like", "Gate Source %"]}, pluck="name")
+	leads = frappe.get_all("Lead", filters={"client": ["in", clients]}, pluck="name") if clients else []
+	for doctype, names in (("Lead", leads), ("Client", clients)):
+		if names:
+			frappe.db.delete("Version", {"ref_doctype": doctype, "docname": ["in", names]})
+			frappe.db.delete(doctype, {"name": ["in", names]})
+	sources = frappe.get_all("Lead Source", filters={"name": ["like", "Gate Source %"]}, pluck="name")
+	if sources:
+		frappe.db.delete("Version", {"ref_doctype": "Lead Source", "docname": ["in", sources]})
+		frappe.db.delete("Lead Source", {"name": ["in", sources]})
+	frappe.db.commit()  # nosemgrep
+	return {"clients": len(clients), "leads": len(leads), "sources": len(sources)}
+
+
 WIZARD_USER_PREFIX = "wizard_spec_"
 
 
@@ -391,46 +408,51 @@ def _ensure_regression_agents():
 def seed_regression_data():
 	"""A believable dataset for a clickthrough, built only through sellos.crm.api, never by inserting.
 
-	Every name starts with "Regression ". It runs as each person would: the agents create their own
-	leads and log their own work, the Company Admin creates the unassigned lead and the partner's
-	leads, so permissions, change history and masking all ran while it was made. Safe to run again:
-	it returns the existing set when the first client is already there.
+		Every name starts with "Regression ". It runs as each person would: the agents create their own
+		leads and log their own work, the Company Admin creates the unassigned lead and the partner's
+		leads, so permissions, change history and masking all ran while it was made. Safe to run again:
+		it returns the existing set when the first client is already there.
 
-	What it makes today (SOS-P1-06A, the CRM records):
-	* Two extra agents (Regression Agent Two and Three) beside the gate agent.
-	* Nine leads, each with its client: five owned by three different agents, one unassigned (Company
-	  Admin only), two sent by the channel partner, and one archived. Lead pipeline statuses arrive
-	  with SOS-P1-07, so for now the leads differ in how far they are along: nothing logged, a call
-	  logged, a visit scheduled, a visit done, an overdue task.
-	* Activities (every type), tasks (one overdue, one done, the rest open) and site visits
-	  (scheduled, done and cancelled).
-	* One client whose phone number changed once, so the change history holds the old and the new.
-	* One NRI client with an overseas phone number.
-	* Two support grants (SOS-P1-13) for the gate platform admin: one the Company Admin ended early
-	  and one still active for 2 hours, each with its Granted (and Revoked) line in the access log.
+		What it makes today (SOS-P1-06A, the CRM records):
+		* Two extra agents (Regression Agent Two and Three) beside the gate agent.
+		* Nine leads, each with its client: five owned by three different agents, one unassigned (Company
+		  Admin only), two sent by the channel partner, and one archived. Lead pipeline statuses arrive
+		  with SOS-P1-07, so for now the leads differ in how far they are along: nothing logged, a call
+		  logged, a visit scheduled, a visit done, an overdue task.
+		* Activities (every type), tasks (one overdue, one done, the rest open) and site visits
+		  (scheduled, done and cancelled).
+		* One client whose phone number changed once, so the change history holds the old and the new.
+		* One NRI client with an overseas phone number.
+		* Two support grants (SOS-P1-13) for the gate platform admin: one the Company Admin ended early
+		  and one still active for 2 hours, each with its Granted (and Revoked) line in the access log.
 
-	* Requirements (SOS-P1-15): Buyer One wants a 2 or 3 BHK apartment under construction in Andheri
-	  West or Powai for 80 lakh to 1.2 crore, within 3 months. Investor Four wants a ready villa in
-	  Alibaug as an investment. The other leads have none.
+		* Requirements (SOS-P1-15): Buyer One wants a 2 or 3 BHK apartment under construction in Andheri
+		  West or Powai for 80 lakh to 1.2 crore, within 3 months. Investor Four wants a ready villa in
+		  Alibaug as an investment. The other leads have none.
 
-	* Consent (SOS-P1-08): Buyer One has a Consent record, Buyer Two a live Inquiry, NRI Five a live
-	  Application, Buyer Three is Opted out (phone call), Investor Four is Registered DND, and the
-	  other leads are Unknown.
+		* Consent (SOS-P1-08): Buyer One has a Consent record, Buyer Two a live Inquiry, NRI Five a live
+		  Application, Buyer Three is Opted out (phone call), Investor Four is Registered DND, and the
+		  other leads are Unknown.
 
-	* Duplicates (SOS-P1-16): Regression Twin A and Regression Twin B are the same person entered twice,
-	  each with a lead and an activity, for the Company Admin to merge. Every client's email is
-	  regression_<title>@example.com in lower case with underscores, so a duplicate warning can be
-	  tried by typing one, for example regression_buyer_two@example.com (the agent's own client) and
-	  regression_buyer_three@example.com (another agent's, which the first agent cannot see).
+		* Duplicates (SOS-P1-16): Regression Twin A and Regression Twin B are the same person entered twice,
+		  each with a lead and an activity, for the Company Admin to merge. Every client's email is
+		  regression_<title>@example.com in lower case with underscores, so a duplicate warning can be
+		  tried by typing one, for example regression_buyer_two@example.com (the agent's own client) and
+		  regression_buyer_three@example.com (another agent's, which the first agent cannot see).
+
+		* Lead sources (SOS-P1-20): the eight standard sources, Regression Roadshow (added by the company),
+	  Regression Old Hoarding (disabled, so no picker offers it), and Regression Buyer Three on the
+	  Roadshow source under the campaign Diwali 2026 hoardings. Seller Seven came by Missed call and the
+	  two partner leads by Channel partner.
 
 	* The company setup wizard (SOS-P1-03) left half way: profile, colours and the default pipeline
-	  stages saved, the users step still to do, so it opens on that step.
+		  stages saved, the users step still to do, so it opens on that step.
 
-	* One plan and four tenants on the control site (SOS-P1-01), regressionone to regressionfour, one
-	  Requested, one Provisioning, one Active and one Failed, each with its Provisioning Job.
+		* One plan and four tenants on the control site (SOS-P1-01), regressionone to regressionfour, one
+		  Requested, one Provisioning, one Active and one Failed, each with its Provisioning Job.
 
-	Each task that adds data to the product adds its data here and updates this list.
-	Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
+		Each task that adds data to the product adds its data here and updates this list.
+		Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
 	"""
 	from sellos.crm import api as crm
 
@@ -443,6 +465,7 @@ def seed_regression_data():
 	if existing:
 		_seed_requirements(agent_one, agent_two)
 		_seed_twin_clients(admin, agent_one)
+		_seed_lead_sources(admin)
 		return _regression_summary()
 
 	def make(user, title, client_type, seed, source, assigned_to=None, **client_extra):
@@ -475,9 +498,9 @@ def seed_regression_data():
 	_, lead_five = make(agent_three, "NRI Five", "NRI", 106, "Website", **overseas)
 	_, lead_six = make(agent_three, "Buyer Six", "Buyer", 107, "Walk in")
 	# The Company Admin: an unassigned seller lead, and the two the channel partner sent.
-	_, lead_seven = make(admin, "Seller Seven", "Seller", 108, "Phone enquiry", assigned_to=admin)
-	make(admin, "Partner Lead One", "Buyer", 109, "Channel Partner", assigned_to=partner)
-	make(admin, "Partner Lead Two", "Investor", 110, "Channel Partner", assigned_to=partner)
+	_, lead_seven = make(admin, "Seller Seven", "Seller", 108, "Missed call", assigned_to=admin)
+	make(admin, "Partner Lead One", "Buyer", 109, "Channel partner", assigned_to=partner)
+	make(admin, "Partner Lead Two", "Investor", 110, "Channel partner", assigned_to=partner)
 
 	with _as_user(agent_one):
 		crm.add_activity(lead_one, "Call", "Called, wants a 2 BHK near the station")
@@ -556,6 +579,7 @@ def seed_regression_data():
 
 	_seed_requirements(agent_one, agent_two)
 	_seed_twin_clients(admin, agent_one)
+	_seed_lead_sources(admin)
 	_seed_support_grants(admin)
 	_seed_control_site()
 	_seed_setup_wizard(admin)
@@ -636,6 +660,29 @@ def _seed_twin_clients(admin, agent_one):
 				values={"client": client["name"], "source": source, "assigned_to": agent_one}
 			)
 			crm.add_activity(lead["lead"]["name"], "Call", f"Regression twin {letter} first call")
+
+
+def _seed_lead_sources(admin):
+	"""The lead sources (SOS-P1-20), through the CRM API as the Company Admin. Safe to run again.
+
+	Regression Roadshow is a source the company added and Regression Old Hoarding one it disabled.
+	Regression Buyer Three came through the Roadshow, under the campaign Diwali 2026 hoardings.
+	"""
+	from sellos.crm import api as crm
+
+	with _as_user(admin):
+		have = {row["name"] for row in crm.list_lead_sources(include_disabled=1)["sources"]}
+		if "Regression Roadshow" not in have:
+			crm.save_lead_source(values={"source_name": "Regression Roadshow"})
+		if "Regression Old Hoarding" not in have:
+			crm.save_lead_source(values={"source_name": "Regression Old Hoarding"})
+			crm.save_lead_source(name="Regression Old Hoarding", values={"enabled": 0})
+		client = frappe.db.get_value("Client", {"client_name": f"{REGRESSION_PREFIX}Buyer Three"}, "name")
+		lead = frappe.db.get_value("Lead", {"client": client}, "name") if client else None
+		if lead:
+			crm.save_lead(
+				name=lead, values={"source": "Regression Roadshow", "campaign": "Diwali 2026 hoardings"}
+			)
 
 
 def _seed_support_grants(admin):

@@ -37,7 +37,7 @@ context("SOS-P1-06A: leads screen", () => {
 		cy.visit("/sellos/crm/leads");
 		cy.getByTestId("leads-new").click();
 		cy.getByTestId("lead-form-name").type("Asha Rao");
-		cy.getByTestId("lead-form-source").type("Website");
+		cy.getByTestId("lead-form-source").select("Website");
 		cy.getByTestId("lead-form").submit();
 		cy.wait("@saveClient")
 			.its("request.body")
