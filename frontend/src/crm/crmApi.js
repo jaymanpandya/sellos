@@ -17,7 +17,15 @@ export const crmApi = {
 		call("list_lead_sources", { include_disabled: includeDisabled }),
 	saveLeadSource: (values, name = null) => call("save_lead_source", { name, values }),
 	listStages: () => call("list_stages"),
-	moveLeadStage: (lead, stage) => call("move_lead_stage", { lead, stage }),
+	moveLeadStage: (lead, stage, lostReason = null) =>
+		call("move_lead_stage", { lead, stage, lost_reason: lostReason }),
+	listCallOutcomes: (includeDisabled = 0) =>
+		call("list_call_outcomes", { include_disabled: includeDisabled }),
+	saveCallOutcome: (values, name = null) => call("save_call_outcome", { name, values }),
+	listLostReasons: (includeDisabled = 0) =>
+		call("list_lost_reasons", { include_disabled: includeDisabled }),
+	saveLostReason: (values, name = null) => call("save_lost_reason", { name, values }),
+	logCall: (values) => call("log_call", values),
 	saveLead: (values, name = null) => call("save_lead", { name, values }),
 	addActivity: (lead, activityType, notes = "") =>
 		call("add_activity", { lead, activity_type: activityType, notes }),

@@ -465,6 +465,10 @@ def seed_regression_data():
 	  Three (Opted out) and Investor Four (Registered DND) Contacted, each with its warning in the
 	  stage change log, NRI Five Nurture. The rest stay on New.
 
+	* Two calls logged by hand (SOS-P1-21), by each lead's own agent through the lead API: Buyer One
+	  Interested after 3 minutes, with a note, and Buyer Two Call back later with a follow up two days
+	  ahead. Neither moves the lead's stage.
+
 	* The company setup wizard (SOS-P1-03) left half way: profile, colours and the eleven pipeline
 	  stages saved, the users step still to do, so it opens on that step.
 
@@ -487,6 +491,7 @@ def seed_regression_data():
 		_seed_twin_clients(admin, agent_one)
 		_seed_lead_sources(admin)
 		_seed_pipeline_stages()
+		_seed_call_log()
 		return _regression_summary()
 
 	def make(user, title, client_type, seed, source, assigned_to=None, **client_extra):
@@ -602,6 +607,7 @@ def seed_regression_data():
 	_seed_twin_clients(admin, agent_one)
 	_seed_lead_sources(admin)
 	_seed_pipeline_stages()
+	_seed_call_log()
 	_seed_support_grants(admin)
 	_seed_control_site()
 	_seed_setup_wizard(admin)
@@ -732,6 +738,57 @@ def _seed_pipeline_stages():
 		with _as_user(lead.assigned_to):
 			for stage in stages:
 				crm.move_lead_stage(lead.name, stage)
+
+
+def _seed_call_log():
+	"""Log two calls by hand (SOS-P1-21), through the production API as each lead's own agent: Buyer One
+	Interested after 3 minutes and Buyer Two Call back later, with a follow up two days ahead. A lead that
+	already has a logged call is left alone, so it is safe to run again."""
+	from sellos.crm import api as crm
+	from sellos.crm import call_outcomes
+
+	call_outcomes.ensure_defaults()
+	plan = {
+		"Buyer One": ("Interested", "Likes the Powai towers", 180, None),
+		"Buyer Two": ("Call back later", "In a meeting", 20, add_days(now_datetime(), 2)),
+	}
+	for title, (outcome, notes, seconds, follow_up) in plan.items():
+		lead = frappe.db.get_value(
+			"Lead",
+			{"lead_title": ["like", f"{REGRESSION_PREFIX}{title}%"]},
+			["name", "assigned_to"],
+			as_dict=True,
+		)
+		if not lead or frappe.db.exists("Lead Activity", {"lead": lead.name, "outcome": ["is", "set"]}):
+			continue
+		with _as_user(lead.assigned_to):
+			crm.log_call(
+				lead.name,
+				outcome,
+				notes=notes,
+				duration_seconds=seconds,
+				follow_up_at=follow_up.strftime("%Y-%m-%d %H:%M:%S") if follow_up else None,
+			)
+
+
+def reset_call_lists():
+	"""Put the call outcome and lost reason lists back to the standard ones (tests only, SOS-P1-21): remove
+	what a spec added, and restore what it edited. The CRM refuses nothing here because it goes to the tables."""
+	from sellos.crm import call_outcomes
+
+	frappe.db.delete("Call Outcome", {"name": ["not in", list(call_outcomes.OUTCOME_NAMES)]})
+	frappe.db.delete("Lost Reason", {"name": ["not in", list(call_outcomes.DEFAULT_REASONS)]})
+	for name, stage, follow_up in call_outcomes.DEFAULT_OUTCOMES:
+		if frappe.db.exists("Call Outcome", name):
+			frappe.db.set_value(
+				"Call Outcome",
+				name,
+				{"enabled": 1, "needs_follow_up": follow_up, "suggested_stage": stage},
+			)
+	frappe.db.sql("update `tabLost Reason` set enabled = 1")
+	call_outcomes.ensure_defaults()
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {"outcomes": frappe.db.count("Call Outcome"), "reasons": frappe.db.count("Lost Reason")}
 
 
 def _seed_support_grants(admin):

@@ -81,7 +81,7 @@
 					class="field max-w-[14rem]"
 					aria-label="Stage"
 					data-testid="sellos-lead-stage-select"
-					@change="moveStage($event.target.value)"
+					@change="chooseStage($event)"
 				>
 					<option v-for="s in detail.pipeline.stages" :key="s.name" :value="s.name">
 						{{ s.name }}
@@ -104,6 +104,46 @@
 				"
 			>
 				{{ stageWarning.message }}
+			</p>
+			<form
+				v-if="pendingLost"
+				class="flex flex-wrap items-center gap-2"
+				data-testid="sellos-lead-lost-form"
+				@submit.prevent="confirmLost"
+			>
+				<label class="text-sm text-ink" for="sellos-lost-reason"
+					>Why was this lead lost?</label
+				>
+				<select
+					id="sellos-lost-reason"
+					v-model="lostReason"
+					required
+					class="field w-auto"
+					data-testid="sellos-lead-lost-reason"
+				>
+					<option value="">Choose a reason</option>
+					<option v-for="r in reasons" :key="r.name" :value="r.name">
+						{{ r.name }}
+					</option>
+				</select>
+				<button type="submit" class="btn" data-testid="sellos-lead-lost-confirm">
+					Move to {{ pendingLost }}
+				</button>
+				<button
+					type="button"
+					class="btn"
+					data-testid="sellos-lead-lost-cancel"
+					@click="pendingLost = ''"
+				>
+					Cancel
+				</button>
+			</form>
+			<p
+				v-if="detail.lead.lost_reason"
+				data-testid="sellos-lead-lost-reason-shown"
+				class="text-sm text-ink-muted"
+			>
+				Lost because: {{ detail.lead.lost_reason }}
 			</p>
 			<p
 				v-if="stageError"
@@ -347,6 +387,208 @@
 		>
 			<h2 class="font-medium text-ink">Log something</h2>
 			<form
+				class="space-y-2 rounded-input border border-line p-3"
+				data-testid="sellos-call-form"
+				@submit.prevent="submitCall"
+			>
+				<h3 class="text-sm font-medium text-ink">Log a call</h3>
+				<div class="flex flex-wrap gap-2">
+					<select
+						v-model="call.outcome"
+						required
+						aria-label="Outcome"
+						data-testid="sellos-call-outcome"
+						class="field w-auto"
+					>
+						<option value="">Outcome</option>
+						<option v-for="o in outcomes" :key="o.name" :value="o.name">
+							{{ o.name }}
+						</option>
+					</select>
+					<input
+						v-model.number="call.minutes"
+						type="number"
+						min="0"
+						step="any"
+						placeholder="Minutes on the call"
+						aria-label="Duration in minutes"
+						data-testid="sellos-call-duration"
+						class="field w-auto"
+					/>
+					<input
+						v-model="call.notes"
+						placeholder="Notes"
+						data-testid="sellos-call-notes"
+						class="field flex-1"
+					/>
+				</div>
+				<div
+					v-if="chosenOutcome?.needs_follow_up"
+					class="flex flex-wrap items-center gap-2"
+				>
+					<label class="text-sm text-ink" for="sellos-call-follow-up"
+						>Follow up on</label
+					>
+					<input
+						id="sellos-call-follow-up"
+						v-model="call.followUp"
+						type="datetime-local"
+						required
+						data-testid="sellos-call-follow-up"
+						class="field w-auto"
+					/>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					<select
+						v-model="call.stage"
+						aria-label="Stage after the call"
+						data-testid="sellos-call-stage"
+						class="field w-auto"
+					>
+						<option value="">Leave the stage as it is</option>
+						<option
+							v-for="s in detail.pipeline?.stages || []"
+							:key="s.name"
+							:value="s.name"
+						>
+							{{ s.name }}
+						</option>
+					</select>
+					<button
+						v-if="suggested && call.stage !== suggested"
+						type="button"
+						class="text-sm text-ink-muted underline"
+						data-testid="sellos-call-suggestion"
+						@click="call.stage = suggested"
+					>
+						Suggested: {{ suggested }}. Use it
+					</button>
+					<select
+						v-if="callIsLost"
+						v-model="call.lostReason"
+						required
+						aria-label="Lost reason"
+						data-testid="sellos-call-lost-reason"
+						class="field w-auto"
+					>
+						<option value="">Why was it lost?</option>
+						<option v-for="r in reasons" :key="r.name" :value="r.name">
+							{{ r.name }}
+						</option>
+					</select>
+				</div>
+				<p
+					v-if="callError"
+					role="alert"
+					data-testid="sellos-call-error"
+					class="text-sm text-accent"
+				>
+					{{ callError }}
+				</p>
+				<button type="submit" class="btn" data-testid="sellos-call-save">Log call</button>
+				<details v-if="canManage" data-testid="sellos-call-lists" class="text-sm">
+					<summary class="cursor-pointer text-ink-muted">
+						Edit the outcome and lost reason lists
+					</summary>
+					<ul class="mt-2 space-y-1">
+						<li
+							v-for="o in allOutcomes"
+							:key="o.name"
+							data-testid="sellos-call-list-outcome"
+							class="flex flex-wrap items-center gap-2"
+						>
+							<span class="w-40 text-ink">{{ o.name }}</span>
+							<label class="flex items-center gap-1"
+								><input
+									type="checkbox"
+									:checked="!!o.enabled"
+									data-testid="sellos-call-list-enabled"
+									@change="
+										editOutcome(o, { enabled: $event.target.checked ? 1 : 0 })
+									"
+								/>
+								Enabled</label
+							>
+							<label class="flex items-center gap-1"
+								><input
+									type="checkbox"
+									:checked="!!o.needs_follow_up"
+									data-testid="sellos-call-list-follow-up"
+									@change="
+										editOutcome(o, {
+											needs_follow_up: $event.target.checked ? 1 : 0,
+										})
+									"
+								/>
+								Needs a follow up</label
+							>
+							<select
+								:value="o.suggested_stage"
+								aria-label="Suggested stage"
+								data-testid="sellos-call-list-stage"
+								class="field w-auto"
+								@change="editOutcome(o, { suggested_stage: $event.target.value })"
+							>
+								<option value="">No suggested stage</option>
+								<option v-for="s in detail.pipeline?.stages || []" :key="s.name">
+									{{ s.name }}
+								</option>
+							</select>
+						</li>
+					</ul>
+					<div class="mt-2 flex flex-wrap gap-2">
+						<input
+							v-model="newOutcome"
+							placeholder="Add an outcome"
+							data-testid="sellos-call-list-new"
+							class="field w-auto"
+						/>
+						<button
+							type="button"
+							class="btn"
+							data-testid="sellos-call-list-add"
+							@click="addOutcome"
+						>
+							Add outcome
+						</button>
+					</div>
+					<ul class="mt-3 space-y-1">
+						<li
+							v-for="r in allReasons"
+							:key="r.name"
+							data-testid="sellos-call-list-reason"
+							class="flex items-center gap-2"
+						>
+							<span class="w-40 text-ink">{{ r.name }}</span>
+							<label class="flex items-center gap-1"
+								><input
+									type="checkbox"
+									:checked="!!r.enabled"
+									@change="editReason(r, $event.target.checked ? 1 : 0)"
+								/>
+								Enabled</label
+							>
+						</li>
+					</ul>
+					<div class="mt-2 flex flex-wrap gap-2">
+						<input
+							v-model="newReason"
+							placeholder="Add a lost reason"
+							data-testid="sellos-call-list-new-reason"
+							class="field w-auto"
+						/>
+						<button
+							type="button"
+							class="btn"
+							data-testid="sellos-call-list-add-reason"
+							@click="addReason"
+						>
+							Add reason
+						</button>
+					</div>
+				</details>
+			</form>
+			<form
 				class="flex flex-wrap gap-2"
 				data-testid="sellos-lead-activity-form"
 				@submit.prevent="logActivity"
@@ -447,6 +689,23 @@
 					}}</span>
 				</div>
 				<p class="text-sm text-ink-muted">{{ String(item.when).slice(0, 16) }}</p>
+				<p
+					v-if="item.outcome"
+					data-testid="sellos-lead-timeline-outcome"
+					class="mt-1 text-sm text-ink"
+				>
+					Outcome: {{ item.outcome
+					}}<span v-if="item.duration_seconds">
+						· {{ durationText(item.duration_seconds) }}</span
+					>
+				</p>
+				<p
+					v-if="item.is_follow_up"
+					data-testid="sellos-lead-timeline-follow-up"
+					class="text-xs text-ink-muted"
+				>
+					Follow up
+				</p>
 				<p v-if="item.notes" class="mt-1 text-sm text-ink">{{ item.notes }}</p>
 				<button
 					v-if="canLog && item.kind === 'task' && item.status !== 'Done'"
@@ -561,6 +820,7 @@ async function load() {
 		detail.value = await crmApi.getLead(route.params.name);
 		fillRequirements();
 		await loadMergeChoices();
+		if (!listsLoaded) await loadLists(); // the lists change only when an admin edits them
 	} catch (e) {
 		error.value = "This lead could not be opened.";
 	}
@@ -571,16 +831,158 @@ const movedWarning = ref(null);
 const stageError = ref("");
 const stageWarning = computed(() => movedWarning.value || detail.value?.pipeline?.warning || null);
 
-async function moveStage(stage) {
+async function moveStage(stage, lostReasonName = null) {
 	stageError.value = "";
 	try {
-		const result = await crmApi.moveLeadStage(route.params.name, stage);
+		const result = await crmApi.moveLeadStage(route.params.name, stage, lostReasonName);
 		movedWarning.value = result.warning;
 		await load();
 	} catch (e) {
 		stageError.value = serverMessage(e, "The lead could not be moved.");
 		await load();
 	}
+}
+
+// Lost reasons and call outcomes (SOS-P1-21). Moving to a Lost stage asks for a reason first.
+const reasons = ref([]);
+const allReasons = ref([]);
+const outcomes = ref([]);
+const allOutcomes = ref([]);
+const canManage = ref(false);
+const pendingLost = ref("");
+const lostReason = ref("");
+const stageKind = (name) =>
+	detail.value?.pipeline?.stages.find((s) => s.name === name)?.stage_type;
+
+function chooseStage(event) {
+	const stage = event.target.value;
+	if (stageKind(stage) === "Lost" && stage !== detail.value.pipeline.stage) {
+		pendingLost.value = stage;
+		lostReason.value = "";
+		event.target.value = detail.value.pipeline.stage; // the lead stays put until a reason is chosen
+		return;
+	}
+	pendingLost.value = "";
+	moveStage(stage);
+}
+
+async function confirmLost() {
+	const stage = pendingLost.value;
+	pendingLost.value = "";
+	await moveStage(stage, lostReason.value);
+}
+
+const call = reactive({
+	outcome: "",
+	minutes: "",
+	notes: "",
+	followUp: "",
+	stage: "",
+	lostReason: "",
+});
+const callError = ref("");
+const newOutcome = ref("");
+const newReason = ref("");
+const chosenOutcome = computed(() => outcomes.value.find((o) => o.name === call.outcome));
+// The suggestion is only offered. The agent chooses the stage, or none.
+const suggested = computed(() => chosenOutcome.value?.suggested_stage || "");
+const callIsLost = computed(
+	() =>
+		!!call.stage &&
+		stageKind(call.stage) === "Lost" &&
+		call.stage !== detail.value.pipeline.stage
+);
+const durationText = (seconds) => {
+	const s = Number(seconds) || 0;
+	return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
+};
+
+let listsLoaded = false;
+async function loadLists() {
+	if (partner.value) return;
+	listsLoaded = true;
+	try {
+		const [o, r, ao, ar] = await Promise.all([
+			crmApi.listCallOutcomes(),
+			crmApi.listLostReasons(),
+			crmApi.listCallOutcomes(1),
+			crmApi.listLostReasons(1),
+		]);
+		outcomes.value = o.outcomes;
+		reasons.value = r.reasons;
+		allOutcomes.value = ao.outcomes;
+		allReasons.value = ar.reasons;
+		canManage.value = !!o.can_manage;
+	} catch (e) {
+		outcomes.value = reasons.value = [];
+	}
+}
+
+async function submitCall() {
+	callError.value = "";
+	try {
+		await crmApi.logCall({
+			lead: route.params.name,
+			outcome: call.outcome,
+			notes: call.notes,
+			duration_seconds: call.minutes ? Math.round(Number(call.minutes) * 60) : 0,
+			follow_up_at: call.followUp ? call.followUp.replace("T", " ") + ":00" : null,
+			stage: call.stage || null,
+			lost_reason: callIsLost.value ? call.lostReason : null,
+		});
+		Object.assign(call, {
+			outcome: "",
+			minutes: "",
+			notes: "",
+			followUp: "",
+			stage: "",
+			lostReason: "",
+		});
+		await load();
+	} catch (e) {
+		callError.value = serverMessage(e, "The call could not be logged.");
+	}
+}
+
+async function editOutcome(outcome, values) {
+	callError.value = "";
+	try {
+		await crmApi.saveCallOutcome(values, outcome.name);
+	} catch (e) {
+		callError.value = serverMessage(e, "The outcome could not be saved.");
+	}
+	await loadLists();
+}
+
+async function addOutcome() {
+	if (!newOutcome.value.trim()) return;
+	try {
+		await crmApi.saveCallOutcome({ outcome_name: newOutcome.value });
+		newOutcome.value = "";
+	} catch (e) {
+		callError.value = serverMessage(e, "The outcome could not be added.");
+	}
+	await loadLists();
+}
+
+async function editReason(reason, enabled) {
+	try {
+		await crmApi.saveLostReason({ enabled }, reason.name);
+	} catch (e) {
+		callError.value = serverMessage(e, "The reason could not be saved.");
+	}
+	await loadLists();
+}
+
+async function addReason() {
+	if (!newReason.value.trim()) return;
+	try {
+		await crmApi.saveLostReason({ reason_name: newReason.value });
+		newReason.value = "";
+	} catch (e) {
+		callError.value = serverMessage(e, "The reason could not be added.");
+	}
+	await loadLists();
 }
 
 const consentForm = reactive({ basis: "Inquiry", evidence: "" });

@@ -9,6 +9,9 @@
   "activity_type",
   "activity_date",
   "notes",
+  "outcome",
+  "duration_seconds",
+  "follow_up",
   "section_archive",
   "archived",
   "archived_on",
@@ -43,6 +46,27 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Link",
+   "label": "Outcome",
+   "options": "Call Outcome",
+   "in_list_view": 1,
+   "description": "What happened on a call (SOS-P1-21)."
+  },
+  {
+   "fieldname": "duration_seconds",
+   "fieldtype": "Int",
+   "label": "Duration (seconds)",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "follow_up",
+   "fieldtype": "Link",
+   "label": "Follow up",
+   "options": "Lead Task",
+   "read_only": 1
   },
   {
    "fieldname": "section_archive",

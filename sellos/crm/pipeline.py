@@ -142,20 +142,26 @@ def contact_warning(lead, stage, moved=True) -> dict | None:
 	return {"level": level, "status": status, "message": f"{lead_part.format(stage)} {message}"}
 
 
-def move_lead(lead, stage) -> dict:
+def move_lead(lead, stage, lost_reason=None) -> dict:
 	"""Move a lead to any stage, whatever its consent status, and log the move.
 
-	The caller has checked the user may write the lead. A stage that does not exist is the only thing
-	refused. Returns {"lead", "previous", "stage", "moved", "warning"}."""
+	The caller has checked the user may write the lead. A stage that does not exist is refused, and so
+	is a move to a Lost stage with no lost reason from the list (SOS-P1-21). Nothing is ever refused
+	because of consent. Returns {"lead", "previous", "stage", "moved", "warning"}."""
+	from sellos.crm.call_outcomes import check_lost_reason
+
 	doc = frappe.get_doc("Lead", lead)
 	if not frappe.db.exists(STAGE, stage):
 		frappe.throw(_("{0} is not a stage of the pipeline.").format(stage))
 	stage = frappe.db.get_value(STAGE, stage, "name")
+	reason = check_lost_reason(stage, lost_reason) if doc.stage != stage else None
 	previous = doc.stage
 	if previous == stage:
 		return {"lead": lead, "previous": previous, "stage": stage, "moved": False, "warning": None}
 	warning = contact_warning(lead, stage, moved=True)
 	doc.stage = stage
+	# The reason goes with the Lost stage: a lead that leaves it carries no reason (the change is tracked).
+	doc.lost_reason = reason
 	doc.append(
 		"stage_log",
 		{
