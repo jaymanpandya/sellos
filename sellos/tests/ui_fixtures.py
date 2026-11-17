@@ -468,6 +468,10 @@ def seed_regression_data():
 	* The company setup wizard (SOS-P1-03) left half way: profile, colours and the eleven pipeline
 	  stages saved, the users step still to do, so it opens on that step.
 
+	* Users (SOS-P1-17): Regression Agent Two has a mobile number, Regression Invited Agent was invited
+	  with none and has not signed in, and Regression Former Agent is deactivated with one open lead
+	  (Regression Former Agent Buyer) and one open task waiting to be reassigned.
+
 	* One plan and four tenants on the control site (SOS-P1-01), regressionone to regressionfour, one
 	  Requested, one Provisioning, one Active and one Failed, each with its Provisioning Job.
 
@@ -487,6 +491,7 @@ def seed_regression_data():
 		_seed_twin_clients(admin, agent_one)
 		_seed_lead_sources(admin)
 		_seed_pipeline_stages()
+		_seed_users(admin, agent_two)
 		return _regression_summary()
 
 	def make(user, title, client_type, seed, source, assigned_to=None, **client_extra):
@@ -605,6 +610,7 @@ def seed_regression_data():
 	_seed_support_grants(admin)
 	_seed_control_site()
 	_seed_setup_wizard(admin)
+	_seed_users(admin, agent_two)
 
 	# bench execute is not a request, and the regression site is read by another process.
 	frappe.db.commit()  # nosemgrep
@@ -743,6 +749,80 @@ def _seed_support_grants(admin):
 		ended = support.grant_support_access(support_user, 60, "Regression help with an import")
 		support.revoke_support_access(ended["name"])
 		support.grant_support_access(support_user, 120, "Regression walkthrough of the leads report")
+
+
+REGRESSION_INVITED_AGENT = "regression_invited_agent@example.com"
+REGRESSION_FORMER_AGENT = "regression_former_agent@example.com"
+INVITE_PREFIX = "cy_invited_"
+
+
+def _seed_users(admin, agent_two):
+	"""The users screen (SOS-P1-17), through the production API as the Company Admin.
+
+	* Regression Agent Two has a mobile number, so click to call can ring them.
+	* Regression Invited Agent was invited with no number and has not signed in, so the screen shows
+	  that they cannot use click to call and offers to send the invitation again.
+	* Regression Former Agent was invited, given a lead and a task, and deactivated, so the screen
+	  shows a deactivated user and their open lead and task wait for SOS-P1-19 to reassign them.
+	Safe to run again. The invitation mail is not sent: the site has no outgoing email until SOS-P0-13.
+	"""
+	from unittest.mock import patch
+
+	from sellos.access import users
+	from sellos.crm import api as crm
+
+	if frappe.db.exists("User", REGRESSION_FORMER_AGENT):
+		return
+	with _as_user(admin), patch("frappe.sendmail"):
+		users.set_mobile(agent_two, phones.in_mobile(111))
+		users.invite_user(REGRESSION_INVITED_AGENT, "Regression Invited Agent", "SellOS Agent")
+		users.invite_user(
+			REGRESSION_FORMER_AGENT, "Regression Former Agent", "SellOS Agent", mobile=phones.in_mobile(112)
+		)
+		client = crm.save_client(
+			values={
+				"client_name": f"{REGRESSION_PREFIX}Former Agent Buyer",
+				"client_type": "Buyer",
+				"email": "regression_former_agent_buyer@example.com",
+				"city": "Mumbai",
+				"phone": phones.in_mobile(113),
+			}
+		)
+		lead = crm.save_lead(
+			values={"client": client["name"], "source": "Referral", "assigned_to": REGRESSION_FORMER_AGENT}
+		)["lead"]["name"]
+		crm.save_task(
+			values={
+				"lead": lead,
+				"title": "Regression send the brochure",
+				"due_date": add_days(today(), 2),
+				"assigned_to": REGRESSION_FORMER_AGENT,
+			}
+		)
+		users.deactivate_user(REGRESSION_FORMER_AGENT)
+
+
+def invitation_link(email):
+	"""The set-password link an invited user is mailed (SOS-P1-17), for a spec that has no mailbox.
+
+	It makes the same key the invitation mail carries and returns the link, which the person would open.
+	"""
+	user = frappe.get_doc("User", email)
+	link = user._reset_password()
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {"link": link}
+
+
+def remove_invited_users():
+	"""Remove the users a spec invited through the screen, with their contacts (tests only, SOS-P1-17).
+
+	The app never deletes users, so this goes through Frappe's own delete. Only addresses that start
+	with cy_invited_ are touched.
+	"""
+	for name in frappe.get_all("User", filters={"name": ["like", f"{INVITE_PREFIX}%"]}, pluck="name"):
+		frappe.delete_doc("User", name, force=True, ignore_permissions=True)
+	frappe.db.commit()  # nosemgrep
+	return {"removed": True}
 
 
 def _seed_setup_wizard(admin):

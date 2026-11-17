@@ -8,12 +8,13 @@
 # A method that is added with no matrix entry, or with no entry in SAMPLE_CALLS below, fails the build,
 # and so does a sellos method that is whitelisted with no declaration (a deliberately open method).
 import json
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import now_datetime
 
-from sellos.access import support
+from sellos.access import support, users
 from sellos.access.matrix import MATRIX
 from sellos.access.registry import (
 	declared_methods,
@@ -91,6 +92,18 @@ SAMPLE_CALLS = {
 	"sellos.access.support.revoke_support_access": {"grant": "{grant}"},
 	"sellos.access.support.list_support_grants": {},
 	"sellos.access.support.support_access_log": {"grant": "{grant}"},
+	# SOS-P1-17: the target is a user made for the test, never the caller.
+	"sellos.access.users.list_users": {},
+	"sellos.access.users.user_handover": {"email": "{managed_user}"},
+	"sellos.access.users.invite_user": {
+		"email": "p117_matrix_invited@example.com",
+		"first_name": "P117",
+		"role": "SellOS Agent",
+	},
+	"sellos.access.users.resend_invitation": {"email": "{managed_user}"},
+	"sellos.access.users.set_mobile": {"email": "{managed_user}", "mobile": ""},
+	"sellos.access.users.deactivate_user": {"email": "{managed_user}"},
+	"sellos.access.users.reactivate_user": {"email": "{managed_user}"},
 	"sellos.config.setup_wizard.get_setup_state": {},
 	"sellos.config.setup_wizard.save_profile": {"values": {"company_name": "P105 Realty"}},
 	"sellos.config.setup_wizard.save_branding": {"brand_color": "#0f4c35"},
@@ -204,7 +217,11 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 		support_user = TEST_USERS["platform_admin"]["email"]
 		grant = support.grant_support_access(support_user, 60)
 		support.revoke_support_access(grant["name"])
+		managed_user = "p117_matrix_target@example.com"
+		with patch("frappe.sendmail"):
+			users.invite_user(managed_user, "P117 Target", "SellOS Agent")
 		self.names = {
+			"managed_user": managed_user,
 			"client": client.name,
 			"client_other": other.name,
 			"lead": lead.name,
