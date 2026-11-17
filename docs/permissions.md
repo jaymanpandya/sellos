@@ -62,6 +62,7 @@ on a company site, because the data scope above is "none".
 | `sellos.crm.api.merge_clients` (P1.16, moves a client's leads to the one kept, nothing deleted, logged) | Company Admin |
 | `sellos.crm.api.add_activity`, `save_task`, `save_site_visit` | Company Admin, Agent |
 | `sellos.crm.api.record_consent`, `record_opt_out`, `record_dnd_result` (P1.08, the Consent Record; consent never blocks) | Company Admin, Agent |
+| `sellos.crm.consent_check.get_consent_enforcement`, `set_consent_enforcement` (SOS-P2-04, the company setting Consent enforcement, Off by default; every change is logged) | Company Admin |
 | `sellos.access.support.list_support_users`, `grant_support_access`, `revoke_support_access`, `list_support_grants`, `support_access_log` (P1.13) | Company Admin |
 | `sellos.config.setup_wizard.get_setup_state`, `save_profile`, `save_branding`, `save_stages`, `add_user`, `finish_setup` (P1.03, the setup wizard) | Company Admin |
 | `sellos.access.field_history.getdoc`, `get_docinfo` (P1.06B: the record loader, with the history of fields the reader may not read left out) | Every role but the Sales Manager (until SOS-P1-18) |

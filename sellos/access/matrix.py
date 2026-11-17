@@ -40,6 +40,8 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.crm.api.record_consent": _LOGGERS,
 	"sellos.crm.api.record_opt_out": _LOGGERS,
 	"sellos.crm.api.record_dnd_result": _LOGGERS,
+	"sellos.crm.consent_check.get_consent_enforcement": _ADMIN_ONLY,
+	"sellos.crm.consent_check.set_consent_enforcement": _ADMIN_ONLY,
 	"sellos.access.support.list_support_users": _ADMIN_ONLY,
 	"sellos.access.support.grant_support_access": _ADMIN_ONLY,
 	"sellos.access.support.revoke_support_access": _ADMIN_ONLY,

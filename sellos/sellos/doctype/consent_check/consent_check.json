@@ -1,0 +1,167 @@
+{
+ "actions": [],
+ "autoname": "format:CHK-{#######}",
+ "creation": "2026-11-17 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "lead",
+  "channel",
+  "purpose",
+  "line",
+  "consent_status",
+  "warning_level",
+  "warning",
+  "section_outcome",
+  "enforcement_on",
+  "refused",
+  "reason",
+  "section_who",
+  "checked_on",
+  "checked_by",
+  "reference_doctype",
+  "reference_name"
+ ],
+ "fields": [
+  {
+   "fieldname": "lead",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Lead",
+   "options": "Lead",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Channel",
+   "options": "Call\nSMS\nWhatsApp",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Data",
+   "label": "Purpose",
+   "read_only": 1,
+   "description": "Why the contact was made, for example Service, Transactional or Promotional (SOS-P2-04)."
+  },
+  {
+   "fieldname": "line",
+   "fieldtype": "Data",
+   "label": "Number used",
+   "read_only": 1,
+   "description": "The calling line, for example 022. The 022 number is for service and transactional calls."
+  },
+  {
+   "fieldname": "consent_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Consent status",
+   "options": "Unknown\nConsented\nOpted out\nRegistered DND",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "warning_level",
+   "fieldtype": "Select",
+   "label": "Warning level",
+   "options": "\namber\nred",
+   "read_only": 1
+  },
+  {
+   "fieldname": "warning",
+   "fieldtype": "Small Text",
+   "label": "Warning",
+   "read_only": 1,
+   "description": "Recorded for the team to see. A warning never stops a contact."
+  },
+  {
+   "fieldname": "section_outcome",
+   "fieldtype": "Section Break",
+   "label": "Outcome"
+  },
+  {
+   "fieldname": "enforcement_on",
+   "fieldtype": "Check",
+   "label": "Consent enforcement was On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refused",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Refused",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_who",
+   "fieldtype": "Section Break",
+   "label": "Who and what"
+  },
+  {
+   "fieldname": "checked_on",
+   "fieldtype": "Datetime",
+   "in_list_view": 1,
+   "label": "Checked on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "checked_by",
+   "fieldtype": "Link",
+   "label": "Checked by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Log entry type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Log entry",
+   "options": "reference_doctype",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-17 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Consent Check",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "SellOS Agent",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "search_fields": "lead,channel,consent_status",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

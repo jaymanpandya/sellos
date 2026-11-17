@@ -12,7 +12,9 @@
   "city",
   "address",
   "setup_steps_done",
-  "setup_complete"
+  "setup_complete",
+  "section_consent",
+  "consent_enforcement"
  ],
  "fields": [
   {
@@ -58,6 +60,19 @@
    "hidden": 1
   },
   {
+   "fieldname": "section_consent",
+   "fieldtype": "Section Break",
+   "label": "Consent"
+  },
+  {
+   "default": "0",
+   "description": "Off by default. With it On, a call, an SMS or a WhatsApp message to a lead that is not Consented is refused and the refusal is logged. Only a Company Admin can change it (SOS-P2-04).",
+   "fieldname": "consent_enforcement",
+   "fieldtype": "Check",
+   "label": "Consent enforcement",
+   "read_only": 1
+  },
+  {
    "fieldname": "setup_complete",
    "fieldtype": "Check",
    "label": "Setup complete",
@@ -86,5 +101,6 @@
  ],
  "sort_field": "creation",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "track_changes": 1
 }

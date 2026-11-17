@@ -82,6 +82,8 @@ SAMPLE_CALLS = {
 	},
 	"sellos.crm.api.record_opt_out": {"lead": "{lead}", "source": "Phone call"},
 	"sellos.crm.api.record_dnd_result": {"lead": "{lead}", "registered": 1},
+	"sellos.crm.consent_check.get_consent_enforcement": {},
+	"sellos.crm.consent_check.set_consent_enforcement": {"enabled": 0},
 	"sellos.access.support.list_support_users": {},
 	"sellos.access.support.grant_support_access": {
 		"support_user": "{support_user}",
