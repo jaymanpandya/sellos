@@ -2,8 +2,9 @@
 
 Consent never blocks (Jayman, 10 November 2026). Everything here records a status and describes
 the warning to show. Nothing here, and nothing that reads it, may refuse a call, an SMS or a
-WhatsApp message. Enforcement, when it is built (P2.04), lives in one function behind the company
-setting "Consent enforcement", which is Off by default.
+WhatsApp message. Enforcement lives in one function, check_contact (SOS-P2-04), behind the company
+setting "Consent enforcement", which is Off by default. check_contact is the only code that refuses
+anything on consent, and with the setting Off it refuses nothing.
 
 Status of a lead, first match wins:
 * Opted out: an explicit stop request was recorded, with its time and source.
@@ -16,10 +17,11 @@ not to be contacted, or the number is on the register, and a basis is not the sa
 """
 
 import re
+from dataclasses import dataclass
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_months, get_datetime, now_datetime
+from frappe.utils import add_days, add_months, cint, get_datetime, now_datetime
 
 CONSENTED = "Consented"
 UNKNOWN = "Unknown"
@@ -204,3 +206,108 @@ def consent_view(lead, on=None) -> dict:
 		"dnd_checked_on": row.dnd_checked_on,
 		"records": records,
 	}
+
+
+# SOS-P2-04: the one place consent is evaluated before a contact.
+CHANNELS = ("Call", "SMS", "WhatsApp")
+SETTINGS = "SellOS Settings"
+PROMOTIONAL = "Promotional"
+
+
+@dataclass(frozen=True)
+class ContactCheck:
+	"""The answer of check_contact. `proceed` is False only when enforcement is On and the lead is
+	not Consented. `warning` is the text to show and to keep on the log entry. `check` is the name of
+	the Consent Check written for this contact."""
+
+	check: str
+	lead: str
+	channel: str
+	status: str
+	level: str | None
+	warning: str
+	enforcement: bool
+	proceed: bool
+	reason: str = ""
+
+	@property
+	def refused(self) -> bool:
+		return not self.proceed
+
+
+def enforcement_on() -> bool:
+	"""The company setting "Consent enforcement". Off unless a Company Admin turned it On."""
+	return bool(cint(frappe.db.get_single_value(SETTINGS, "consent_enforcement")))
+
+
+def _purpose_warning(channel, purpose) -> str:
+	# a promotional call on the 022 number is recorded as a warning and never refused
+	if channel == "Call" and (purpose or "").strip().title() == PROMOTIONAL:
+		return _("The 022 number is for service and transactional calls. This call is promotional.")
+	return ""
+
+
+def check_contact(lead, channel, purpose=None, reference_doctype=None, reference_name=None) -> ContactCheck:
+	"""Check a lead before a call, an SMS or a WhatsApp message, and write a Consent Check (SOS-P2-04).
+
+	Every dial, SMS send and WhatsApp send calls this first, and no other code or screen checks consent
+	or refuses on it. With "Consent enforcement" Off (the default) `proceed` is always True and the status
+	and the warning are recorded. With it On, a lead that is not Consented is refused: `proceed` is False,
+	`reason` says why, and the refusal is logged. The caller must stop and show `reason` when `proceed`
+	is False. A promotional purpose on the 022 number only adds a warning.
+
+	Pass the log entry (`reference_doctype`, `reference_name`) when it exists, or link it later with
+	link_check()."""
+	if channel not in CHANNELS:
+		frappe.throw(_("The channel must be Call, SMS or WhatsApp."), frappe.ValidationError)
+	status = compute_status(lead)
+	level, message = WARNINGS[status]
+	extra = _purpose_warning(channel, purpose)
+	warning = " ".join(part for part in (message, extra) if part)
+	if extra and not level:
+		level = "amber"
+	enforced = enforcement_on()
+	proceed = not (enforced and status != CONSENTED)
+	reason = ""
+	if not proceed:
+		reason = _("This {0} was not made. Consent enforcement is On and this lead's consent is {1}.").format(
+			_(channel), _(status)
+		)
+	doc = frappe.get_doc(
+		{
+			"doctype": "Consent Check",
+			"lead": lead,
+			"channel": channel,
+			"purpose": (purpose or "").strip().title() or None,
+			"consent_status": status,
+			"warning": warning,
+			"enforcement": "On" if enforced else "Off",
+			"refused": 0 if proceed else 1,
+			"reason": reason,
+			"checked_on": now_datetime(),
+			"checked_by": frappe.session.user,
+			"reference_doctype": reference_doctype,
+			"reference_name": reference_name,
+		}
+	).insert(ignore_permissions=True)
+	return ContactCheck(doc.name, lead, channel, status, level, warning, enforced, proceed, reason)
+
+
+def link_check(check, reference_doctype, reference_name):
+	"""Attach the log entry (a Call Log, a message) to the Consent Check it belongs to."""
+	frappe.db.set_value(
+		"Consent Check",
+		check,
+		{"reference_doctype": reference_doctype, "reference_name": reference_name},
+		update_modified=False,
+	)
+
+
+def set_enforcement(on) -> bool:
+	"""Turn Consent enforcement On or Off. The change is kept in the version log of the setting, and
+	SellOS Settings refuses anyone but a Company Admin."""
+	doc = frappe.get_doc(SETTINGS)
+	doc.consent_enforcement = 1 if cint(on) else 0
+	doc.flags.ignore_permissions = True  # the role is checked by the method and by the setting itself
+	doc.save(ignore_version=False)  # every change is logged, tests included
+	return enforcement_on()

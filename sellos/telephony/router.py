@@ -7,7 +7,8 @@ and does not exist here.
 
 The 022 number is for service and transactional calls. Each call records its purpose. A promotional
 purpose is not refused: the route carries a warning, which the call log shows (SOS-P2-05). Consent
-never blocks here: the router does not look at consent.
+never blocks here: the router does not look at consent. dial_lead (SOS-P2-04) is the way to dial a
+lead: it calls the one consent function first.
 """
 
 import re
@@ -82,6 +83,45 @@ def place_routed_call(
 	return route, provider.place_call(route.from_number, route.to_number, answer_url, status_url)
 
 
+@dataclass
+class Dialled:
+	"""The result of dial_lead: the consent check always, the route and the placed call unless refused."""
+
+	check: object
+	route: Route | None = None
+	placed: object = None
+
+	@property
+	def refused(self) -> bool:
+		return self.check.refused
+
+	@property
+	def reason(self) -> str:
+		return self.check.reason
+
+
+def dial_lead(
+	provider: TelephonyProvider,
+	lead: str,
+	purpose: str,
+	answer_url: str,
+	status_url: str = "",
+	from_number: str | None = None,
+) -> Dialled:
+	"""Dial a lead (SOS-P2-04). The one consent function runs first and writes its Consent Check, whatever
+	the answer. When it refuses (only with Consent enforcement On), nothing is placed and the result
+	carries the reason for the screen. Otherwise the call is routed and placed with the warning recorded."""
+	from sellos.crm import consent
+
+	check = consent.check_contact(lead, "Call", purpose)
+	if check.refused:
+		return Dialled(check)
+	client = frappe.db.get_value("Lead", lead, "client")
+	number = frappe.db.get_value("Client", client, "phone") if client else ""
+	route, placed = place_routed_call(provider, number, purpose, answer_url, status_url, from_number)
+	return Dialled(check, route, placed)
+
+
 def purpose_warning(purpose: str) -> str:
 	"""The warning the call log shows for a purpose, or an empty string."""
 	if (purpose or "").strip().title() == PROMOTIONAL:
@@ -89,4 +129,4 @@ def purpose_warning(purpose: str) -> str:
 	return ""
 
 
-__all__ = ["PURPOSES", "Route", "place_routed_call", "purpose_warning", "route_call"]
+__all__ = ["PURPOSES", "Dialled", "Route", "dial_lead", "place_routed_call", "purpose_warning", "route_call"]

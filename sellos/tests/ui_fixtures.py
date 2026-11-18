@@ -310,7 +310,7 @@ def remove_seeded_leads():
 	leads = frappe.get_all("Lead", filters={"client": ["in", clients]}, pluck="name")
 	if leads:
 		frappe.db.delete("Lead Stage Change", {"parent": ["in", leads]})
-	for doctype in ("Lead Activity", "Lead Task", "Site Visit", "Consent Record"):
+	for doctype in ("Lead Activity", "Lead Task", "Site Visit", "Consent Record", "Consent Check"):
 		if leads and frappe.get_meta(doctype).has_field("lead"):
 			frappe.db.delete(doctype, {"lead": ["in", leads]})
 	for doctype, names in (("Lead", leads), ("Client", clients)):

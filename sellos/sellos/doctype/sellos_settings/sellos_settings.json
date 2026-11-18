@@ -12,7 +12,8 @@
   "city",
   "address",
   "setup_steps_done",
-  "setup_complete"
+  "setup_complete",
+  "consent_enforcement"
  ],
  "fields": [
   {
@@ -63,6 +64,13 @@
    "label": "Setup complete",
    "read_only": 1,
    "hidden": 1
+  },
+  {
+   "fieldname": "consent_enforcement",
+   "fieldtype": "Check",
+   "label": "Consent enforcement",
+   "default": "0",
+   "description": "Off by default. When On, a call, an SMS or a WhatsApp message to a lead that is not Consented is refused (SOS-P2-04)."
   }
  ],
  "index_web_pages_for_search": 0,
@@ -86,5 +94,6 @@
  ],
  "sort_field": "creation",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "track_changes": 1
 }

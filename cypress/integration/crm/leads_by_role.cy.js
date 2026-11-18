@@ -13,7 +13,11 @@ context("SOS-P1-06A: leads by role", () => {
 		const name = unique("Gate Buyer");
 		cy.signInFresh("company_admin");
 		cy.bench("sellos.tests.ui_fixtures.fresh_phone", { seed: 11 }).then(({ phone }) => {
+			cy.intercept("**/sellos.crm.api.lead_filter_options*").as("filterOptions");
+			cy.intercept("**/sellos.crm.api.list_lead_sources*").as("leadSources");
 			cy.visit("/sellos/crm/leads");
+			cy.wait("@filterOptions");
+			cy.wait("@leadSources");
 			cy.fillNewLead({ name, phone });
 			cy.getByTestId("lead-form-save").click();
 			cy.getByTestId("lead-form-error").should("not.exist");
@@ -31,8 +35,14 @@ context("SOS-P1-06A: leads by role", () => {
 			body: { exc_type: "ValidationError" },
 		}).as("listLeads");
 		cy.expectConsoleError("list_leads");
+		// The page also asks for its filter options and sources. Wait for those answers, so the next
+		// test's navigation does not cancel them in flight and write a console error into that test.
+		cy.intercept("**/sellos.crm.api.lead_filter_options*").as("filterOptions");
+		cy.intercept("**/sellos.crm.api.list_lead_sources*").as("leadSources");
 		cy.visit("/sellos/crm/leads");
 		cy.wait("@listLeads").its("response.statusCode").should("eq", 500);
+		cy.wait("@filterOptions");
+		cy.wait("@leadSources");
 		cy.getByTestId("leads-error").should("be.visible");
 		cy.getByTestId("leads-empty").should("not.exist");
 	});
@@ -40,8 +50,14 @@ context("SOS-P1-06A: leads by role", () => {
 	it("an agent sees only their own leads", () => {
 		cy.bench("sellos.tests.ui_fixtures.seed_agent_leads").then(({ own, others }) => {
 			cy.signInFresh("agent");
+			// The screen also asks for its filter options and sources. Wait for those answers, so the
+			// test does not end while they are in flight and the browser cancels them.
+			cy.intercept("**/sellos.crm.api.lead_filter_options*").as("filterOptions");
+			cy.intercept("**/sellos.crm.api.list_lead_sources*").as("leadSources");
 			cy.visit("/sellos/crm/leads");
 			cy.getByTestId("lead-row").contains(own).should("be.visible");
+			cy.wait("@filterOptions");
+			cy.wait("@leadSources");
 			others.forEach((name) =>
 				cy.getByTestId("lead-row").contains(name).should("not.exist")
 			);

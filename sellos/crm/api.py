@@ -570,3 +570,15 @@ def set_archived(doctype, name, archived=1):
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return {"name": doc.name, "archived": doc.archived}
+
+
+@sellos_api(COMPANY_ADMIN)
+def get_consent_settings():
+	"""The company setting Consent enforcement (SOS-P2-04). Off by default."""
+	return {"consent_enforcement": consent.enforcement_on()}
+
+
+@sellos_api(COMPANY_ADMIN)
+def save_consent_enforcement(on):
+	"""Turn Consent enforcement On or Off (SOS-P2-04). Only a Company Admin. The change is logged."""
+	return {"consent_enforcement": consent.set_enforcement(on)}
