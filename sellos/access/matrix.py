@@ -17,6 +17,8 @@ from sellos.access.roles import AGENT, CHANNEL_PARTNER, CLIENT, COMPANY_ADMIN, P
 _READERS = frozenset({AGENT, CHANNEL_PARTNER, COMPANY_ADMIN})
 _LOGGERS = frozenset({AGENT, COMPANY_ADMIN})
 _ADMIN_ONLY = frozenset({COMPANY_ADMIN})
+# Inventory (SOS-P4-01): who may read and edit developers, projects, units and properties.
+_INVENTORY = frozenset({AGENT, COMPANY_ADMIN})
 _OPENERS = frozenset({PLATFORM_ADMIN, COMPANY_ADMIN, AGENT, CLIENT, CHANNEL_PARTNER})
 
 # dotted method path -> the roles that may call it.
@@ -40,6 +42,15 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.crm.api.record_consent": _LOGGERS,
 	"sellos.crm.api.record_opt_out": _LOGGERS,
 	"sellos.crm.api.record_dnd_result": _LOGGERS,
+	"sellos.inventory.api.list_developers": _INVENTORY,
+	"sellos.inventory.api.save_developer": _INVENTORY,
+	"sellos.inventory.api.list_projects": _INVENTORY,
+	"sellos.inventory.api.get_project": _INVENTORY,
+	"sellos.inventory.api.save_project": _INVENTORY,
+	"sellos.inventory.api.save_unit": _INVENTORY,
+	"sellos.inventory.api.list_properties": _INVENTORY,
+	"sellos.inventory.api.save_property": _INVENTORY,
+	"sellos.inventory.api.set_inventory_archived": _INVENTORY,
 	"sellos.access.support.list_support_users": _ADMIN_ONLY,
 	"sellos.access.support.grant_support_access": _ADMIN_ONLY,
 	"sellos.access.support.revoke_support_access": _ADMIN_ONLY,

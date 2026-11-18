@@ -6,6 +6,9 @@ import { inAreas, personaFor, routeArea } from "./personas";
 const HomePage = () => import("./pages/HomePage.vue");
 const LeadsPage = () => import("./pages/LeadsPage.vue");
 const LeadPage = () => import("./pages/LeadPage.vue");
+const ProjectsPage = () => import("./pages/ProjectsPage.vue");
+const ProjectPage = () => import("./pages/ProjectPage.vue");
+const PropertiesPage = () => import("./pages/PropertiesPage.vue");
 const SupportPage = () => import("./pages/SupportPage.vue");
 const TelephonyPage = () => import("./pages/TelephonyPage.vue");
 const TenantsPage = () => import("./pages/TenantsPage.vue");
@@ -24,6 +27,20 @@ export function createAppRouter() {
 				component: LeadsPage,
 				meta: { area: "crm" },
 				children: [{ path: ":name", name: "lead", component: LeadPage }],
+			},
+			// Inventory (SOS-P4-01): a project opens beside the list, as a lead does.
+			{
+				path: "/inventory/projects",
+				name: "projects",
+				component: ProjectsPage,
+				meta: { area: "inventory" },
+				children: [{ path: ":name", name: "project", component: ProjectPage }],
+			},
+			{
+				path: "/inventory/properties",
+				name: "properties",
+				component: PropertiesPage,
+				meta: { area: "inventory" },
 			},
 			{
 				path: "/partner/leads",

@@ -109,6 +109,16 @@ SAMPLE_CALLS = {
 	"sellos.telephony.settings.get_telephony_settings": {},
 	"sellos.telephony.settings.save_telephony_settings": {},
 	"sellos.telephony.settings.check_connection": {},
+	# SOS-P4-01: inventory, for the Company Admin and the Agent. Each call aims at the setUp records.
+	"sellos.inventory.api.list_developers": {},
+	"sellos.inventory.api.save_developer": {"name": "{developer}", "values": {"city": "Pune"}},
+	"sellos.inventory.api.list_projects": {},
+	"sellos.inventory.api.get_project": {"name": "{project}"},
+	"sellos.inventory.api.save_project": {"name": "{project}", "values": {"city": "Pune"}},
+	"sellos.inventory.api.save_unit": {"name": "{unit}", "values": {"floor": 3}},
+	"sellos.inventory.api.list_properties": {},
+	"sellos.inventory.api.save_property": {"name": "{property}", "values": {"locality": "Pune"}},
+	"sellos.inventory.api.set_inventory_archived": {"doctype": "Unit", "name": "{unit}", "archived": 0},
 	"sellos.access.field_history.getdoc": {"doctype": "Client", "name": "{client}"},
 	"sellos.access.field_history.get_docinfo": {"doctype": "Client", "name": "{client}"},
 }
@@ -204,6 +214,21 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 				"notes": ACTIVITY_NOTE,
 			}
 		).insert()
+		developer = frappe.get_doc({"doctype": "Developer", "developer_name": "P401 Suite Builders"}).insert()
+		project = frappe.get_doc(
+			{
+				"doctype": "Project",
+				"project_name": "P401 Suite Heights",
+				"developer": developer.name,
+				"rera_number": "P51900055555",
+			}
+		).insert()
+		unit = frappe.get_doc(
+			{"doctype": "Unit", "project": project.name, "unit_number": "101", "carpet_area": 500}
+		).insert()
+		inventory_property = frappe.get_doc(
+			{"doctype": "Property", "title": "P401 Suite Flat", "property_type": "Villa", "carpet_area": 800}
+		).insert()
 		# P1.13: a grant that has already ended, so the support user reads nothing in these tests.
 		support_user = TEST_USERS["platform_admin"]["email"]
 		grant = support.grant_support_access(support_user, 60)
@@ -213,6 +238,10 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 			"client_other": other.name,
 			"lead": lead.name,
 			"spare_source": spare.name,
+			"developer": developer.name,
+			"project": project.name,
+			"unit": unit.name,
+			"property": inventory_property.name,
 			"support_user": support_user,
 			"grant": grant["name"],
 		}

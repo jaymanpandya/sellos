@@ -289,6 +289,35 @@ def remove_gate_lead_sources():
 	return {"clients": len(clients), "leads": len(leads), "sources": len(sources)}
 
 
+def remove_gate_inventory():
+	"""Remove what the inventory spec committed (tests only, SOS-P4-01): the developers, projects, units
+	and properties whose names start with Gate Inventory. Inventory is never deleted through the app, so
+	this goes to the tables, and returns what it removed for cy.bench to read."""
+	properties = frappe.get_all("Property", filters={"title": ["like", "Gate Inventory %"]}, pluck="name")
+	developers = frappe.get_all(
+		"Developer", filters={"developer_name": ["like", "Gate Inventory %"]}, pluck="name"
+	)
+	projects = frappe.get_all("Project", filters={"project_name": ["like", "Gate Inventory %"]}, pluck="name")
+	units = frappe.get_all("Unit", filters={"project": ["in", projects]}, pluck="name") if projects else []
+	for doctype, names in (
+		("Unit", units),
+		("Property", properties),
+		("Project", projects),
+		("Developer", developers),
+	):
+		if names:
+			frappe.db.delete("Inventory Status Change", {"parent": ["in", names], "parenttype": doctype})
+			frappe.db.delete("Version", {"ref_doctype": doctype, "docname": ["in", names]})
+			frappe.db.delete(doctype, {"name": ["in", names]})
+	frappe.db.commit()  # nosemgrep
+	return {
+		"developers": len(developers),
+		"projects": len(projects),
+		"units": len(units),
+		"properties": len(properties),
+	}
+
+
 WIZARD_USER_PREFIX = "wizard_spec_"
 
 
@@ -513,6 +542,11 @@ def seed_regression_data():
 	* Telephony Settings (SOS-P2-01): the Plivo India account saved with fake keys, a 022 number
 	  made by landline_022(TELEPHONY_SEED), and the fake provider switched on, so Test connection reports success.
 
+	* Inventory (SOS-P4-01): the developer Regression Developers with the project Regression Heights
+	  (RERA number PREGRESSION001) and three units, 1201 Available, 1202 Held and 1203 Sold, the
+	  status changes made by the first agent so each has its log lines, and the secondary property
+	  Regression Sea View Flat, Held.
+
 	* The company setup wizard (SOS-P1-03) left half way: profile, colours and the eleven pipeline
 	  stages saved, the users step still to do, so it opens on that step.
 
@@ -652,6 +686,7 @@ def seed_regression_data():
 	_seed_pipeline_stages()
 	_seed_support_grants(admin)
 	_seed_telephony(admin)
+	_seed_inventory(admin, agent_one)
 	_seed_control_site()
 	_seed_setup_wizard(admin)
 
@@ -754,6 +789,62 @@ def _seed_lead_sources(admin):
 			crm.save_lead(
 				name=lead, values={"source": "Regression Roadshow", "campaign": "Diwali 2026 hoardings"}
 			)
+
+
+def _seed_inventory(admin, agent_one):
+	"""Inventory (SOS-P4-01), through the inventory API: the Company Admin records the developer, the
+	project and its units, and the first agent holds one unit, sells one and holds a resale property.
+	Safe to run again: it does nothing when the project is already there."""
+	from sellos.inventory import api as inventory
+
+	if frappe.db.exists("Project", {"project_name": f"{REGRESSION_PREFIX}Heights"}):
+		return
+	with _as_user(admin):
+		developer = inventory.save_developer(
+			values={"developer_name": f"{REGRESSION_PREFIX}Developers", "city": "Mumbai"}
+		)
+		project = inventory.save_project(
+			values={
+				"project_name": f"{REGRESSION_PREFIX}Heights",
+				"developer": developer["name"],
+				"rera_number": "PREGRESSION001",
+				"city": "Mumbai",
+				"locality": "Andheri West",
+			}
+		)["project"]["name"]
+		units = {}
+		for number, configuration, area, floor in (
+			("1201", "2 BHK", 745.5, 12),
+			("1202", "2 BHK", 748, 12),
+			("1203", "3 BHK", 1010, 12),
+		):
+			units[number] = inventory.save_unit(
+				values={
+					"project": project,
+					"unit_number": number,
+					"configuration": configuration,
+					"carpet_area": area,
+					"floor": floor,
+					"parking": 1,
+				}
+			)["name"]
+	with _as_user(agent_one):
+		inventory.save_unit(name=units["1202"], values={"status": "Held"})
+		inventory.save_unit(name=units["1203"], values={"status": "Held"})
+		inventory.save_unit(name=units["1203"], values={"status": "Sold"})
+		flat = inventory.save_property(
+			values={
+				"title": f"{REGRESSION_PREFIX}Sea View Flat",
+				"property_type": "Apartment",
+				"configuration": "3 BHK",
+				"carpet_area": 1180,
+				"floor": 7,
+				"parking": 2,
+				"city": "Mumbai",
+				"locality": "Bandra",
+			}
+		)["name"]
+		inventory.save_property(name=flat, values={"status": "Held"})
 
 
 def _seed_pipeline_stages():

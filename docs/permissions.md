@@ -8,8 +8,8 @@ every migrate. Nothing here is set up in the Desk.
 | Role | Role name in code | Web app areas | Frappe desk |
 | --- | --- | --- | --- |
 | Platform Admin | `SellOS Platform Admin` | platform, home, profile | Yes, the only role, control site only |
-| Company Admin | `SellOS Company Admin` | company, crm, reports, home, profile | No |
-| Agent | `SellOS Agent` | crm, home, profile | No |
+| Company Admin | `SellOS Company Admin` | company, crm, inventory, reports, home, profile | No |
+| Agent | `SellOS Agent` | crm, inventory, home, profile | No |
 | Channel Partner | `SellOS Channel Partner` | partner, home, profile | No |
 | Client | `SellOS Client` | client, home, profile | No |
 | Sales Manager | `SellOS Sales Manager` | none yet (SOS-P1-18 adds its area) | No |
@@ -40,6 +40,17 @@ lead brings its timeline with it. The rules are in `sellos/access/lead_permissio
 sit at permission level 1, so a direct read (`/api/resource/Client`) gives an Agent or Partner only
 `phone_masked`. The Platform Admin's `export` and level 1 rows exist on the DocTypes but give no data
 on a company site, because the data scope above is "none".
+
+## Inventory (SOS-P4-01)
+
+Developer, Project, Unit and Property (the DocTypes, with the status log table Inventory Status Change)
+are read, created and edited by the Company Admin and the Agent, and by nobody else: the Platform Admin,
+Channel Partner, Client and Sales Manager hold no permission row and no method. Nobody may delete or
+export, so a record is archived. Every field is change tracked, and every change of a unit's or
+property's status (Available, Held, Sold) is also written to its status log, which cannot be edited.
+The nine `sellos.inventory.api` methods (`list_developers`, `save_developer`, `list_projects`,
+`get_project`, `save_project`, `save_unit`, `list_properties`, `save_property`, `set_inventory_archived`)
+are for the Company Admin and the Agent.
 
 ## API methods
 

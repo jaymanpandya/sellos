@@ -441,11 +441,9 @@ class TestRealProvisioning(WorkerCase):
 			):
 				time.sleep(0.2)
 			time.sleep(1)
-			if child.poll() is None:
-				os.killpg(child.pid, signal.SIGKILL)
+			_kill_group(child)
 		finally:
-			if child.poll() is None:
-				os.killpg(child.pid, signal.SIGKILL)
+			_kill_group(child)
 			child.wait()
 		self.assertEqual(frappe.db.get_value("Provisioning Job", job_name, "status"), "Provisioning")
 		self.assertIsNone(worker.claim_next())  # a live heartbeat keeps the job with its worker
@@ -455,6 +453,18 @@ class TestRealProvisioning(WorkerCase):
 		self.assertIn("Taking it over", job.log)
 		_site, info = self.read_back(tenant_id)
 		self.assertIn("SellOS Company Admin", info["admin_roles"])
+
+
+def _kill_group(child):
+	"""Kill the child's process group. On macOS killpg raises EPERM, not ESRCH, when the group
+	leader has just exited and is not yet reaped, so a group that is already gone is not an error."""
+	if child.poll() is not None:
+		return
+	try:
+		os.killpg(child.pid, signal.SIGKILL)
+	except (PermissionError, ProcessLookupError):
+		if child.poll() is None:
+			child.kill()
 
 
 def tenant_setup_report(site, tenant_id):

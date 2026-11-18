@@ -13,10 +13,17 @@ export const PERSONAS = [
 	{
 		key: "company_admin",
 		role: "SellOS Company Admin",
-		areas: ["company", "crm", "reports", "home", "profile"],
+		areas: ["company", "crm", "inventory", "reports", "home", "profile"],
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
+			{ key: "projects", label: "Projects", to: "/inventory/projects", area: "inventory" },
+			{
+				key: "properties",
+				label: "Properties",
+				to: "/inventory/properties",
+				area: "inventory",
+			},
 			{ key: "support", label: "Support access", to: "/company/support", area: "company" },
 			{ key: "telephony", label: "Telephony", to: "/company/telephony", area: "company" },
 		],
@@ -24,10 +31,17 @@ export const PERSONAS = [
 	{
 		key: "agent",
 		role: "SellOS Agent",
-		areas: ["crm", "home", "profile"],
+		areas: ["crm", "inventory", "home", "profile"],
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
+			{ key: "projects", label: "Projects", to: "/inventory/projects", area: "inventory" },
+			{
+				key: "properties",
+				label: "Properties",
+				to: "/inventory/properties",
+				area: "inventory",
+			},
 		],
 	},
 	{
