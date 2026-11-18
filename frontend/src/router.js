@@ -11,6 +11,7 @@ const TelephonyPage = () => import("./pages/TelephonyPage.vue");
 const TenantsPage = () => import("./pages/TenantsPage.vue");
 const SetupWizardPage = () => import("./pages/SetupWizardPage.vue");
 const NoAccessPage = () => import("./pages/NoAccessPage.vue");
+const NotFoundPage = () => import("./pages/NotFoundPage.vue");
 
 export function createAppRouter() {
 	const router = createRouter({
@@ -62,12 +63,19 @@ export function createAppRouter() {
 				component: NoAccessPage,
 				meta: { area: "home" },
 			},
+			// Any other path under /sellos shows the not found page inside the shell (SOS-FIX-1).
+			{
+				path: "/:pathMatch(.*)*",
+				name: "not-found",
+				component: NotFoundPage,
+				meta: { area: "home" },
+			},
 		],
 	});
 
 	// Every route belongs to an area. A signed in user may only open the areas of their persona.
 	router.beforeEach((to) => {
-		if (to.name === "no-access") return true;
+		if (to.name === "no-access" || to.name === "not-found") return true;
 		const persona = personaFor(session.roles);
 		if (!persona || !inAreas(persona, routeArea(to))) return { name: "no-access" };
 		return true;

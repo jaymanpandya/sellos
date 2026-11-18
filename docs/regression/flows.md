@@ -110,3 +110,4 @@ FLOW SOS-P2-01-3 | company_admin | /sellos/company/telephony | Type a new auth I
 FLOW SOS-P2-01-4 | company_admin | /sellos/company/telephony | Replace the 022 number with 012345 and click Save. | The settings are not saved and a clear message says to enter the 022 number with its area code and eight digits.
 FLOW SOS-P2-01-5 | agent | /sellos/company/telephony | Sign in as an agent and type the Telephony address. | The no access page opens. No settings are shown and Telephony is not in the navigation.
 FLOW SOS-P2-01-6 | platform_admin | /sellos/company/telephony | Sign in as the platform admin and type the Telephony address. | The no access page opens. No settings are shown.
+FLOW SOS-FIX-1-1 | agent | /sellos/does/not/exist | Sign in and type the address /sellos/does/not/exist, then click Go to Home. | A page not found screen shows inside the navigation and top bar, and Go to Home opens /sellos.
