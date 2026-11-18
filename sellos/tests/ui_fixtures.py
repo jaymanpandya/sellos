@@ -589,6 +589,11 @@ def seed_regression_data():
 	  one is marked. The board and the filters use the stages, budgets, sources, consent statuses and
 	  teams above.
 
+	* Notifications (SOS-P1-23): the gate agent's bell holds what the seed above caused through the lead
+	  API (leads the Company Admin assigned to them), a follow up overdue (Regression Buyer Two's task), and
+	  a site visit tomorrow (Regression Tomorrow Tower, on Regression Buyer Two), the last two told by the
+	  hourly job itself. The Company Admin's bell is empty, and nobody is told about another agent's leads.
+
 	Each task that adds data to the product adds its data here and updates this list.
 	Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
 	"""
@@ -608,6 +613,7 @@ def seed_regression_data():
 		_seed_call_outcomes(admin, agent_one)
 		_seed_users(admin)
 		_seed_dormant_lead(admin, agent_one)
+		_seed_notifications(agent_one)
 		return _regression_summary()
 
 	def make(user, title, client_type, seed, source, assigned_to=None, **client_extra):
@@ -731,10 +737,95 @@ def seed_regression_data():
 	_seed_control_site()
 	_seed_setup_wizard(admin)
 	_seed_sales_teams(admin, agent_one, agent_two, agent_three)
+	_seed_notifications(agent_one)
 
 	# bench execute is not a request, and the regression site is read by another process.
 	frappe.db.commit()  # nosemgrep
 	return _regression_summary()
+
+
+def _seed_notifications(agent_one):
+	"""A site visit tomorrow on Regression Buyer Two (SOS-P1-23), logged by its agent through the lead API,
+	then the hourly notification job run once, so the agent's bell holds an overdue follow up and the visit.
+	Safe to run again: the visit is made once and the job tells each event once."""
+	from sellos.crm import api as crm
+	from sellos.crm import notifications
+
+	lead = frappe.db.get_value("Lead", {"lead_title": ["like", f"{REGRESSION_PREFIX}Buyer Two%"]}, "name")
+	if lead and not frappe.db.exists(
+		"Site Visit", {"lead": lead, "project_name": "Regression Tomorrow Tower"}
+	):
+		with _as_user(agent_one):
+			crm.save_site_visit(
+				values={
+					"lead": lead,
+					"project_name": "Regression Tomorrow Tower",
+					"visit_datetime": f"{add_days(today(), 1)} 11:00:00",
+					"status": "Scheduled",
+				}
+			)
+	notifications.send_due_notifications()
+
+
+def seed_notifications():
+	"""Leads and work for the bell spec (SOS-P1-23), made through the lead API as the Company Admin, then
+	the hourly job run once. Three leads go to the test agent (one is then reassigned to Gate Team Agent,
+	so the agent is told it went away), one goes to Gate Team Agent and stays there, and the agent's first
+	lead has a follow up overdue and a site visit tomorrow. Return the names the bell shows. Run
+	remove_notifications after."""
+	from sellos.crm import api as crm
+	from sellos.crm import notifications
+
+	_test_users()
+	for spec in GATE_TEAM_USERS.values():
+		_ensure_user(spec)
+	agent = TEST_USERS["agent"]["email"]
+	other = GATE_TEAM_USERS["agent"]["email"]
+	admin = TEST_USERS["company_admin"]["email"]
+	tag = frappe.generate_hash(length=6)
+	made = {}
+	with _as_user(admin):
+		for key, assignee, seed in (
+			("first", agent, 51),
+			("second", agent, 52),
+			("gone", agent, 53),
+			("theirs", other, 54),
+		):
+			name = f"Gate Board Bell {key.title()} {tag}"
+			client = crm.save_client(
+				values={"client_name": name, "client_type": "Buyer", "phone": phones.in_mobile(seed)}
+			)
+			lead = crm.save_lead(
+				values={"client": client["name"], "source": "Website", "assigned_to": assignee}
+			)["lead"]["name"]
+			made[key] = {"name": name, "lead": lead}
+		crm.reassign_lead(made["gone"]["lead"], other)
+		crm.save_task(
+			values={
+				"lead": made["first"]["lead"],
+				"title": f"Gate bell call back {tag}",
+				"due_date": add_days(today(), -2),
+				"assigned_to": agent,
+			}
+		)
+		crm.save_site_visit(
+			values={
+				"lead": made["first"]["lead"],
+				"project_name": f"Gate Bell Tower {tag}",
+				"visit_datetime": f"{add_days(today(), 1)} 10:30:00",
+				"status": "Scheduled",
+			}
+		)
+	notifications.send_due_notifications()
+	return {**{key: value["name"] for key, value in made.items()}, "tag": tag}
+
+
+def remove_notifications():
+	"""Remove what the bell spec committed (tests only, SOS-P1-23): every notification of the test agent and
+	of Gate Team Agent, and the Gate Board leads. Notifications are never deleted by the app."""
+	for user in (TEST_USERS["agent"]["email"], GATE_TEAM_USERS["agent"]["email"]):
+		frappe.db.delete("App Notification", {"recipient": user})
+	return remove_seeded_leads()
 
 
 def _seed_requirements(agent_one, agent_two):

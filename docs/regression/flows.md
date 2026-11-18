@@ -145,3 +145,12 @@ FLOW SOS-P1-24-3 | agent | /sellos/crm/leads?view=board | On a card choose Close
 FLOW SOS-P1-24-4 | agent | /sellos/crm/leads | Click Leads, then set the filters Stage, Source and Consent status one after the other, then type a date in Last contacted from, then tick No activity for 7 days. | Each filter narrows the list, and they combine. The address bar keeps every filter. Regression Dormant Eight is the only lead left when No activity is ticked. Clear filters shows every lead again.
 FLOW SOS-P1-24-5 | company_admin | /sellos/crm/leads?view=board&source=Referral | Open the address as the Company Admin, then open the same address in a new tab. | Both show the Board view with Source set to Referral and only Referral leads. The Company Admin can choose an agent and a team in the filters.
 FLOW SOS-P1-24-6 | sales_manager | /sellos/crm/leads?view=board | Sign in as the Sales Manager and open the Board. | Only the leads of Regression Team North's agents are on the board. The Team box offers only Regression Team North.
+
+## SOS-P1-23: in-app notifications
+
+FLOW SOS-P1-23-1 | agent | /sellos | Sign in as the gate agent and look at the top of the side bar, then click Notifications. | The Notifications button shows a number badge of unread notices. The panel lists them newest first: leads the Company Admin assigned to this agent, a Follow up overdue and Regression Tomorrow Tower under Site visit tomorrow. No notice names a lead of another agent.
+FLOW SOS-P1-23-2 | agent | /sellos | Open Notifications and click a Lead assigned to you notice. | The lead opens in the Leads screen, the notice is now shown as read and the badge number drops by one.
+FLOW SOS-P1-23-3 | agent | /sellos | Open Notifications and click Mark all read. | The badge disappears and every notice is shown as read.
+FLOW SOS-P1-23-4 | company_admin | /sellos | Sign in as the Company Admin, click Notifications. | The panel says nothing needs them. Nothing assigned to an agent is listed here.
+FLOW SOS-P1-23-5 | agent | /sellos | Make the window phone width (about 390 px) and sign in as the gate agent. | The Notifications button is in the top bar beside Sign out, with the same badge, and opens the same list.
+FLOW SOS-P1-23-6 | client | /sellos | Sign in as the gate client. | There is no Notifications button.

@@ -8,17 +8,21 @@
 			data-testid="sellos-phone-topbar"
 		>
 			<CompanyBrand />
-			<button
-				type="button"
-				class="rounded-input px-3 py-1 text-sm text-ink-muted hover:bg-brand-light"
-				data-testid="sellos-phone-signout"
-				@click="signOut()"
-			>
-				Sign out
-			</button>
+			<div class="flex items-center gap-1">
+				<NotificationBell v-if="hasBell && !wide" align="right" />
+				<button
+					type="button"
+					class="rounded-input px-3 py-1 text-sm text-ink-muted hover:bg-brand-light"
+					data-testid="sellos-phone-signout"
+					@click="signOut()"
+				>
+					Sign out
+				</button>
+			</div>
 		</header>
 		<aside class="hidden w-56 shrink-0 flex-col border-r border-line bg-surface p-4 sm:flex">
 			<div class="mb-6"><CompanyBrand /></div>
+			<div v-if="hasBell && wide" class="mb-3"><NotificationBell /></div>
 			<nav class="flex-1 space-y-1" aria-label="Main" data-testid="sellos-nav">
 				<router-link
 					v-for="item in nav"
@@ -61,11 +65,24 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 
 import CompanyBrand from "./CompanyBrand.vue";
+import NotificationBell from "./NotificationBell.vue";
 import { session, signOut } from "../session";
 import { navFor, personaFor } from "../personas";
 
 const nav = computed(() => navFor(personaFor(session.roles)));
+
+// SOS-P1-23: the bell is for the roles that work on leads. One bell is drawn, in the side bar on a wide
+// screen and in the top bar on a phone, so a test id never matches two of them.
+const BELL_PERSONAS = ["company_admin", "sales_manager", "agent", "channel_partner"];
+const hasBell = computed(() => BELL_PERSONAS.includes(personaFor(session.roles)?.key));
+const wideQuery = window.matchMedia("(min-width: 640px)");
+const wide = ref(wideQuery.matches);
+const onWidth = (event) => {
+	wide.value = event.matches;
+};
+wideQuery.addEventListener("change", onWidth);
+onBeforeUnmount(() => wideQuery.removeEventListener("change", onWidth));
 </script>

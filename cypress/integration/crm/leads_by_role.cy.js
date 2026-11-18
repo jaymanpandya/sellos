@@ -40,7 +40,13 @@ context("SOS-P1-06A: leads by role", () => {
 	it("an agent sees only their own leads", () => {
 		cy.bench("sellos.tests.ui_fixtures.seed_agent_leads").then(({ own, others }) => {
 			cy.signInFresh("agent");
+			// The screen asks for the lead sources twice (the filter options and the new lead form),
+			// so wait for both answers: no request is then still in flight when the test ends and the
+			// next one opens a page.
+			cy.intercept("**/sellos.crm.api.list_lead_sources*").as("leadSources");
 			cy.visit("/sellos/crm/leads");
+			cy.wait("@leadSources");
+			cy.wait("@leadSources");
 			cy.getByTestId("lead-row").contains(own).should("be.visible");
 			others.forEach((name) =>
 				cy.getByTestId("lead-row").contains(name).should("not.exist")

@@ -83,6 +83,10 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.access.teams.save_team": _ADMIN_ONLY,
 	"sellos.access.teams.delete_team": _ADMIN_ONLY,
 	"sellos.reports.team.team_report": _TEAM_USERS,
+	# SOS-P1-23: the notification bell.
+	"sellos.crm.notifications.list_notifications": _READERS,
+	"sellos.crm.notifications.mark_notification_read": _READERS,
+	"sellos.crm.notifications.mark_all_notifications_read": _READERS,
 	"sellos.telephony.settings.get_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.save_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.check_connection": _ADMIN_ONLY,
