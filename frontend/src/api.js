@@ -62,4 +62,9 @@ export function logBackgroundError(label, error) {
 }
 
 // True once the page is being left. A poller checks it so it does not start a request that will be cut.
-export const isLeavingPage = () => leavingPage;
+// SOS-P4-04: signing out counts as leaving too, so no poll starts between the click and the redirect.
+let signingOut = false;
+export const markSigningOut = () => {
+	signingOut = true;
+};
+export const isLeavingPage = () => leavingPage || signingOut;

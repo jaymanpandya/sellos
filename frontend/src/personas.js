@@ -17,6 +17,7 @@ export const PERSONAS = [
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
+			{ key: "sellers", label: "Sellers", to: "/crm/sellers", area: "crm" },
 			{ key: "queue", label: "Call queue", to: "/crm/queue", area: "crm" },
 			{ key: "visits", label: "Site visits", to: "/crm/visits", area: "crm" },
 			{ key: "import", label: "Import leads", to: "/crm/import", area: "crm" },
@@ -56,6 +57,7 @@ export const PERSONAS = [
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
+			{ key: "sellers", label: "Sellers", to: "/crm/sellers", area: "crm" },
 			{ key: "queue", label: "Call queue", to: "/crm/queue", area: "crm" },
 			{ key: "visits", label: "Site visits", to: "/crm/visits", area: "crm" },
 			{ key: "inventory", label: "Inventory", to: "/inventory", area: "inventory" },
@@ -69,6 +71,7 @@ export const PERSONAS = [
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
+			{ key: "sellers", label: "Sellers", to: "/crm/sellers", area: "crm" },
 			{ key: "queue", label: "Call queue", to: "/crm/queue", area: "crm" },
 			{ key: "visits", label: "Site visits", to: "/crm/visits", area: "crm" },
 			{ key: "inventory", label: "Inventory", to: "/inventory", area: "inventory" },

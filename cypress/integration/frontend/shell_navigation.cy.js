@@ -67,6 +67,7 @@ context("SOS-P0-10: app shell", () => {
 					"Home",
 					"Inventory", // SOS-P4-01
 					"Leads",
+					"Sellers", // SOS-P4-04
 					"Site visits",
 				]);
 			});
