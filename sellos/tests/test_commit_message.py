@@ -46,9 +46,10 @@ echo call >>"$FAKE_DIR/claude_calls"
 echo "work $(wc -l <"$FAKE_DIR/claude_calls" | tr -d ' ')" >>sellos/work.py
 echo "IMPLEMENTATION_READY: built it [skip ci] and [ci skip], skip-checks: true, ***NO_CI*** done"
 """
-# CI is green: one run for the commit, and watching it succeeds.
+# CI is green: one run for the commit, and its conclusion is success.
 GREEN_GH = """#!/usr/bin/env bash
 [ "$1 $2" = "run list" ] && echo 101
+[ "$1 $2" = "run view" ] && echo success
 exit 0
 """
 

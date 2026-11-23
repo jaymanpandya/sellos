@@ -456,7 +456,9 @@ class CommitMessage(loop_env.LoopSandbox):
 		)
 		# One green CI run for the pushed commit, so the loop goes on and stops with nothing left.
 		self.write(
-			self.bin / "gh", '#!/usr/bin/env bash\n[ "$1 $2" = "run list" ] && echo 1\nexit 0\n', 0o755
+			self.bin / "gh",
+			'#!/usr/bin/env bash\n[ "$1 $2" = "run list" ] && echo 1\n[ "$1 $2" = "run view" ] && echo success\nexit 0\n',
+			0o755,
 		)
 		self.run_loop([0])
 		subject = self.git("log", "-1", "--format=%s", "1.0")

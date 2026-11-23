@@ -310,8 +310,37 @@ CI_RED_REASON=""
 CI_FAILED_IDS=""
 CI_ENV_REASON=""
 CI_FIRST_WAIT="${SELLOS_CI_FIRST_WAIT:-20}"
+# SOS-LOOP: a run is red only when GitHub says so. `gh run watch --exit-status` also exits non zero when
+# the watch itself breaks (network, a rate limit, a dropped stream) on a run that goes on to pass, and
+# a run recorded as failed is read for a log and handed to a repair agent. So the watch only waits; the
+# verdict is the run's own conclusion (gh run view --json conclusion). Prints the conclusion once it
+# is one of GitHub's final values, and nothing when none could be read (the watch is repeated, then
+# the conclusion polled, within these limits).
+CI_WATCH_TRIES="${SELLOS_CI_WATCH_TRIES:-3}"
+CI_CONCLUSION_TRIES="${SELLOS_CI_CONCLUSION_TRIES:-6}"
+CI_CONCLUSION_POLL="${SELLOS_CI_CONCLUSION_POLL:-10}"
+ci_run_conclusion() {
+  local id="$1" w=0 i c
+  while [[ $w -lt $CI_WATCH_TRIES ]]; do
+    gh run watch "$id" --exit-status >/dev/null 2>&1 || true
+    i=0
+    while [[ $i -lt $CI_CONCLUSION_TRIES ]]; do
+      c="$(gh run view "$id" --json conclusion --jq .conclusion 2>/dev/null || true)"
+      case "$c" in
+        success | failure | cancelled | timed_out | skipped | neutral | startup_failure | action_required | stale)
+          printf '%s' "$c"
+          return 0
+          ;;
+      esac
+      i=$((i + 1))
+      [[ $i -lt $CI_CONCLUSION_TRIES ]] && sleep "$CI_CONCLUSION_POLL"
+    done
+    w=$((w + 1))
+  done
+  return 0
+}
 ci_green() {
-  local sha="$1" ids="" i=0 id rc=0 unstarted
+  local sha="$1" ids="" i=0 id rc=0 unstarted conclusion
   CI_RED_REASON=""
   CI_FAILED_IDS=""
   CI_ENV_REASON=""
@@ -328,17 +357,27 @@ ci_green() {
   sleep "$CI_FIRST_WAIT"
   ids="$(gh run list --branch "$BRANCH" --commit "$sha" --json databaseId --jq '.[].databaseId' 2>/dev/null || echo "$ids")"
   for id in $ids; do
-    if ! gh run watch "$id" --exit-status >/dev/null 2>&1; then
-      echo "CI run $id failed."
-      rc=1
-      CI_FAILED_IDS="${CI_FAILED_IDS:+$CI_FAILED_IDS }$id"
-      unstarted="$(python3 "$SCRIPT_DIR/lib/ci_minutes.py" never-started "$id" 2>/dev/null || true)"
-      if [[ -n "$unstarted" ]]; then
-        CI_RED_REASON="CI run $id: these jobs never started ($unstarted). The Actions minutes budget may be spent, or billing needs attention. This is not a code failure."
-        CI_ENV_REASON="$CI_RED_REASON"
-        echo "$CI_RED_REASON"
-      fi
-    fi
+    conclusion="$(ci_run_conclusion "$id")"
+    case "$conclusion" in
+      success) ;;
+      failure | cancelled | timed_out)
+        echo "CI run $id failed ($conclusion)."
+        rc=1
+        CI_FAILED_IDS="${CI_FAILED_IDS:+$CI_FAILED_IDS }$id"
+        unstarted="$(python3 "$SCRIPT_DIR/lib/ci_minutes.py" never-started "$id" 2>/dev/null || true)"
+        if [[ -n "$unstarted" ]]; then
+          CI_RED_REASON="CI run $id: these jobs never started ($unstarted). The Actions minutes budget may be spent, or billing needs attention. This is not a code failure."
+          CI_ENV_REASON="$CI_RED_REASON"
+          echo "$CI_RED_REASON"
+        fi
+        ;;
+      *)
+        # No conclusion that says the code failed: not green, but never a failure to read a log for.
+        echo "CI run $id has no usable conclusion (${conclusion:-none})."
+        rc=1
+        [[ -n "$CI_ENV_REASON" ]] || CI_ENV_REASON="CI run $id did not finish with a conclusion that says success or failure (${conclusion:-none read}), so it is not a code failure"
+        ;;
+    esac
   done
   return $rc
 }

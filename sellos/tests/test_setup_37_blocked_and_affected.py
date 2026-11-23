@@ -275,6 +275,7 @@ TASKS_FOUR = """# Tasks
 FAKE_GH_GREEN = """#!/usr/bin/env bash
 case "$1 $2" in
   "run list") echo 101 ;;
+  "run view") echo success ;;
   *) exit 0 ;;
 esac
 """

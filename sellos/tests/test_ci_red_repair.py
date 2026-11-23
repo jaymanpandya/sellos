@@ -28,12 +28,16 @@ case "$1 $2" in
     echo "$(git -C "$ORIGIN" rev-parse 1.0)" >>"$F/ci_heads"
     o="$(head -n 1 "$F/ci_plan")"; tail -n +2 "$F/ci_plan" >"$F/ci_plan.rest"; mv "$F/ci_plan.rest" "$F/ci_plan"
     echo "${o:-green}" >"$F/ci_last"
+    echo "$*" >>"$F/watches"
     [ "${o:-green}" = green ] ;;
   "run view")
     # SOS-SETUP-43: while "$F/in_progress" holds a number above 0, the run is not complete: each status
     # poll counts it down, a log read says what GitHub says then and prints no log.
     n="$(cat "$F/in_progress" 2>/dev/null || echo 0)"
     case "$*" in
+      *"--json conclusion"*) echo "$*" >>"$F/conclusion_reads"
+         # The run's own verdict. watcherr is a green run whose watch broke (exit 1).
+         case "$(cat "$F/ci_last")" in green | watcherr) echo success ;; cancelled) echo cancelled ;; unread) echo ;; *) echo failure ;; esac ;;
       *--json*) if [ "$n" -gt 0 ]; then echo $((n - 1)) >"$F/in_progress"; echo in_progress; else echo completed; fi ;;
       *) echo "$*" >>"$F/log_reads"
          if [ "$n" -gt 0 ]; then echo "run $3 is still in progress; logs will be available when it is complete"; exit 0; fi
@@ -98,6 +102,9 @@ class CiSandbox(loop_env.LoopSandbox):
 			"SELLOS_CI_FIRST_WAIT": "0",
 			"SELLOS_CI_LOG_POLL": "0.2",
 			"SELLOS_CI_LOG_WAIT": "2",
+			"SELLOS_CI_CONCLUSION_POLL": "0",
+			"SELLOS_CI_CONCLUSION_TRIES": "2",
+			"SELLOS_CI_WATCH_TRIES": "2",
 		}
 		return self.run_loop(codes, max_runs=1, extra_env=env)
 
@@ -201,6 +208,40 @@ class TheFlakeCounterAloneIsNotRepaired(CiSandbox):
 		code = self.run_ci([0, 0, 0], ["flake", "flake", "flake"])
 		self.assertEqual(code, 0, self.out)
 		self.assertEqual(self.calls("claude_calls"), 3, "the task's agent, then two repairs")
+
+
+class TheRunsConclusionDecidesNotTheWatch(CiSandbox):
+	"""A broken `gh run watch` (exit 1) on a run that is green must not make it red: a run recorded as
+	failed is read for a log and handed to a repair agent."""
+
+	def test_a_watch_error_on_a_green_run_is_green(self):
+		code = self.run_ci([0], ["watcherr"])
+		self.assertEqual(code, 0, self.out)
+		self.assertEqual(self.status(), "Complete", self.out)
+		self.assertEqual(
+			self.read("conclusion_reads").splitlines()[0], "run view 101 --json conclusion --jq .conclusion"
+		)
+		self.assertEqual(self.read("log_reads"), "", "the log of a green run is never read")
+		self.assertEqual(self.read("gh_reruns"), "")
+		self.assertEqual(self.calls("claude_calls"), 1, "no repair agent runs for a green run")
+		notices = "\n".join(self.notices())
+		self.assertNotIn("CI is red", notices)
+		self.assertNotIn("Repair attempt", notices)
+		self.assertNotIn("CI run 101 failed", self.out)
+
+	def test_a_cancelled_run_is_a_failed_run(self):
+		code = self.run_ci([0, 0], ["cancelled", "green"])
+		self.assertEqual(code, 0, self.out)
+		self.assertIn("CI run 101 failed (cancelled).", self.out)
+		self.assertEqual(self.calls("claude_calls"), 2, "the task's agent, then one repair")
+
+	def test_a_conclusion_that_cannot_be_read_is_not_a_failure_to_repair(self):
+		code = self.run_ci([0], ["unread", "unread"])
+		self.assertEqual(code, 0, self.out)
+		self.assertEqual(self.read("log_reads"), "", "no log is read for a run with no conclusion")
+		self.assertEqual(self.calls("claude_calls"), 1, "no repair agent runs without a failure")
+		self.assertEqual(self.read("watches").count("run watch"), 2, "the watch is repeated before giving up")
+		self.assertIn("did not finish with a conclusion", "\n".join(self.notices()))
 
 
 class ARunStillInProgressIsWaitedFor(CiSandbox):
