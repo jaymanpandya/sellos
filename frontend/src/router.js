@@ -43,6 +43,7 @@ const PartnerReportsPage = () => import("./pages/PartnerReportsPage.vue");
 const CommissionPage = () => import("./pages/CommissionPage.vue");
 const PartnerCommissionPage = () => import("./pages/PartnerCommissionPage.vue");
 const PartnerEarningsPage = () => import("./pages/PartnerEarningsPage.vue");
+const MarketMasterPage = () => import("./pages/MarketMasterPage.vue");
 const PlatformReportsPage = () => import("./pages/PlatformReportsPage.vue");
 const SetupWizardPage = () => import("./pages/SetupWizardPage.vue");
 const ClientOverviewPage = () => import("./pages/ClientOverviewPage.vue");
@@ -287,6 +288,13 @@ export function createAppRouter() {
 				name: "tenants",
 				component: TenantsPage,
 				meta: { area: "platform", title: "Companies" },
+			},
+			{
+				// SOS-P3-04: micro markets and buildings, edited by the Platform Admin.
+				path: "/control/market-master",
+				name: "market-master",
+				component: MarketMasterPage,
+				meta: { area: "platform", title: "Market master" },
 			},
 			{
 				// SOS-P5-03: the Platform Admin's totals per company, on the control site.

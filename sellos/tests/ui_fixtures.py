@@ -4647,3 +4647,32 @@ def sign_gate_client_mandate(mandate, pdf):
 		mandates.sign_mandate(mandate, "gate_views_signed.pdf", pdf)
 	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
 	return {"mandate": mandate, "signed": True}
+
+
+def seed_market_master():
+	"""What the market master spec needs (SOS-P3-04): the sample corridor file loaded as the Platform Admin
+	through the production loader, and what the tables hold for it. remove_market_master undoes it."""
+	from sellos.intel import master
+
+	_test_users()
+	remove_market_master()
+	with _as_user(TEST_USERS["platform_admin"]["email"]):
+		master.load_sample()
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {
+		"markets": frappe.db.count("Micro Market", {"market_name": ["like", "Sample %"]}),
+		"buildings": frappe.db.count("Building", {"micro_market": ["like", "Sample %"]}),
+	}
+
+
+def remove_market_master():
+	"""Undo seed_market_master (tests only): the sample micro markets and their buildings. The app deletes
+	none of them, so this goes to the tables."""
+	markets = frappe.get_all("Micro Market", filters=[["market_name", "like", "Sample %"]], pluck="name")
+	buildings = frappe.get_all("Building", filters={"micro_market": ["in", markets]}, pluck="name")
+	frappe.db.delete("Version", {"ref_doctype": "Building", "docname": ["in", buildings]})
+	frappe.db.delete("Version", {"ref_doctype": "Micro Market", "docname": ["in", markets]})
+	frappe.db.delete("Building", {"name": ["in", buildings]})
+	frappe.db.delete("Micro Market", {"name": ["in", markets]})
+	frappe.db.commit()  # nosemgrep
+	return {"removed": len(markets) + len(buildings)}

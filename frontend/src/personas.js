@@ -8,6 +8,13 @@ export const PERSONAS = [
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "tenants", label: "Companies", to: "/control/tenants", area: "platform" },
+			// SOS-P3-04: the micro markets and buildings that market transactions roll up through.
+			{
+				key: "market-master",
+				label: "Market master",
+				to: "/control/market-master",
+				area: "platform",
+			},
 			// SOS-P5-03: companies, usage and calling spend as totals per company.
 			{
 				key: "platform-reports",

@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "autoname": "field:market_name",
+ "creation": "2026-11-24 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "market_name",
+  "city",
+  "active",
+  "sort_order",
+  "boundary",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "market_name",
+   "fieldtype": "Data",
+   "label": "Micro market",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City",
+   "default": "Mumbai",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Order along the corridor",
+   "default": "0"
+  },
+  {
+   "fieldname": "boundary",
+   "fieldtype": "Long Text",
+   "label": "Boundary",
+   "description": "A GeoJSON Polygon: {\"type\": \"Polygon\", \"coordinates\": [[[longitude, latitude], ...]]}. Leave empty when not yet known."
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-24 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Micro Market",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Platform Admin",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

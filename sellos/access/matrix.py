@@ -300,6 +300,12 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.reports.platform.run_platform_report": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-02: the raw transaction table is on the control site and is read through this method only.
 	"sellos.intel.api.list_raw_transactions": frozenset({PLATFORM_ADMIN}),
+	# SOS-P3-04: the building and micro market master, read and edited by the Platform Admin.
+	"sellos.intel.master_api.list_micro_markets": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.master_api.list_buildings": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.master_api.save_micro_market": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.master_api.save_building": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.master_api.load_master_file": frozenset({PLATFORM_ADMIN}),
 	"sellos.telephony.settings.get_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.save_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.check_connection": _ADMIN_ONLY,

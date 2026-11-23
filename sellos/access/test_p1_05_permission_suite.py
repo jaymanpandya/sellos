@@ -504,6 +504,14 @@ SAMPLE_CALLS = {
 	"sellos.telephony.dnd.do_not_call_summary": {},
 	# SOS-P3-02: the raw transaction table, read on the control site only.
 	"sellos.intel.api.list_raw_transactions": {},
+	# SOS-P3-04: the building and micro market master. A save with no values or an unreadable file name
+	# names a record or file that is not there, so the Platform Admin is answered "not found" and nothing is
+	# written, and every other role is refused before that.
+	"sellos.intel.master_api.list_micro_markets": {},
+	"sellos.intel.master_api.list_buildings": {},
+	"sellos.intel.master_api.save_micro_market": {"values": {}, "name": "P304 no such market"},
+	"sellos.intel.master_api.save_building": {"values": {}, "name": "BLD-P304-none"},
+	"sellos.intel.master_api.load_master_file": {"file_name": "p304-missing.json"},
 	"sellos.access.field_history.getdoc": {"doctype": "Client", "name": "{client}"},
 	"sellos.access.field_history.get_docinfo": {"doctype": "Client", "name": "{client}"},
 	# SOS-P6-11: the fake WhatsApp provider is on and connected, the lead's conversation has a customer

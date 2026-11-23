@@ -18,6 +18,7 @@ export const ICONS = {
 	reports: "lucide-chart-column",
 	"team-report": "lucide-chart-column",
 	tenants: "lucide-building-2",
+	"market-master": "lucide-map",
 	"platform-reports": "lucide-chart-column",
 	results: "lucide-chart-column",
 	commission: "lucide-badge-indian-rupee",

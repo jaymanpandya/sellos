@@ -1,0 +1,79 @@
+{
+	"about": "Sample for the tests (SOS-P3-04). The boundaries are rough boxes and the buildings, CTS and RERA numbers are made up. The real corridor is supplied in SOS-P3-04A.",
+	"micro_markets": [
+		{
+			"market_name": "Sample Bandra",
+			"city": "Mumbai",
+			"sort_order": 1,
+			"boundary": {"type": "Polygon", "coordinates": [[[72.8200, 19.0500], [72.8400, 19.0500], [72.8400, 19.0700], [72.8200, 19.0700], [72.8200, 19.0500]]]},
+			"notes": "Sample box, not the real boundary."
+		},
+		{
+			"market_name": "Sample Khar",
+			"city": "Mumbai",
+			"sort_order": 2,
+			"boundary": {"type": "Polygon", "coordinates": [[[72.8200, 19.0700], [72.8400, 19.0700], [72.8400, 19.0850], [72.8200, 19.0850], [72.8200, 19.0700]]]}
+		},
+		{
+			"market_name": "Sample Santacruz",
+			"city": "Mumbai",
+			"sort_order": 3,
+			"boundary": {"type": "Polygon", "coordinates": [[[72.8300, 19.0850], [72.8500, 19.0850], [72.8500, 19.1000], [72.8300, 19.1000], [72.8300, 19.0850]]]}
+		},
+		{
+			"market_name": "Sample Vile Parle",
+			"city": "Mumbai",
+			"sort_order": 4,
+			"boundary": {"type": "Polygon", "coordinates": [[[72.8300, 19.1000], [72.8500, 19.1000], [72.8500, 19.1200], [72.8300, 19.1200], [72.8300, 19.1000]]]}
+		},
+		{
+			"market_name": "Sample Andheri West",
+			"city": "Mumbai",
+			"sort_order": 5,
+			"boundary": {"type": "Polygon", "coordinates": [[[72.8200, 19.1200], [72.8500, 19.1200], [72.8500, 19.1400], [72.8200, 19.1400], [72.8200, 19.1200]]]}
+		}
+	],
+	"buildings": [
+		{
+			"building_name": "Sample Sea View Apartments",
+			"kind": "Building",
+			"micro_market": "Sample Bandra",
+			"cts_number": "C.T.S. 101/A",
+			"rera_number": "P51800000001",
+			"address": "Sample Road, Bandra West",
+			"aliases": ["Sea View Apts", "Seaview Apartments"]
+		},
+		{
+			"building_name": "Sample Hill Residency",
+			"kind": "Project",
+			"micro_market": "Sample Bandra",
+			"cts_number": "C.T.S. 102",
+			"rera_number": "P51800000002"
+		},
+		{
+			"building_name": "Sample Linking Heights",
+			"kind": "Building",
+			"micro_market": "Sample Khar",
+			"cts_number": "C.T.S. 205/1 to 3"
+		},
+		{
+			"building_name": "Sample Garden Court",
+			"kind": "Building",
+			"micro_market": "Sample Santacruz"
+		},
+		{
+			"building_name": "Sample Airport View Tower",
+			"kind": "Project",
+			"micro_market": "Sample Vile Parle",
+			"rera_number": "P51800000003",
+			"aliases": ["Airport View"]
+		},
+		{
+			"building_name": "Sample Lokhandwala Palms",
+			"kind": "Project",
+			"micro_market": "Sample Andheri West",
+			"cts_number": "C.T.S. 410",
+			"rera_number": "P51800000004"
+		}
+	]
+}
