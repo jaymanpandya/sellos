@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 1.0
+      - ci-bisect-chrome157
   pull_request:
 
 concurrency:
