@@ -71,6 +71,7 @@ context("SOS-P0-10: app shell", () => {
 			.find("a")
 			.then(($links) => {
 				expect([...$links].map((a) => a.innerText.trim()).sort()).to.deep.equal([
+					"Buildings", // SOS-P3-04
 					"Call queue",
 					"Home",
 					"Leads",
