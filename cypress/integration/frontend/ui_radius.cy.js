@@ -41,6 +41,20 @@ context("SOS-LOOP: three radii on every page", () => {
 				cy.bench("sellos.tests.ui_fixtures.seed_gate_partner_firm", { stage: "approved" });
 			}
 			cy.viewport(1400, 960);
+			// A page's lists load after its body shows. Leaving before they answer cuts the request off, and
+			// the support file fails a test for a request that got no answer (on CI: the Today screen and
+			// the do-not-call summary). So count the API calls in flight and let them end before each visit.
+			let pending = 0;
+			cy.intercept("**/api/**", (req) => {
+				pending += 1;
+				req.on("after:response", () => {
+					pending -= 1;
+				});
+			});
+			const settled = () =>
+				cy.wrap(null, { log: false }).should(() => {
+					expect(pending, "API calls still in flight").to.equal(0);
+				});
 			cy.signInFresh(role);
 			cy.visit("/sellos");
 			cy.getByTestId("page-body", { timeout: 20000 }).should("be.visible");
@@ -50,11 +64,13 @@ context("SOS-LOOP: three radii on every page", () => {
 				.then(($links) => {
 					const hrefs = $links.toArray().map((a) => a.getAttribute("href"));
 					hrefs.forEach((href) => {
+						settled();
 						cy.visit(href);
 						cy.getByTestId("page-body").should("be.visible");
 						cy.getByTestId("page-body").find('[role="status"]').should("not.exist");
 						noStrays(href);
 					});
+					settled();
 				});
 			if (role === "channel_partner")
 				cy.bench("sellos.tests.ui_fixtures.remove_gate_partner_firms");
