@@ -5,6 +5,8 @@ on:
     branches:
       - 1.0
       - ci-bisect-chrome157
+      - ci-diag-nop304
+      - ci-diag-head
   pull_request:
 
 concurrency:
