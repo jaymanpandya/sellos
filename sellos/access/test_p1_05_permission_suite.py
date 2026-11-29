@@ -32,6 +32,7 @@ from sellos.telephony.settings import save_telephony_settings
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import phones
 from sellos.tests.files import tiny_pdf_base64
+from sellos.whatsapp.flows import versions as flow_api_versions
 
 SECRET_NAME = "P105 Secret Buyer"
 SECRET_PHONE = phones.in_mobile(105)
@@ -581,6 +582,24 @@ SAMPLE_CALLS = {
 	"sellos.whatsapp.conversations.hand_off_whatsapp_conversation": {"conversation": "{wa_conversation}"},
 	"sellos.whatsapp.conversations.close_whatsapp_conversation": {"conversation": "{wa_conversation}"},
 	"sellos.whatsapp.conversations.whatsapp_conversation_for_lead": {"lead": "{lead}"},
+	# SOS-WA-1: the flow engine, in the matrix's order: read, simulate, rename, save the draft, publish it
+	# (the first version retires), roll back to the first, switch off, archive, then the run log.
+	"sellos.whatsapp.flows.api.list_flows": {},
+	"sellos.whatsapp.flows.api.get_flow": {"flow": "{flow}"},
+	"sellos.whatsapp.flows.api.flow_step_schemas": {},
+	"sellos.whatsapp.flows.api.simulate_flow": {"flow": "{flow}"},
+	"sellos.whatsapp.flows.api.save_flow": {"flow": "{flow}", "flow_name": "WA1 Matrix Flow"},
+	"sellos.whatsapp.flows.api.save_flow_draft": {
+		"flow": "{flow}",
+		"graph": "{flow_graph}",
+		"version": "{flow_draft}",
+	},
+	"sellos.whatsapp.flows.api.publish_flow": {"flow": "{flow}", "version": "{flow_draft}"},
+	"sellos.whatsapp.flows.api.roll_back_flow": {"flow": "{flow}", "version": "{flow_first}"},
+	"sellos.whatsapp.flows.api.set_flow_kill_switch": {"flow": "{flow}", "on": 1},
+	"sellos.whatsapp.flows.api.archive_flow": {"flow": "{flow}"},
+	"sellos.whatsapp.flows.api.list_flow_runs": {},
+	"sellos.whatsapp.flows.api.get_flow_run": {"run": "{flow_run}"},
 }
 
 # What a refused call may raise. A role check raises PermissionError. A record the user can't see
@@ -1051,6 +1070,28 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 				"last_inbound_on": now_datetime(),
 			}
 		).insert(ignore_permissions=True)
+		# SOS-WA-1: a flow with a published first version and an open draft, and one run of it.
+		flow_graph = {
+			"start": "t",
+			"steps": [
+				{"id": "t", "type": "trigger", "kind": "keyword", "keywords": ["wa1matrix"], "next": "s1"},
+				{"id": "s1", "type": "send_message", "content": "text", "text": "Hello", "next": "e"},
+				{"id": "e", "type": "end"},
+			],
+		}
+		flow_doc = flow_api_versions.create_flow("WA1 Matrix Seed Flow")
+		flow_first = flow_api_versions.save_draft(flow_doc["name"], flow_graph)["name"]
+		flow_api_versions.publish(flow_doc["name"], flow_first)
+		flow_draft = flow_api_versions.save_draft(flow_doc["name"], flow_graph)["name"]
+		flow_run = frappe.get_doc(
+			{
+				"doctype": "Flow Run",
+				"flow": flow_doc["name"],
+				"flow_version": flow_first,
+				"lead": lead.name,
+				"state": "Completed",
+			}
+		).insert(ignore_permissions=True)
 		ensure_default_definitions()  # SOS-P5-01
 		spare_view = frappe.get_doc(
 			{"doctype": "Saved Report View", "title": "P504 Spare View", "report": "leads-by-stage"}
@@ -1087,6 +1128,11 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 		).insert()
 		self.names = {
 			"wa_conversation": wa_conversation.name,
+			"flow": flow_doc["name"],
+			"flow_graph": flow_graph,
+			"flow_first": flow_first,
+			"flow_draft": flow_draft,
+			"flow_run": flow_run.name,
 			"call_log": call_row.name,
 			"notification": notification,
 			"task": task.name,
