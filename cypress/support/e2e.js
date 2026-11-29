@@ -104,12 +104,16 @@ beforeEach(() => {
 	Cypress.env("__expectedConsole", []);
 	Cypress.env("__apiFailures", []);
 	testConsoleErrors = [];
+	// The answer is read after it has been sent on to the browser (after:response), never held in the
+	// proxy (req.continue with a callback). A page left with a call in flight then cannot break the
+	// proxy with "Socket closed before finished writing response" (SOS-LOOP).
 	cy.intercept({ url: "**/api/**" }, (req) => {
-		req.continue((res) => {
+		req.on("after:response", (res) => {
 			if (res.statusCode < 400) return;
 			const failures = Cypress.env("__apiFailures");
 			failures.push({ method: req.method, url: req.url, status: res.statusCode });
 		});
+		req.continue();
 	});
 });
 
