@@ -6,6 +6,28 @@ context("SOS-LOOP: three radii on every page", () => {
 	const ROLES = ["company_admin", "agent", "channel_partner", "client"];
 	const ALLOWED = new Set(["0px", "10px", "14px"]);
 
+	// This spec opens about twenty pages in a row, and the browser drops a page's calls that are still on
+	// the way when the next page opens. The global recorder of API failures (cypress/support/e2e.js) holds
+	// each answer in Cypress's proxy to read it (req.continue with a callback), and when the browser has
+	// gone Cypress turns the half written answer into a test failure ("Socket closed before finished
+	// writing response", on a different call each run). Here the answer is read after it has been sent on
+	// (after:response), which cannot fail the test, and an answer of 400 or more is recorded the same way,
+	// so a page that really fails is still caught by the assertions of the support file. This handler is
+	// defined later, so it runs first, and req.continue() without a callback ends the chain there.
+	beforeEach(() => {
+		cy.intercept({ url: "**/api/**" }, (req) => {
+			req.on("after:response", (res) => {
+				if (res.statusCode < 400) return;
+				Cypress.env("__apiFailures").push({
+					method: req.method,
+					url: req.url,
+					status: res.statusCode,
+				});
+			});
+			req.continue();
+		});
+	});
+
 	// Elements whose four corners are not 0 or 14px, and are not a status badge (a full pill).
 	function stray(win) {
 		const found = [];
