@@ -1,0 +1,128 @@
+"""Flows and their versions (SOS-WA-1): make, draft, publish, roll back, switch off, archive.
+
+A Flow has Flow Versions numbered 1, 2, 3. A Draft may change. Publishing makes one version Published and the
+one that was Published Retired, so a flow has exactly one Published version. A Published or Retired version
+never changes; to go back, publish an older version again (`publish` accepts a Retired one, and `roll_back`
+is the same act with the extra check that the version is older). A run that began on a version finishes on
+it. Nothing is deleted: a flow is archived.
+"""
+
+import frappe
+from frappe import _
+from frappe.utils import now_datetime
+
+from sellos.whatsapp.flows import steps
+
+FLOW, VERSION = "Flow", "Flow Version"
+
+
+def _flow(name, lock=False):
+	if not frappe.db.exists(FLOW, name):
+		frappe.throw(_("Flow {0} was not found.").format(name), frappe.DoesNotExistError)
+	if lock:
+		frappe.db.get_value(FLOW, name, "name", for_update=True)
+	return frappe.get_doc(FLOW, name)
+
+
+def _version(flow, version):
+	values = frappe.db.get_value(VERSION, version, ["flow", "number", "status"], as_dict=True)
+	if not values or values.flow != flow:
+		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
+	return values
+
+
+def create_flow(name, description=None) -> dict:
+	name = (name or "").strip()
+	if not name:
+		frappe.throw(_("A flow needs a name."), frappe.ValidationError)
+	doc = frappe.get_doc({"doctype": FLOW, "flow_name": name, "description": description or ""})
+	doc.insert(ignore_permissions=True)
+	return doc.as_dict()
+
+
+def rename_flow(flow, name=None, description=None) -> dict:
+	doc = _flow(flow)
+	if name is not None:
+		doc.flow_name = name
+	if description is not None:
+		doc.description = description
+	doc.save(ignore_permissions=True)
+	return doc.as_dict()
+
+
+def save_draft(flow, graph, note=None, version=None) -> dict:
+	"""Save the graph as a Draft: the named Draft, else the flow's open Draft, else a new version. The graph
+	is checked against the step schemas, and a problem is refused with every reason."""
+	doc = _flow(flow, lock=True)
+	if doc.archived:
+		frappe.throw(_("An archived flow cannot be edited."), frappe.ValidationError)
+	graph = steps.check_graph(graph)
+	draft = None
+	if version:
+		if _version(flow, version).status != "Draft":
+			frappe.throw(_("Only a draft can be changed. Save this as a new draft."), frappe.ValidationError)
+		draft = version
+	else:
+		draft = frappe.db.get_value(VERSION, {"flow": flow, "status": "Draft"})
+	if draft:
+		row = frappe.get_doc(VERSION, draft)
+		row.graph, row.note = frappe.as_json(graph), note if note is not None else row.note
+		row.save(ignore_permissions=True)
+		return row.as_dict()
+	number = (frappe.db.sql("select max(number) from `tabFlow Version` where flow = %s", flow)[0][0] or 0) + 1
+	return (
+		frappe.get_doc(
+			{
+				"doctype": VERSION,
+				"flow": flow,
+				"number": number,
+				"status": "Draft",
+				"graph": frappe.as_json(graph),
+				"note": note or "",
+			}
+		)
+		.insert(ignore_permissions=True)
+		.as_dict()
+	)
+
+
+def publish(flow, version) -> dict:
+	"""Make this version the one Published version of the flow. A Draft or a Retired (older) version may be published."""
+	doc = _flow(flow, lock=True)
+	if doc.archived:
+		frappe.throw(_("An archived flow cannot be published."), frappe.ValidationError)
+	row = _version(flow, version)
+	if row.status == "Published":
+		return {"flow": flow, "version": version, "number": row.number, "changed": False}
+	steps.check_graph(frappe.db.get_value(VERSION, version, "graph"))
+	for other in frappe.get_all(VERSION, filters={"flow": flow, "status": "Published"}, pluck="name"):
+		frappe.db.set_value(VERSION, other, "status", "Retired")
+	frappe.db.set_value(
+		VERSION,
+		version,
+		{"status": "Published", "published_by": frappe.session.user, "published_on": now_datetime()},
+	)
+	frappe.db.set_value(FLOW, flow, {"published_version": version, "status": "Published"})
+	return {"flow": flow, "version": version, "number": row.number, "changed": True}
+
+
+def roll_back(flow, version) -> dict:
+	"""Publish an older version again. It must be older than the Published one, and so Retired."""
+	row = _version(flow, version)
+	if row.status != "Retired":
+		frappe.throw(_("Roll back to an older version that was published before."), frappe.ValidationError)
+	return publish(flow, version)
+
+
+def set_kill_switch(flow, on) -> dict:
+	doc = _flow(flow)
+	doc.kill_switch = 1 if int(on or 0) else 0
+	doc.save(ignore_permissions=True)
+	return {"flow": flow, "kill_switch": doc.kill_switch}
+
+
+def set_archived(flow, archived=1) -> dict:
+	doc = _flow(flow)
+	doc.archived = 1 if int(archived or 0) else 0
+	doc.save(ignore_permissions=True)
+	return {"flow": flow, "archived": doc.archived, "status": doc.status}

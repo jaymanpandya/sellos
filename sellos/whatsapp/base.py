@@ -12,6 +12,8 @@ the consent function (`sellos.crm.consent.check_contact`) before an adapter is c
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+from frappe import _
+
 from sellos.telephony.base import ProviderError
 
 # How far a message has got. A status for an earlier step than the message has reached is out of order.
@@ -88,3 +90,23 @@ class WhatsAppProvider(ABC):
 
 	@abstractmethod
 	def read_webhook(self, body: bytes) -> list[InboundMessage | StatusEvent]: ...
+
+	# SOS-WA-1: the rich messages a flow sends. A provider that cannot send one says so, plainly.
+
+	def send_media(
+		self, to_number: str, kind: str, link: str, caption: str = "", filename: str = ""
+	) -> SentMessage:
+		"""Send an image or a document (kind "image" or "document") from an https link."""
+		raise ProviderError(_("This WhatsApp provider cannot send that kind of message."))
+
+	def send_location(
+		self, to_number: str, latitude: float, longitude: float, name: str = "", address: str = ""
+	) -> SentMessage:
+		raise ProviderError(_("This WhatsApp provider cannot send that kind of message."))
+
+	def send_interactive(
+		self, to_number: str, body: str, options: list[dict], list_button: str = ""
+	) -> SentMessage:
+		"""Send reply buttons (list_button empty, at most three options) or a list (list_button set).
+		Each option is {"id", "title"}."""
+		raise ProviderError(_("This WhatsApp provider cannot send that kind of message."))

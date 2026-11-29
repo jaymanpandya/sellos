@@ -146,6 +146,49 @@ class MetaCloudProvider(WhatsAppProvider):
 			}
 		)
 
+	def send_media(self, to_number, kind, link, caption="", filename="") -> SentMessage:
+		if not e164_digits(to_number) or kind not in ("image", "document") or not link:
+			raise ProviderError(_("A number and a file are needed."))
+		media = {"link": link}
+		if caption:
+			media["caption"] = caption
+		if kind == "document" and filename:
+			media["filename"] = filename
+		return self._send(
+			{"messaging_product": "whatsapp", "to": e164_digits(to_number), "type": kind, kind: media}
+		)
+
+	def send_location(self, to_number, latitude, longitude, name="", address="") -> SentMessage:
+		if not e164_digits(to_number):
+			raise ProviderError(_("A number and a location are needed."))
+		return self._send(
+			{
+				"messaging_product": "whatsapp",
+				"to": e164_digits(to_number),
+				"type": "location",
+				"location": {"latitude": latitude, "longitude": longitude, "name": name, "address": address},
+			}
+		)
+
+	def send_interactive(self, to_number, body, options, list_button="") -> SentMessage:
+		if not e164_digits(to_number) or not (body or "").strip() or not options:
+			raise ProviderError(_("A number, a message and its choices are needed."))
+		rows = [{"id": str(o["id"]), "title": str(o["title"])} for o in options]
+		if list_button:
+			action = {"button": list_button, "sections": [{"title": list_button, "rows": rows}]}
+			interactive = {"type": "list", "body": {"text": body}, "action": action}
+		else:
+			buttons = [{"type": "reply", "reply": row} for row in rows]
+			interactive = {"type": "button", "body": {"text": body}, "action": {"buttons": buttons}}
+		return self._send(
+			{
+				"messaging_product": "whatsapp",
+				"to": e164_digits(to_number),
+				"type": "interactive",
+				"interactive": interactive,
+			}
+		)
+
 	def read_webhook(self, body: bytes) -> list[InboundMessage | StatusEvent]:
 		data = _json(body)
 		if data.get("object") != "whatsapp_business_account":
@@ -175,6 +218,7 @@ class MetaCloudProvider(WhatsAppProvider):
 								"id": message["id"],
 								"type": message.get("type"),
 								"timestamp": message.get("timestamp"),
+								**_reply_of(message),
 							},
 						)
 					)
@@ -202,3 +246,15 @@ def _text_of(message: dict) -> str:
 		picked = reply.get("button_reply") or reply.get("list_reply") or {}
 		return str(picked.get("title") or "")
 	return ""
+
+
+def _reply_of(message: dict) -> dict:
+	"""The id and kind of a tapped button or list row (SOS-WA-1), so a flow can match it."""
+	if message.get("type") != "interactive":
+		return {}
+	reply = message.get("interactive") or {}
+	if reply.get("button_reply"):
+		return {"reply_kind": "button", "reply_id": str(reply["button_reply"].get("id") or "")}
+	if reply.get("list_reply"):
+		return {"reply_kind": "list", "reply_id": str(reply["list_reply"].get("id") or "")}
+	return {}

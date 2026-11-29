@@ -210,14 +210,16 @@ def on_lead_saved(lead) -> None:
 # --- reassigning --------------------------------------------------------------------------------------
 
 
-def reassign(names, agent, method=MANUAL_METHOD, note=None) -> dict:
+def reassign(names, agent, method=MANUAL_METHOD, note=None, system=False) -> dict:
 	"""Give these leads to the agent. The user must be allowed to change each lead, and a Sales Manager may
-	pick only an agent of their own team (the Lead's own check). It all happens or none of it does."""
+	pick only an agent of their own team (the Lead's own check). It all happens or none of it does. `system`
+	is for a WhatsApp flow run (SOS-WA-1), which has no signed in user."""
 	check_assignee(agent)
 	moved, tasks, visits = [], 0, 0
 	for name in names:
 		doc = frappe.get_doc("Lead", name)
-		doc.check_permission("write")
+		if not system:
+			doc.check_permission("write")
 		if doc.assigned_to == agent:
 			continue
 		doc.assigned_to = agent

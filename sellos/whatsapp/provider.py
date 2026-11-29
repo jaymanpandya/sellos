@@ -56,6 +56,15 @@ class FakeWhatsAppProvider(WhatsAppProvider):
 	def send_template(self, to_number, template, language, parameters=None) -> SentMessage:
 		return self._sent(to_number, template)
 
+	def send_media(self, to_number, kind, link, caption="", filename="") -> SentMessage:
+		return self._sent(to_number, link)
+
+	def send_location(self, to_number, latitude, longitude, name="", address="") -> SentMessage:
+		return self._sent(to_number, f"{latitude},{longitude}")
+
+	def send_interactive(self, to_number, body, options, list_button="") -> SentMessage:
+		return self._sent(to_number, body)
+
 	def read_webhook(self, body: bytes) -> list[InboundMessage | StatusEvent]:
 		try:
 			data = json.loads(body.decode("utf-8"))
@@ -72,7 +81,11 @@ class FakeWhatsAppProvider(WhatsAppProvider):
 						from_number=str(message["from"]),
 						text=str(message.get("text") or ""),
 						name=str(message.get("name") or ""),
-						raw={"id": message["id"]},
+						raw={
+							"id": message["id"],
+							"reply_id": str(message.get("reply_id") or ""),
+							"reply_kind": str(message.get("reply_kind") or ""),
+						},
 					)
 				)
 		for status in data.get("statuses") or []:

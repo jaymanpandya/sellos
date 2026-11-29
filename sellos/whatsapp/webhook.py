@@ -16,6 +16,7 @@ from sellos.access.webhooks import WebhookRequest, provider_webhook
 from sellos.telephony.base import ProviderError
 from sellos.whatsapp import conversations, settings
 from sellos.whatsapp.base import InboundMessage, StatusEvent
+from sellos.whatsapp.flows import triggers as flow_triggers
 from sellos.whatsapp.meta import SIGNATURE_PREFIX, signature_header
 from sellos.whatsapp.provider import get_provider
 
@@ -58,7 +59,8 @@ def whatsapp_event(request: WebhookRequest):
 		return "ignored"
 	for event in events:
 		if isinstance(event, InboundMessage):
-			conversations.receive(event)
+			taken = conversations.receive(event)
+			flow_triggers.on_inbound(event, taken)  # SOS-WA-1: a flow may answer; it never fails the webhook
 		elif isinstance(event, StatusEvent):
 			conversations.apply_status(event)
 	return "ok"

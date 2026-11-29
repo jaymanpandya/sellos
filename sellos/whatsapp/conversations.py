@@ -175,11 +175,14 @@ def apply_status(event: StatusEvent) -> str | None:
 # -- outbound -----------------------------------------------------------------------------------------
 
 
-def _lead_doc(lead):
+def _lead_doc(lead, system=False):
+	"""The lead, when the user may change it. `system` is for a flow run (SOS-WA-1), which acts for the
+	company, with no signed in user: the flow's own rules are what limit it."""
 	if not frappe.db.exists("Lead", lead):
 		frappe.throw(_("Lead {0} was not found.").format(lead), frappe.DoesNotExistError)
 	doc = frappe.get_doc("Lead", lead)
-	doc.check_permission("write")
+	if not system:
+		doc.check_permission("write")
 	return doc
 
 
@@ -206,17 +209,47 @@ def _consent_view(check) -> dict:
 	}
 
 
-def send(lead, text=None, template=None, parameters=None) -> dict:
+RICH_KINDS = ("Image", "Document", "Location", "Buttons", "List")
+
+
+def _provider_send(provider, number, tpl, text, parameters, content):
+	"""Hand one message to the provider: a template, free text, or the rich kind in `content` (SOS-WA-1)."""
+	if tpl:
+		return provider.send_template(number, tpl.name, tpl.language, [str(p) for p in parameters or []])
+	if not content:
+		return provider.send_text(number, text)
+	kind = content["kind"]
+	if kind in ("Image", "Document"):
+		return provider.send_media(
+			number, kind.lower(), content.get("link") or "", text, content.get("filename") or ""
+		)
+	if kind == "Location":
+		return provider.send_location(
+			number,
+			content.get("latitude"),
+			content.get("longitude"),
+			content.get("name") or "",
+			content.get("address") or "",
+		)
+	return provider.send_interactive(
+		number, text, content.get("options") or [], content.get("button") or "" if kind == "List" else ""
+	)
+
+
+def send(lead, text=None, template=None, parameters=None, content=None, system=False) -> dict:
 	"""Send one WhatsApp message to the lead, checking consent first.
 
 	Returns {"sent", "refused", "reason", "error", "message", "consent_status", "consent_warning",
 	"consent_message"}. With Consent enforcement Off nothing is refused for consent, except what is sent unprompted after a
 	WhatsApp STOP (Jayman, 24 November 2026). A message that
 	WhatsApp's own rules or a provider failure stop is reported with a clear message: a provider failure
-	is kept on the thread as a failed message."""
-	_lead_doc(lead)
+	is kept on the thread as a failed message. `content` is a rich message (SOS-WA-1: Image, Document,
+	Location, Buttons or List); `system` marks a send by a flow run, which has no signed in user."""
+	_lead_doc(lead, system)
 	text = (text or "").strip()
-	if bool(text) == bool(template):
+	if content and (template or content.get("kind") not in RICH_KINDS):
+		frappe.throw(_("Send either a message or a template."), frappe.ValidationError)
+	if not content and bool(text) == bool(template):
 		frappe.throw(_("Send either a message or a template."), frappe.ValidationError)
 	if len(text) > MAX_TEXT:
 		frappe.throw(_("The message is too long."), frappe.ValidationError)
@@ -228,7 +261,7 @@ def send(lead, text=None, template=None, parameters=None) -> dict:
 		if not tpl or not tpl.enabled or tpl.status != "Approved":
 			frappe.throw(_("That template is not available. Choose an approved one."), frappe.ValidationError)
 	conversation = conversation_for(lead)
-	if text and not window_open(conversation):
+	if (text or content) and not window_open(conversation):
 		frappe.throw(
 			_(
 				"The 24 hour window is closed: this customer has not written in the last 24 hours. Send a template."
@@ -250,19 +283,19 @@ def send(lead, text=None, template=None, parameters=None) -> dict:
 		"conversation": conversation,
 		"lead": lead,
 		"direction": "Outbound",
-		"kind": "Template" if tpl else "Text",
-		"body": body,
+		"kind": "Template" if tpl else (content["kind"] if content else "Text"),
+		"body": body
+		or (content or {}).get("filename")
+		or (content or {}).get("name")
+		or (content or {}).get("kind")
+		or "",
 		"template": tpl.name if tpl else None,
 		"sent_by": frappe.session.user,
 		"sent_on": now_datetime(),
 		"consent_check": check.check,
 	}
 	try:
-		sent = (
-			provider.send_template(number, tpl.name, tpl.language, [str(p) for p in parameters or []])
-			if tpl
-			else provider.send_text(number, text)
-		)
+		sent = _provider_send(provider, number, tpl, text, parameters, content)
 	except ProviderError as error:
 		failed = frappe.get_doc({**values, "status": "failed", "error": str(error)[:500]}).insert(
 			ignore_permissions=True
@@ -290,13 +323,13 @@ def send(lead, text=None, template=None, parameters=None) -> dict:
 HUMAN_ROLES = (AGENT, SALES_MANAGER, COMPANY_ADMIN)
 
 
-def hand_off(conversation, to_user=None, note=None) -> dict:
+def hand_off(conversation, to_user=None, note=None, system=False) -> dict:
 	"""Hand the conversation to a human. The human is the one named, else the lead's agent, else the user
 	who clicked. They are told, and the handoff is logged on the lead."""
 	lead = frappe.db.get_value(CONVERSATION, conversation, "lead")
 	if not lead:
 		frappe.throw(_("Conversation {0} was not found.").format(conversation), frappe.DoesNotExistError)
-	_lead_doc(lead)
+	_lead_doc(lead, system)
 	to_user = to_user or frappe.db.get_value("Lead", lead, "assigned_to") or frappe.session.user
 	if not frappe.db.get_value("User", to_user, "enabled") or not set(frappe.get_roles(to_user)) & set(
 		HUMAN_ROLES

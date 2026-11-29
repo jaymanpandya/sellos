@@ -1,0 +1,161 @@
+"""The flow API (SOS-WA-1). Every method declares its roles.
+
+A Company Admin builds, edits, publishes, rolls back, switches off and archives flows. A Sales Manager may
+read flows and run the test panel, and changes nothing. An Agent, a Client, a Channel Partner and the
+Platform Admin have no access. The runner and the triggers are not methods: the webhook and the scheduler
+call them.
+"""
+
+import frappe
+from frappe import _
+
+from sellos.access.registry import sellos_api
+from sellos.access.roles import COMPANY_ADMIN, SALES_MANAGER
+from sellos.whatsapp.flows import runner, steps, versions
+
+FLOW, VERSION, RUN = "Flow", "Flow Version", "Flow Run"
+VERSION_FIELDS = ["name", "number", "status", "note", "published_by", "published_on", "owner", "creation"]
+
+
+def _flow_row(row) -> dict:
+	return {
+		"name": row.name,
+		"flow_name": row.flow_name,
+		"description": row.description or "",
+		"status": row.status,
+		"kill_switch": int(row.kill_switch or 0),
+		"published_version": row.published_version,
+		"archived": int(row.archived or 0),
+	}
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def list_flows(include_archived=0):
+	"""The company's flows, each with its published version number."""
+	filters = {} if int(include_archived or 0) else {"archived": 0}
+	rows = frappe.get_all(
+		FLOW,
+		filters=filters,
+		fields=["name", "flow_name", "description", "status", "kill_switch", "published_version", "archived"],
+		order_by="creation asc, name asc",
+	)
+	return [
+		{
+			**_flow_row(row),
+			"published_number": frappe.db.get_value(VERSION, row.published_version, "number")
+			if row.published_version
+			else None,
+		}
+		for row in rows
+	]
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def get_flow(flow, version=None):
+	"""A flow, its versions, and the graph of one version: the one asked for, else the published one, else the latest."""
+	doc = frappe.get_doc(FLOW, flow)
+	rows = frappe.get_all(VERSION, filters={"flow": flow}, fields=VERSION_FIELDS, order_by="number desc")
+	chosen = version or doc.published_version or (rows[0].name if rows else None)
+	if chosen and chosen not in {r.name for r in rows}:
+		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
+	graph = frappe.parse_json(frappe.db.get_value(VERSION, chosen, "graph")) if chosen else None
+	return {**_flow_row(doc), "versions": rows, "version": chosen, "graph": graph}
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def flow_step_schemas():
+	"""The step types and their schemas: what the builder edits."""
+	return steps.schema_view()
+
+
+@sellos_api(COMPANY_ADMIN)
+def save_flow(flow=None, flow_name=None, description=None):
+	"""Make a flow, or rename one."""
+	if flow:
+		return versions.rename_flow(flow, flow_name, description)
+	return versions.create_flow(flow_name, description)
+
+
+@sellos_api(COMPANY_ADMIN)
+def save_flow_draft(flow, graph, note=None, version=None):
+	"""Save a flow's steps as a draft, checked against the step schemas."""
+	return versions.save_draft(
+		flow, frappe.parse_json(graph) if isinstance(graph, str) else graph, note, version or None
+	)
+
+
+@sellos_api(COMPANY_ADMIN)
+def publish_flow(flow, version):
+	"""Make a version the flow's one Published version."""
+	return versions.publish(flow, version)
+
+
+@sellos_api(COMPANY_ADMIN)
+def roll_back_flow(flow, version):
+	"""Publish an older version again."""
+	return versions.roll_back(flow, version)
+
+
+@sellos_api(COMPANY_ADMIN)
+def set_flow_kill_switch(flow, on):
+	"""Switch a flow off or on: off, it starts and resumes nothing."""
+	return versions.set_kill_switch(flow, on)
+
+
+@sellos_api(COMPANY_ADMIN)
+def archive_flow(flow, archived=1):
+	"""Archive a flow, or bring it back. Nothing is deleted."""
+	return versions.set_archived(flow, archived)
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def simulate_flow(flow, version=None, replies=None, lead=None):
+	"""Run a version (a draft too) against simulated replies. Nothing is sent and nothing is written."""
+	rows = frappe.get_all(VERSION, filters={"flow": flow}, fields=["name", "status"], order_by="number desc")
+	allowed = {r.name for r in rows}
+	chosen = version or (rows[0].name if rows else None)
+	if not chosen or chosen not in allowed:
+		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
+	replies = frappe.parse_json(replies) if isinstance(replies, str) else (replies or [])
+	sample = frappe.parse_json(lead) if isinstance(lead, str) else (lead or {})
+	return runner.dry_run(frappe.db.get_value(VERSION, chosen, "graph"), replies, sample)
+
+
+@sellos_api(COMPANY_ADMIN)
+def list_flow_runs(flow=None, lead=None, limit=50):
+	"""Runs, newest first, for the run log."""
+	filters = {k: v for k, v in (("flow", flow), ("lead", lead)) if v}
+	return frappe.get_all(
+		RUN,
+		filters=filters,
+		fields=[
+			"name",
+			"flow",
+			"flow_version",
+			"lead",
+			"state",
+			"current_step",
+			"failure_reason",
+			"started_on",
+			"ended_on",
+		],
+		order_by="creation desc",
+		limit=min(int(limit or 50), 200),
+	)
+
+
+@sellos_api(COMPANY_ADMIN)
+def get_flow_run(run):
+	"""One run with its collected answers and every step it took."""
+	doc = frappe.get_doc(RUN, run)
+	events = frappe.get_all(
+		"Flow Run Event",
+		filters={"run": run},
+		fields=["step", "step_type", "outcome", "detail", "taken_on"],
+		order_by="creation asc, name asc",
+	)
+	return {
+		**doc.as_dict(),
+		"answers": frappe.parse_json(doc.answers) if doc.answers else {},
+		"events": events,
+	}

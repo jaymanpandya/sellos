@@ -1,0 +1,38 @@
+{
+ "actions": [],
+ "autoname": "format:FLOW-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["flow_name", "description", "status", "kill_switch", "published_version", "last_scheduled_on", "section_archive", "archived", "archived_on", "archived_by"],
+ "fields": [
+  {"fieldname": "flow_name", "fieldtype": "Data", "label": "Name", "reqd": 1, "in_list_view": 1, "length": 140},
+  {"fieldname": "description", "fieldtype": "Small Text", "label": "What it does"},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Draft\nPublished\nArchived", "default": "Draft", "read_only": 1, "in_list_view": 1, "in_standard_filter": 1, "description": "Published when one version is published. Set by the engine."},
+  {"fieldname": "kill_switch", "fieldtype": "Check", "label": "Kill switch", "default": "0", "description": "On: this flow starts nothing and resumes nothing."},
+  {"fieldname": "published_version", "fieldtype": "Link", "label": "Published version", "options": "Flow Version", "read_only": 1, "description": "The one version real conversations run."},
+  {"fieldname": "last_scheduled_on", "fieldtype": "Datetime", "label": "Schedule last ran", "read_only": 1},
+  {"fieldname": "section_archive", "fieldtype": "Section Break", "label": "Archive"},
+  {"fieldname": "archived", "fieldtype": "Check", "label": "Archived", "default": "0", "read_only": 1},
+  {"fieldname": "archived_on", "fieldtype": "Datetime", "label": "Archived on", "read_only": 1},
+  {"fieldname": "archived_by", "fieldtype": "Link", "label": "Archived by", "options": "User", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Flow",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "SellOS Company Admin", "permlevel": 0, "read": 1, "write": 1, "create": 1},
+  {"role": "SellOS Sales Manager", "permlevel": 0, "read": 1}
+ ],
+ "search_fields": "flow_name,status",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "flow_name",
+ "track_changes": 1
+}

@@ -377,4 +377,17 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.whatsapp.conversations.hand_off_whatsapp_conversation": _LOGGERS,
 	"sellos.whatsapp.conversations.close_whatsapp_conversation": _LOGGERS,
 	"sellos.whatsapp.conversations.whatsapp_conversation_for_lead": _LOGGERS,
+	# SOS-WA-1: the flow engine. A Company Admin builds; a Sales Manager reads and runs the test panel.
+	"sellos.whatsapp.flows.api.list_flows": _TEAM_USERS,
+	"sellos.whatsapp.flows.api.get_flow": _TEAM_USERS,
+	"sellos.whatsapp.flows.api.flow_step_schemas": _TEAM_USERS,
+	"sellos.whatsapp.flows.api.simulate_flow": _TEAM_USERS,
+	"sellos.whatsapp.flows.api.save_flow": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.save_flow_draft": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.publish_flow": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.roll_back_flow": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.set_flow_kill_switch": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.archive_flow": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.list_flow_runs": _ADMIN_ONLY,
+	"sellos.whatsapp.flows.api.get_flow_run": _ADMIN_ONLY,
 }

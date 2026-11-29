@@ -1,0 +1,38 @@
+{
+ "actions": [],
+ "autoname": "format:FRN-{#########}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["flow", "flow_version", "lead", "conversation", "state", "current_step", "wait_kind", "wait_until", "answers", "failure_reason", "trigger_key", "started_on", "ended_on"],
+ "fields": [
+  {"fieldname": "flow", "fieldtype": "Link", "label": "Flow", "options": "Flow", "reqd": 1, "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "flow_version", "fieldtype": "Link", "label": "Version", "options": "Flow Version", "reqd": 1, "read_only": 1},
+  {"fieldname": "lead", "fieldtype": "Link", "label": "Lead", "options": "Lead", "reqd": 1, "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "conversation", "fieldtype": "Link", "label": "Conversation", "options": "WhatsApp Conversation", "read_only": 1},
+  {"fieldname": "state", "fieldtype": "Select", "label": "State", "options": "Running\nWaiting\nCompleted\nFailed\nHanded off\nCancelled", "default": "Running", "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "current_step", "fieldtype": "Data", "label": "Current step", "read_only": 1},
+  {"fieldname": "wait_kind", "fieldtype": "Select", "label": "Waiting for", "options": "\nreply\ntime", "read_only": 1},
+  {"fieldname": "wait_until", "fieldtype": "Datetime", "label": "Waiting until", "read_only": 1},
+  {"fieldname": "answers", "fieldtype": "JSON", "label": "Collected answers", "read_only": 1},
+  {"fieldname": "failure_reason", "fieldtype": "Small Text", "label": "Why it stopped", "read_only": 1},
+  {"fieldname": "trigger_key", "fieldtype": "Data", "label": "Trigger key", "read_only": 1, "search_index": 1, "description": "Stops one event (a mandate that is expiring) from starting a flow twice."},
+  {"fieldname": "started_on", "fieldtype": "Datetime", "label": "Started", "read_only": 1},
+  {"fieldname": "ended_on", "fieldtype": "Datetime", "label": "Ended", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Flow Run",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "SellOS Company Admin", "permlevel": 0, "read": 1}
+ ],
+ "search_fields": "flow,lead,state",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -206,13 +206,13 @@ has_permission = {
 # ---------------
 # Hook on document methods and events
 
-# doc_events = {
-# 	"*": {
-# 		"on_update": "method",
-# 		"on_cancel": "method",
-# 		"on_trash": "method"
-# 	}
-# }
+# SOS-WA-1: a new lead and a stage change can start a WhatsApp flow.
+doc_events = {
+	"Lead": {
+		"after_insert": "sellos.whatsapp.flows.triggers.lead_saved",
+		"on_update": "sellos.whatsapp.flows.triggers.lead_saved",
+	}
+}
 
 # Scheduled Tasks
 # ---------------
@@ -223,6 +223,7 @@ scheduler_events = {
 		"sellos.access.support.expire_due_grants",
 		"sellos.crm.notifications.notify_follow_ups",  # SOS-P1-23
 		"sellos.inventory.holds.expire_holds",  # SOS-P7-06
+		"sellos.whatsapp.flows.triggers.tick",  # SOS-WA-1: due waits, schedules and mandate expiry
 	],
 	"cron": {
 		"*/5 * * * *": [

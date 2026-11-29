@@ -9,7 +9,7 @@
   {"fieldname": "conversation", "fieldtype": "Link", "label": "Conversation", "options": "WhatsApp Conversation", "reqd": 1, "read_only": 1, "in_standard_filter": 1},
   {"fieldname": "lead", "fieldtype": "Link", "label": "Lead", "options": "Lead", "reqd": 1, "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "direction", "fieldtype": "Select", "label": "Direction", "options": "Inbound\nOutbound", "reqd": 1, "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
-  {"fieldname": "kind", "fieldtype": "Select", "label": "Kind", "options": "Text\nTemplate", "default": "Text", "read_only": 1},
+  {"fieldname": "kind", "fieldtype": "Select", "label": "Kind", "options": "Text\nTemplate\nImage\nDocument\nLocation\nButtons\nList", "default": "Text", "read_only": 1},
   {"fieldname": "body", "fieldtype": "Text", "label": "Message", "read_only": 1},
   {"fieldname": "template", "fieldtype": "Link", "label": "Template", "options": "WhatsApp Template", "read_only": 1},
   {"fieldname": "intent", "fieldtype": "Select", "label": "Meaning", "options": "\nOpt in\nStop", "read_only": 1, "description": "Set on a customer message that opted in or asked to stop."},

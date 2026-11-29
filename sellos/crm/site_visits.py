@@ -94,10 +94,10 @@ def _agent_for(lead_doc, agent=None) -> str:
 	return agent
 
 
-def book(values, name=None) -> dict:
+def book(values, name=None, system=False) -> dict:
 	"""Create or change a visit with the user's own permission checked. A new visit moves its lead to Site
 	visit booked unless it is further on (`moves_to_booked`). Returns the visit with "stage_moved" and
-	"lead_stage"."""
+	"lead_stage". `system` is for a WhatsApp flow run (SOS-WA-1), which has no signed in user."""
 	if name:
 		doc = frappe.get_doc(DOCTYPE, name)
 		doc.check_permission("write")
@@ -113,7 +113,8 @@ def book(values, name=None) -> dict:
 		}
 	doc = frappe.get_doc({"doctype": DOCTYPE, **values})
 	lead_doc = frappe.get_doc("Lead", doc.lead)
-	doc.check_permission("create")
+	if not system:
+		doc.check_permission("create")
 	doc.agent = _agent_for(lead_doc, values.get("agent"))
 	doc.flags.ignore_permissions = True
 	doc.insert()

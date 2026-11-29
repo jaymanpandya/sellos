@@ -1,0 +1,30 @@
+{
+ "actions": [],
+ "autoname": "format:FRE-{##########}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["run", "step", "step_type", "outcome", "detail", "taken_on"],
+ "fields": [
+  {"fieldname": "run", "fieldtype": "Link", "label": "Run", "options": "Flow Run", "reqd": 1, "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "step", "fieldtype": "Data", "label": "Step", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "step_type", "fieldtype": "Data", "label": "Step type", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "outcome", "fieldtype": "Select", "label": "Outcome", "options": "Done\nWaiting\nResumed\nEnded\nFailed", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "detail", "fieldtype": "Small Text", "label": "What happened", "read_only": 1, "description": "Plain words. Never a phone number or a secret."},
+  {"fieldname": "taken_on", "fieldtype": "Datetime", "label": "Taken on", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Flow Run Event",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "SellOS Company Admin", "permlevel": 0, "read": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "ASC",
+ "states": []
+}

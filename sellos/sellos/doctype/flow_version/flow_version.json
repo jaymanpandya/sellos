@@ -1,0 +1,34 @@
+{
+ "actions": [],
+ "autoname": "format:FLV-{#####}",
+ "creation": "2026-11-29 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["flow", "number", "status", "graph", "note", "published_by", "published_on"],
+ "fields": [
+  {"fieldname": "flow", "fieldtype": "Link", "label": "Flow", "options": "Flow", "reqd": 1, "set_only_once": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "number", "fieldtype": "Int", "label": "Version", "read_only": 1, "in_list_view": 1, "description": "1, 2, 3 ... per flow. Set by the engine."},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Draft\nPublished\nRetired", "default": "Draft", "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "graph", "fieldtype": "JSON", "label": "Steps", "description": "The step graph. Checked against the step schemas on every save. A published version never changes."},
+  {"fieldname": "note", "fieldtype": "Small Text", "label": "What changed"},
+  {"fieldname": "published_by", "fieldtype": "Link", "label": "Published by", "options": "User", "read_only": 1},
+  {"fieldname": "published_on", "fieldtype": "Datetime", "label": "Published on", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-29 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Flow Version",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "SellOS Company Admin", "permlevel": 0, "read": 1, "write": 1, "create": 1},
+  {"role": "SellOS Sales Manager", "permlevel": 0, "read": 1}
+ ],
+ "search_fields": "flow,number,status",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
