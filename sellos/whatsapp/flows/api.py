@@ -151,7 +151,7 @@ def get_flow_run(run):
 	events = frappe.get_all(
 		"Flow Run Event",
 		filters={"run": run},
-		fields=["step", "step_type", "outcome", "detail", "taken_on"],
+		fields=["step", "step_type", "result", "detail", "taken_on"],
 		order_by="creation asc, name asc",
 	)
 	return {

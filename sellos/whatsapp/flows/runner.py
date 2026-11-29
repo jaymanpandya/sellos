@@ -114,11 +114,11 @@ class Execution:
 			name = (full or "").split(" ")[0]
 		return conditions.Facts(self.run.answers, lead, self.message, name)
 
-	def event(self, step, outcome, detail=""):
+	def event(self, step, result, detail=""):
 		row = {
 			"step": step["id"],
 			"step_type": step["type"],
-			"outcome": outcome,
+			"result": result,
 			"detail": (detail or "")[:500],
 		}
 		self.log.append(row)

@@ -334,11 +334,11 @@ class TestRunsEndToEnd(FlowCase):
 		events = frappe.get_all(
 			"Flow Run Event",
 			filters={"run": run.name},
-			fields=["step", "outcome"],
+			fields=["step", "result"],
 			order_by="creation asc, name asc",
 		)
 		self.assertEqual(
-			[(e.step, e.outcome) for e in events],
+			[(e.step, e.result) for e in events],
 			[
 				("t", "Done"),
 				("hello", "Done"),
