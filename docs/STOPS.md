@@ -62,3 +62,4 @@ second timeout stops the loop with the category `gate timeout`. A timeout is nev
 | 2026-11-27 03:19 | SOS-N21B | push-failed | the push failed after every retry | 57 | 0.2 |
 | 2026-11-27 03:54 | SOS-INT-1 | push-failed | the push failed after every retry | 21 | 0.7 |
 | 2026-11-27 06:48 | SOS-FIX-1 | push-failed | the push of CI repair attempt 1 failed after every retry | 135 | 0.1 |
+| 2026-11-27 08:22 | SOS-P3-04 | ci-red | CI still red on 0e8f00c (the commit for SOS-P3-04) after 2 repair attempt(s): (no failing test could be read from the log; its last lines:) UI Run the Cypress suite 2026-11-27T08:00:02.7317304Z ^[[90… | 88 | 49.5 |
