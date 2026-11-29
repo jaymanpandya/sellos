@@ -41,6 +41,18 @@ context("SOS-LOOP: three radii on every page", () => {
 				cy.bench("sellos.tests.ui_fixtures.seed_gate_partner_firm", { stage: "approved" });
 			}
 			cy.viewport(1400, 960);
+			// DIAGNOSTIC (throwaway branch): name the API calls still in flight before each visit.
+			const inflight = new Map();
+			let seq = 0;
+			cy.intercept("**/api/**", (req) => {
+				const id = (seq += 1);
+				inflight.set(id, `${req.method} ${req.url.replace(/^https?:\/\/[^/]+/, "")}`);
+				req.on("after:response", () => inflight.delete(id));
+			});
+			const settled = (where) =>
+				cy.wrap(null, { log: false }).should(() => {
+					expect([...inflight.values()], `in flight before leaving ${where}`).to.deep.equal([]);
+				});
 			cy.signInFresh(role);
 			cy.visit("/sellos");
 			cy.getByTestId("page-body", { timeout: 20000 }).should("be.visible");
@@ -50,6 +62,7 @@ context("SOS-LOOP: three radii on every page", () => {
 				.then(($links) => {
 					const hrefs = $links.toArray().map((a) => a.getAttribute("href"));
 					hrefs.forEach((href) => {
+						settled(href);
 						cy.visit(href);
 						cy.getByTestId("page-body").should("be.visible");
 						cy.getByTestId("page-body").find('[role="status"]').should("not.exist");
