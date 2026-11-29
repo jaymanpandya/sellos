@@ -363,23 +363,17 @@ jobs:
         run: bash "$GITHUB_WORKSPACE/scripts/lib/prepare_test_site.sh" test_site sellos
 
       - name: Pin Chrome (SOS-LOOP)
-        # CI run 45961832978: the runner image moved from Chrome 157 to 158 and Cypress 13.17 crashed at
-        # the second spec with "Error: * is not a valid URL", with no assertion failing (the last green
-        # run, 4c22a2e, ran Chrome 157). bench run-ui-tests starts `cypress run --browser chrome`, which
-        # ignores PATH (run 46130628177 still ran 158 with google-chrome linked), so the Cypress step is
-        # given the pinned binary by path in SELLOS_CYPRESS_BROWSER. Move the number up on
-        # purpose, after the suite has passed with the new one.
-        id: chrome
-        uses: browser-actions/setup-chrome@v2
-        with:
-          chrome-version: 157
-
-      - name: Use the pinned Chrome
+        # The runner image moved from Chrome 157 to 158 and Cypress 13.17 crashed at the second spec with
+        # "Error: * is not a valid URL". Google's own 157 package is installed, the build the green runs
+        # used, and bench run-ui-tests is given its path (Cypress ignores PATH) in SELLOS_CYPRESS_BROWSER.
         run: |
-          echo "SELLOS_CYPRESS_BROWSER=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
-          version="$("${{ steps.chrome.outputs.chrome-path }}" --version)"
+          curl -fsSL -o "$RUNNER_TEMP/chrome157.deb" \
+            https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_157.0.8103.78-1_amd64.deb
+          sudo apt-get install -y --allow-downgrades "$RUNNER_TEMP/chrome157.deb"
+          version="$(/opt/google/chrome/chrome --version)"
           echo "$version"
           case "$version" in *" 157."*) ;; *) echo "Chrome is not the pinned 157: $version"; exit 1 ;; esac
+          echo "SELLOS_CYPRESS_BROWSER=/opt/google/chrome/chrome" >> "$GITHUB_ENV"
 
       - name: Restore the flaky log (SOS-SETUP-27)
         # The count of reruns that passed lives across runs in the Actions cache, as the local gate's

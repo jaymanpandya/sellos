@@ -47,3 +47,21 @@ not run the Server and UI test runs (difference 1).
 | 10 | Order and stop | sequential, stops at the first failing step | four jobs in parallel, each to its end | GitHub's job model. The loop waits for every CI job (row 16) |
 | 11 | The flaky log | `~/iespl-baseline/sellos-flaky.log` | the Actions cache, keys `sellos-flaky-*` | Each machine keeps its own count. The policy and its limits are the same script and values |
 | 12 | Database server tuning | the bench's MariaDB as configured | the UI job's MariaDB on tmpfs with `innodb_flush_log_at_trx_commit = 0` | Speed only. No test may depend on durability timing (Test rules: wait on conditions) |
+
+## Chrome is pinned to 157 in CI (SOS-LOOP, 28 November 2026)
+
+The UI job installs Google's own Chrome 157.0.8103.78 (`.deb`) and gives it to Cypress by path
+(`SELLOS_CYPRESS_BROWSER`, read by `scripts/lib/ui_flaky.sh`; Cypress ignores `PATH`). Why: the
+GitHub runner image moved from Chrome 157 to Chrome 158, and Cypress 13.17 (the version Frappe
+ships) then crashed at the second spec with `Error: * is not a valid URL`, with no assertion
+failing (CI run 45961832978). The runs before it, on Chrome 157, were green.
+
+Lift the pin when Cypress supports Chrome 158 or later: remove the "Pin Chrome" step in
+`.github/workflows/ci.yml` and run the UI job on the runner's own Chrome. The gate on the Mac does
+not use the pin.
+
+What the pin does not fix: a few specs (`frontend/ui_radius.cy.js`, `crm/reports.cy.js`) fail
+sometimes on CI with "A callback was provided to intercept the upstream response, but a network
+error occurred", because a page's own requests (`today_screen`, `pending_outcomes`) are cut off when
+the spec leaves the page. They fail the same way on the commit before SOS-P3-04, so they are a
+timing race in the specs and the CI machine, not a feature's code.
