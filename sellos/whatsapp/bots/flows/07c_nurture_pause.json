@@ -1,0 +1,60 @@
+{
+  "name": "Nurture pause",
+  "description": "Flow 7: a lead in Nurture who writes Not now has the sequence paused: no further nurture message is sent.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "keyword",
+        "keywords": [
+          "not now"
+        ],
+        "match": "exact",
+        "next": "isn"
+      },
+      {
+        "id": "isn",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.stage",
+              "op": "eq",
+              "value": "Nurture"
+            },
+            "next": "pause"
+          }
+        ],
+        "else": "skip"
+      },
+      {
+        "id": "pause",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nNurture paused at the person's request. Consent: {{lead.consent_status}}."
+        },
+        "next": "pause_say"
+      },
+      {
+        "id": "pause_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "No problem. We will not write to you about options unless you ask.",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Nurture paused"
+      },
+      {
+        "id": "skip",
+        "type": "end",
+        "reason": "Not a nurture lead"
+      }
+    ]
+  }
+}

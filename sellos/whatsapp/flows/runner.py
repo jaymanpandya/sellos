@@ -705,7 +705,7 @@ def _update_lead(ex, step):
 	doc.flags.ignore_permissions = True
 	doc.save()
 	if step.get("stage"):
-		pipeline.move_lead(ex.lead, step["stage"])
+		pipeline.move_lead(ex.lead, step["stage"], step.get("lost_reason"))
 	return go(step.get("next"), _("Updated the lead."))
 
 

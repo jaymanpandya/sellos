@@ -1,0 +1,269 @@
+{
+  "name": "Seller intake",
+  "description": "Flow 9 (S01): an owner who chose Sell answers one question at a time. The answers are saved on the lead's notes, the owner is told no price is given in chat, a valuation visit can be booked, and the advisor gets a task. No Property or Seller pipeline record is made yet: the engine has no step for either.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "list_reply",
+        "reply_ids": [
+          "choice_sell"
+        ],
+        "next": "intro"
+      },
+      {
+        "id": "intro",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A few questions about your property. Please do not send ownership papers, PAN, Aadhaar or bank details in this chat: we will share a secure way to send documents later. We do not give a price opinion in chat: an advisor will visit and confirm.",
+        "next": "building"
+      },
+      {
+        "id": "building",
+        "type": "ask",
+        "key": "building",
+        "question": "What is the name of the building or society?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "locality"
+      },
+      {
+        "id": "locality",
+        "type": "ask",
+        "key": "locality",
+        "question": "In which locality is it?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "config"
+      },
+      {
+        "id": "config",
+        "type": "ask",
+        "key": "config",
+        "question": "How many bedrooms does it have?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "sc_1",
+            "title": "1 BHK"
+          },
+          {
+            "id": "sc_2",
+            "title": "2 BHK"
+          },
+          {
+            "id": "sc_3",
+            "title": "3 BHK"
+          },
+          {
+            "id": "sc_4",
+            "title": "4 BHK or more"
+          },
+          {
+            "id": "sc_o",
+            "title": "Something else"
+          }
+        ],
+        "button": "Choose",
+        "next": "area"
+      },
+      {
+        "id": "area",
+        "type": "ask",
+        "key": "area",
+        "question": "What is the carpet area, in square feet?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "status"
+      },
+      {
+        "id": "status",
+        "type": "ask",
+        "key": "status",
+        "question": "Who lives there now?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "ss_self",
+            "title": "I do"
+          },
+          {
+            "id": "ss_tenant",
+            "title": "A tenant"
+          },
+          {
+            "id": "ss_vacant",
+            "title": "No one"
+          }
+        ],
+        "next": "price"
+      },
+      {
+        "id": "price",
+        "type": "ask",
+        "key": "price",
+        "question": "What price do you expect? Write not sure if you would rather talk to the advisor.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "urgency"
+      },
+      {
+        "id": "urgency",
+        "type": "ask",
+        "key": "urgency",
+        "question": "How soon would you like to sell?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "su_1",
+            "title": "Within a month"
+          },
+          {
+            "id": "su_3",
+            "title": "In one to three months"
+          },
+          {
+            "id": "su_x",
+            "title": "Just exploring"
+          }
+        ],
+        "button": "Choose",
+        "next": "contact"
+      },
+      {
+        "id": "contact",
+        "type": "ask",
+        "key": "contact",
+        "question": "When may the advisor call you?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "sk_m",
+            "title": "Morning"
+          },
+          {
+            "id": "sk_a",
+            "title": "Afternoon"
+          },
+          {
+            "id": "sk_e",
+            "title": "Evening"
+          }
+        ],
+        "next": "save"
+      },
+      {
+        "id": "save",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nSeller intake on WhatsApp: {{answer.building}}, {{answer.locality}}, {{answer.config}}, {{answer.area}} sq ft, lived in by: {{answer.status}}, expected price: {{answer.price}}, wants to sell: {{answer.urgency}}, call in the {{answer.contact}}. Consent: {{lead.consent_status}}."
+        },
+        "next": "price_check"
+      },
+      {
+        "id": "price_check",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "answer.price",
+              "op": "contains",
+              "value": "not sure"
+            },
+            "next": "no_price_task"
+          }
+        ],
+        "else": "task"
+      },
+      {
+        "id": "no_price_task",
+        "type": "create_task",
+        "title": "New seller on WhatsApp: {{answer.building}} (ask for the expected price)",
+        "due_in_days": 0,
+        "notes": "The owner did not give a price. Ask for it on the call. Call in the {{answer.contact}}. Consent: {{lead.consent_status}}.",
+        "next": "visit",
+        "call": true
+      },
+      {
+        "id": "task",
+        "type": "create_task",
+        "title": "New seller on WhatsApp: {{answer.building}}, {{answer.locality}}",
+        "due_in_days": 0,
+        "notes": "Owner details are in the lead's notes. Expected price: {{answer.price}}. Call in the {{answer.contact}}. No price was quoted. Consent: {{lead.consent_status}}.",
+        "next": "visit",
+        "call": true
+      },
+      {
+        "id": "visit",
+        "type": "ask",
+        "key": "valuation",
+        "question": "Would you like an advisor to visit the property to look at it?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "val_1",
+            "title": "Tomorrow, 11 am",
+            "next": "visit_1"
+          },
+          {
+            "id": "val_2",
+            "title": "In two days, 11 am",
+            "next": "visit_2"
+          },
+          {
+            "id": "val_call",
+            "title": "Let the advisor call me",
+            "next": "told"
+          }
+        ]
+      },
+      {
+        "id": "visit_1",
+        "type": "create_site_visit",
+        "project_name": "Valuation: {{answer.building}}",
+        "days_from_now": 1,
+        "at": "11:00",
+        "notes": "Seller valuation visit booked on WhatsApp. Consent: {{lead.consent_status}}.",
+        "next": "told"
+      },
+      {
+        "id": "visit_2",
+        "type": "create_site_visit",
+        "project_name": "Valuation: {{answer.building}}",
+        "days_from_now": 2,
+        "at": "11:00",
+        "notes": "Seller valuation visit booked on WhatsApp. Consent: {{lead.consent_status}}.",
+        "next": "told"
+      },
+      {
+        "id": "told",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Your advisor will contact you in the {{answer.contact}} and confirm the visit.",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Seller intake taken"
+      }
+    ]
+  }
+}

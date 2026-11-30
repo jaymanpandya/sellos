@@ -1,0 +1,223 @@
+{
+  "name": "Post visit feedback",
+  "description": "Flow 6 (B17): a few hours after a visit is marked done, asks what worried the buyer and what they want next, saves the worry on the lead, makes the advisor's task, and moves a buyer who is not interested to nurture only with their agreement.",
+  "templates": [
+    {
+      "name": "visit_feedback",
+      "body": "Hello {{1}}, thank you for visiting us. May we ask what you thought of the visit? Reply to this message and we will pick it up."
+    }
+  ],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "stage_change",
+        "to_stages": [
+          "Site visit done"
+        ],
+        "next": "delay"
+      },
+      {
+        "id": "delay",
+        "type": "wait",
+        "for": "time",
+        "hours": 3,
+        "next": "worry"
+      },
+      {
+        "id": "worry",
+        "type": "ask",
+        "key": "worry",
+        "question": "Thank you for visiting us. What worried you most about it, if anything?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "w_price",
+            "title": "Price"
+          },
+          {
+            "id": "w_location",
+            "title": "Location"
+          },
+          {
+            "id": "w_builder",
+            "title": "Builder trust"
+          },
+          {
+            "id": "w_resale",
+            "title": "Resale value"
+          },
+          {
+            "id": "w_possession",
+            "title": "Possession delay"
+          },
+          {
+            "id": "w_other",
+            "title": "Something else"
+          },
+          {
+            "id": "w_none",
+            "title": "Nothing worried me"
+          }
+        ],
+        "button": "Choose",
+        "next": "save_worry",
+        "fallback_template": "visit_feedback",
+        "fallback_parameters": [
+          "{{name}}"
+        ]
+      },
+      {
+        "id": "save_worry",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nVisit feedback: worry {{answer.worry}}. Consent: {{lead.consent_status}}."
+        },
+        "next": "next_q"
+      },
+      {
+        "id": "next_q",
+        "type": "ask",
+        "key": "next",
+        "question": "What would you like to do next?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "n_second",
+            "title": "A second visit",
+            "next": "second_task"
+          },
+          {
+            "id": "n_call",
+            "title": "A call with my advisor",
+            "next": "call_task"
+          },
+          {
+            "id": "n_more",
+            "title": "See more options",
+            "next": "more_task"
+          },
+          {
+            "id": "n_no",
+            "title": "Not for me",
+            "next": "not_me"
+          },
+          {
+            "id": "n_human",
+            "title": "Talk to a person",
+            "next": "human_say"
+          }
+        ],
+        "button": "Choose"
+      },
+      {
+        "id": "second_task",
+        "type": "create_task",
+        "title": "Buyer wants a second visit: {{answer.worry}}",
+        "due_in_days": 0,
+        "notes": "Objection raised: {{answer.worry}}. Arrange a second visit. Consent: {{lead.consent_status}}.",
+        "next": "thanks_next",
+        "call": true
+      },
+      {
+        "id": "call_task",
+        "type": "create_task",
+        "title": "Buyer wants a call after the visit: {{answer.worry}}",
+        "due_in_days": 0,
+        "notes": "Objection raised: {{answer.worry}}. Call the buyer. Consent: {{lead.consent_status}}.",
+        "next": "thanks_next",
+        "call": true
+      },
+      {
+        "id": "more_task",
+        "type": "create_task",
+        "title": "Buyer wants more options after the visit: {{answer.worry}}",
+        "due_in_days": 0,
+        "notes": "Objection raised: {{answer.worry}}. Prepare more options. Consent: {{lead.consent_status}}.",
+        "next": "thanks_next"
+      },
+      {
+        "id": "thanks_next",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Your advisor will be in touch about this. We will not push you.",
+        "next": "done"
+      },
+      {
+        "id": "not_me",
+        "type": "ask",
+        "key": "keep",
+        "question": "We are sorry it was not right. May we send you the odd note on new options, and nothing more?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "keep_yes",
+            "title": "Yes, occasionally",
+            "next": "keep_nurture"
+          },
+          {
+            "id": "keep_no",
+            "title": "No, thank you",
+            "next": "keep_task"
+          }
+        ]
+      },
+      {
+        "id": "keep_nurture",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nVisit feedback: not for me ({{answer.worry}}). Agreed to occasional notes. Consent: {{lead.consent_status}}."
+        },
+        "next": "keep_say",
+        "stage": "Nurture"
+      },
+      {
+        "id": "keep_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. We will write only now and then, and you can write STOP at any time.",
+        "next": "done"
+      },
+      {
+        "id": "keep_task",
+        "type": "create_task",
+        "title": "Buyer did not like the visit and wants no notes: {{answer.worry}}",
+        "due_in_days": 0,
+        "notes": "Do not nurture. Consider closing the lead lost. Consent: {{lead.consent_status}}.",
+        "next": "keep_no_say"
+      },
+      {
+        "id": "keep_no_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Understood, and thank you for your time.",
+        "next": "done"
+      },
+      {
+        "id": "human_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A person from our team will reply to you here.",
+        "next": "human_hand"
+      },
+      {
+        "id": "human_hand",
+        "type": "handoff",
+        "note": "Asked for a person after the visit. Worry: {{answer.worry}}. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Visit feedback taken"
+      }
+    ]
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "name": "Partner and referrer registration and status",
+  "description": "Flow 10 (P10, P11, P15): a person who chose Partner with us can send a client's details, with the confirmation that the client agreed, or ask where a client stands. The advisor gets a task to register the client through the partner registration method. The flow registers nobody itself, and tells no one a client is protected.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "list_reply",
+        "reply_ids": [
+          "choice_partner"
+        ],
+        "next": "what"
+      },
+      {
+        "id": "what",
+        "type": "ask",
+        "key": "what",
+        "question": "Thank you for your interest in working with us. What would you like to do?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "pt_reg",
+            "title": "Register a client",
+            "next": "cname"
+          },
+          {
+            "id": "pt_status",
+            "title": "Where is my client?",
+            "next": "status_task"
+          },
+          {
+            "id": "pt_new",
+            "title": "Become a partner",
+            "next": "new_say"
+          }
+        ]
+      },
+      {
+        "id": "cname",
+        "type": "ask",
+        "key": "client_name",
+        "question": "What is your client's name?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "cphone"
+      },
+      {
+        "id": "cphone",
+        "type": "ask",
+        "key": "client_phone",
+        "question": "What is your client's phone number?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "creq"
+      },
+      {
+        "id": "creq",
+        "type": "ask",
+        "key": "client_need",
+        "question": "Which project or kind of home is your client looking for?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "agreed"
+      },
+      {
+        "id": "agreed",
+        "type": "ask",
+        "key": "agreed",
+        "question": "I confirm my client has agreed that the company and its agents may contact them about this enquiry.",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "ag_yes",
+            "title": "Yes, they agreed"
+          },
+          {
+            "id": "ag_no",
+            "title": "Not yet"
+          }
+        ],
+        "next": "reg_task"
+      },
+      {
+        "id": "reg_task",
+        "type": "create_task",
+        "title": "Partner client to register: {{answer.client_name}}",
+        "due_in_days": 0,
+        "notes": "Register through the partner registration screen. Client phone: {{answer.client_phone}}. Looking for: {{answer.client_need}}. Partner says the client agreed: {{answer.agreed}}. Check that the sender is a registered partner. Consent: {{lead.consent_status}}.",
+        "next": "reg_say"
+      },
+      {
+        "id": "reg_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. We have received your client's details. The registration waits for the company's approval and its protection starts only when it is approved. A person will confirm it to you here.",
+        "next": "done"
+      },
+      {
+        "id": "status_task",
+        "type": "create_task",
+        "title": "Partner asked where their client is",
+        "due_in_days": 0,
+        "notes": "Send the partner the current status of their registration, and nothing else about the client. Check that the sender is a registered partner. Consent: {{lead.consent_status}}.",
+        "next": "status_say"
+      },
+      {
+        "id": "status_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A person will send you the current status of your client here.",
+        "next": "done"
+      },
+      {
+        "id": "new_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A person from our team will write to you about becoming a partner.",
+        "next": "new_hand"
+      },
+      {
+        "id": "new_hand",
+        "type": "handoff",
+        "note": "Wants to become a channel partner. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Partner request taken"
+      }
+    ]
+  }
+}

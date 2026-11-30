@@ -1,0 +1,154 @@
+{
+  "name": "Human handoff",
+  "description": "Flow 8 (the handoff rules): words about an offer, a payment, a complaint or a legal, tax or valuation question are sorted by the AI step into a fixed reply, an advisor task with the reason, and a handoff that carries the whole conversation. A request for a person and two answers that cannot be used are the engine's own rules, in every flow.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "keyword",
+        "match": "contains",
+        "next": "kind",
+        "keywords": [
+          "discount",
+          "negotiate",
+          "negotiation",
+          "token amount",
+          "my offer",
+          "refund",
+          "dispute",
+          "complaint",
+          "complain",
+          "angry",
+          "cheated",
+          "fraud",
+          "legal",
+          "lawyer",
+          "tax",
+          "valuation",
+          "payment"
+        ]
+      },
+      {
+        "id": "kind",
+        "type": "ai",
+        "task": "classify",
+        "key": "kind",
+        "on_failure": "handoff",
+        "instruction": "Sort the person's message: offer (a discount, a price negotiation, a token or any offer), payment (a payment, a refund or a dispute), anger (anger, a complaint or a threat), legal_tax (a legal, tax or valuation question), or other.",
+        "labels": [
+          "offer",
+          "payment",
+          "anger",
+          "legal_tax",
+          "other"
+        ],
+        "routes": {
+          "offer": "offer_say",
+          "payment": "pay_say",
+          "anger": "anger_say",
+          "legal_tax": "legal_say",
+          "other": "other_say"
+        }
+      },
+      {
+        "id": "offer_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Offers and discounts are agreed with your advisor, who will take over from here.",
+        "next": "offer_task"
+      },
+      {
+        "id": "offer_task",
+        "type": "create_task",
+        "title": "Buyer raised an offer or discount: take over",
+        "due_in_days": 0,
+        "notes": "Offer or negotiation raised on WhatsApp. The advisor takes over. Consent: {{lead.consent_status}}.",
+        "next": "offer_hand",
+        "call": true
+      },
+      {
+        "id": "offer_hand",
+        "type": "handoff",
+        "note": "Offer or negotiation raised on WhatsApp. The advisor takes over. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "pay_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Payments, refunds and disputes are handled by our staff and not in this chat. A person will contact you.",
+        "next": "pay_task"
+      },
+      {
+        "id": "pay_task",
+        "type": "create_task",
+        "title": "Payment, refund or dispute raised on WhatsApp",
+        "due_in_days": 0,
+        "notes": "Payment, refund or dispute raised on WhatsApp. Staff only. Consent: {{lead.consent_status}}.",
+        "next": "pay_hand",
+        "call": true
+      },
+      {
+        "id": "pay_hand",
+        "type": "handoff",
+        "note": "Payment, refund or dispute raised on WhatsApp. Staff only. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "anger_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "I am sorry about this. I have told our team and a person will contact you. I will not send you anything else for now.",
+        "next": "anger_task"
+      },
+      {
+        "id": "anger_task",
+        "type": "create_task",
+        "title": "Complaint or anger on WhatsApp: manager to call",
+        "due_in_days": 0,
+        "notes": "The person is upset or complained. Acknowledge only, no selling. Consent: {{lead.consent_status}}.",
+        "next": "anger_hand",
+        "call": true
+      },
+      {
+        "id": "anger_hand",
+        "type": "handoff",
+        "note": "The person is upset or complained. Acknowledge only, no selling. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "legal_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "I cannot give legal, tax or valuation advice, so I have passed your question to your advisor, who will route it to the right professional.",
+        "next": "legal_task"
+      },
+      {
+        "id": "legal_task",
+        "type": "create_task",
+        "title": "Legal, tax or valuation question on WhatsApp",
+        "due_in_days": 0,
+        "notes": "A legal, tax or valuation opinion was asked for. The bot gave none. Consent: {{lead.consent_status}}.",
+        "next": "legal_hand",
+        "call": true
+      },
+      {
+        "id": "legal_hand",
+        "type": "handoff",
+        "note": "A legal, tax or valuation opinion was asked for. The bot gave none. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "other_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A person from our team will reply to you here.",
+        "next": "other_hand"
+      },
+      {
+        "id": "other_hand",
+        "type": "handoff",
+        "note": "The person's message needed a person. Consent: {{lead.consent_status}}."
+      }
+    ]
+  }
+}

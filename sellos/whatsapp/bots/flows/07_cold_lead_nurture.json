@@ -1,0 +1,189 @@
+{
+  "name": "Cold lead nurture and reactivation",
+  "description": "Flow 7 (B22, B23): when a lead moves to Nurture it sends a market note after a week, a new launch note two weeks later, and a last note two weeks after that, each through the consent function with the lead's consent status written in the notes. It stops when the lead leaves Nurture or asks to pause. An unanswered last note closes the lead lost with a reason.",
+  "templates": [
+    {
+      "name": "market_note",
+      "body": "Hello {{1}}, this week's note on the property market is ready for you. Reply Show me options to see what fits you, or Not now to pause these messages."
+    },
+    {
+      "name": "new_launch",
+      "body": "Hello {{1}}, there is a new launch that may fit what you told us. Reply Show me options to hear more, or Not now to pause these messages."
+    }
+  ],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "stage_change",
+        "to_stages": [
+          "Nurture"
+        ],
+        "next": "w1"
+      },
+      {
+        "id": "w1",
+        "type": "wait",
+        "for": "time",
+        "days": 7,
+        "next": "g1"
+      },
+      {
+        "id": "g1",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.stage",
+              "op": "ne",
+              "value": "Nurture"
+            },
+            "next": "left"
+          },
+          {
+            "when": {
+              "field": "lead.notes",
+              "op": "contains",
+              "value": "Nurture paused"
+            },
+            "next": "paused"
+          }
+        ],
+        "else": "hook1"
+      },
+      {
+        "id": "hook1",
+        "type": "send_message",
+        "content": "text",
+        "text": "Hello {{name}}, here is a short market note for you, as on this week's date. Reply Show me options to see what fits you, or Not now to pause these messages.",
+        "fallback_template": "market_note",
+        "fallback_parameters": [
+          "{{name}}"
+        ],
+        "next": "rec1"
+      },
+      {
+        "id": "rec1",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nNurture message 1 sent. Consent: {{lead.consent_status}}."
+        },
+        "next": "w2"
+      },
+      {
+        "id": "w2",
+        "type": "wait",
+        "for": "time",
+        "days": 14,
+        "next": "g2"
+      },
+      {
+        "id": "g2",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.stage",
+              "op": "ne",
+              "value": "Nurture"
+            },
+            "next": "left"
+          },
+          {
+            "when": {
+              "field": "lead.notes",
+              "op": "contains",
+              "value": "Nurture paused"
+            },
+            "next": "paused"
+          }
+        ],
+        "else": "hook2"
+      },
+      {
+        "id": "hook2",
+        "type": "send_message",
+        "content": "text",
+        "text": "Hello {{name}}, there is a new launch that may fit what you told us. Reply Show me options to hear more, or Not now to pause these messages.",
+        "fallback_template": "new_launch",
+        "fallback_parameters": [
+          "{{name}}"
+        ],
+        "next": "rec2"
+      },
+      {
+        "id": "rec2",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nNurture message 2 sent. Consent: {{lead.consent_status}}."
+        },
+        "next": "w3"
+      },
+      {
+        "id": "w3",
+        "type": "wait",
+        "for": "time",
+        "days": 14,
+        "next": "g3"
+      },
+      {
+        "id": "g3",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.stage",
+              "op": "ne",
+              "value": "Nurture"
+            },
+            "next": "left"
+          },
+          {
+            "when": {
+              "field": "lead.notes",
+              "op": "contains",
+              "value": "Nurture paused"
+            },
+            "next": "paused"
+          }
+        ],
+        "else": "close"
+      },
+      {
+        "id": "close",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nNurture ended with no reply: closed lost. Consent: {{lead.consent_status}}."
+        },
+        "next": "close_task",
+        "stage": "Closed lost",
+        "lost_reason": "No longer looking"
+      },
+      {
+        "id": "close_task",
+        "type": "create_task",
+        "title": "Nurture ended with no reply: lead closed lost",
+        "due_in_days": 0,
+        "notes": "Three messages went unanswered. Reopen the lead if the person writes. Consent: {{lead.consent_status}}.",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Nurture ended, lead closed lost"
+      },
+      {
+        "id": "left",
+        "type": "end",
+        "reason": "The lead left Nurture"
+      },
+      {
+        "id": "paused",
+        "type": "end",
+        "reason": "The person paused nurture"
+      }
+    ]
+  }
+}

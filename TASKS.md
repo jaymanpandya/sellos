@@ -1412,7 +1412,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 8
 - **Dependencies:** SOS-P6-11, SOS-N23, SOS-P1-25, SOS-WA-1, SOS-WA-2, SOS-WA-3, SOS-P6-16
-- **Status:** In Progress
+- **Status:** Complete
 
 ### SOS-P4-11: Build campaign forms in the web app
 - **Epic:** Inventory, mandates and deals

@@ -1,0 +1,70 @@
+{
+  "name": "Nurture revive",
+  "description": "Flow 7 (B23): a lead in Nurture who writes Show me options is revived, moved to Contacted, and given an advisor task.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "keyword",
+        "keywords": [
+          "show me options"
+        ],
+        "match": "contains",
+        "next": "isn"
+      },
+      {
+        "id": "isn",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.stage",
+              "op": "eq",
+              "value": "Nurture"
+            },
+            "next": "revive"
+          }
+        ],
+        "else": "skip"
+      },
+      {
+        "id": "revive",
+        "type": "update_lead",
+        "fields": {
+          "notes": "{{lead.notes}}\nNurture: the person asked to see options. Consent: {{lead.consent_status}}."
+        },
+        "next": "revive_task",
+        "stage": "Contacted"
+      },
+      {
+        "id": "revive_task",
+        "type": "create_task",
+        "title": "Revived lead asked to see options",
+        "due_in_days": 0,
+        "notes": "Call and share options that fit. Consent: {{lead.consent_status}}.",
+        "next": "revive_say",
+        "call": true
+      },
+      {
+        "id": "revive_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Your advisor will call you with options that fit.",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Lead revived"
+      },
+      {
+        "id": "skip",
+        "type": "end",
+        "reason": "Not a nurture lead"
+      }
+    ]
+  }
+}

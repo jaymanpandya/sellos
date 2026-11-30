@@ -112,6 +112,13 @@ def _ask_check(step, error):
 		error(_("An answer is saved to one of the lead's own fields, not {0}.").format(target))
 
 
+def _update_lead_check(step, error):
+	if not step.get("fields") and not step.get("stage"):
+		error(_("Update the lead needs a field or a stage."))
+	if step.get("lost_reason") and not step.get("stage"):
+		error(_("A lost reason goes with the stage the lead moves to."))
+
+
 def _site_visit_check(step, error):
 	if bool(step.get("at")) != ("days_from_now" in step):
 		error(_("A site visit needs both the day (days_from_now) and the time (at)."))
@@ -206,10 +213,8 @@ register(
 register(
 	"update_lead",
 	"Update the lead",
-	{"fields": f("fields_map"), "stage": f("short")},
-	check=lambda step, error: error(_("Update the lead needs a field or a stage."))
-	if not step.get("fields") and not step.get("stage")
-	else None,
+	{"fields": f("fields_map"), "stage": f("short"), "lost_reason": f("short")},
+	check=lambda step, error: _update_lead_check(step, error),
 )
 register(
 	"create_task",

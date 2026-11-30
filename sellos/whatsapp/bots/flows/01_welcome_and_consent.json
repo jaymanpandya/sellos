@@ -83,7 +83,7 @@
           {
             "id": "choice_sell",
             "title": "Sell a home",
-            "next": "later_say"
+            "next": "end_sell"
           },
           {
             "id": "choice_rent",
@@ -98,7 +98,7 @@
           {
             "id": "choice_partner",
             "title": "Partner with us",
-            "next": "later_say"
+            "next": "end_partner"
           },
           {
             "id": "choice_other",
@@ -122,6 +122,16 @@
         "id": "end_invest",
         "type": "end",
         "reason": "Invest: the investor path takes over."
+      },
+      {
+        "id": "end_sell",
+        "type": "end",
+        "reason": "Sell: the seller intake flow takes over."
+      },
+      {
+        "id": "end_partner",
+        "type": "end",
+        "reason": "Partner: the partner flow takes over."
       },
       {
         "id": "later_say",

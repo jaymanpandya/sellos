@@ -6,7 +6,7 @@ Flows 1 to 5 of `README.md` are authored as data in `sellos/whatsapp/bots/flows/
 
 | File | Flow | Starts on | Hands on to |
 | --- | --- | --- | --- |
-| `01_welcome_and_consent.json` | Welcome and consent | a new lead from WhatsApp | Buy: flow 2. Invest: flow 4. Sell, rent, partner, other: a person (flows 9 and 10 are SOS-P6-17, which changes these two options) |
+| `01_welcome_and_consent.json` | Welcome and consent | a new lead from WhatsApp | Buy: flow 2. Invest: flow 4. Sell: flow 9. Partner: flow 10 (SOS-P6-17). Rent, other: a person |
 | `01b_preferences.json` | Preferences | the word Preferences, when no question is open (a waiting question takes the message as its answer) | |
 | `02_lead_qualification.json` | Lead qualification and routing | the Buy tap (`choice_buy`) | Investment: flow 4. Outside India: flow 3. Visit: flow 5 |
 | `03_nri_buyer_intake.json` | NRI buyer intake | the tap `res_abroad` | a person for tax, legal or valuation questions |
