@@ -230,12 +230,14 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.inventory.mandates.mandate_overview": _INVENTORY_EDITORS,
 	"sellos.inventory.mandates.mandate_status": frozenset({SALES_MANAGER}),
 	"sellos.inventory.mandates.save_mandate": _INVENTORY_EDITORS,
+	"sellos.inventory.mandates.mandates_ending": _INVENTORY_EDITORS,  # SOS-P7-11
 	"sellos.inventory.docuseal.send_for_signing": _INVENTORY_EDITORS,  # SOS-LOOP, before the manual signature
 	"sellos.inventory.mandates.sign_mandate": _INVENTORY_EDITORS,
 	"sellos.inventory.mandates.add_dossier_note": _INVENTORY_EDITORS,
 	"sellos.inventory.mandates.add_dossier_file": _INVENTORY_EDITORS,
 	"sellos.inventory.mandates.open_dossier": _INVENTORY_EDITORS,
 	"sellos.inventory.mandates.generate_dossier_pdf": _INVENTORY_EDITORS,
+	"sellos.inventory.mandates.renew_mandate": _INVENTORY_EDITORS,  # SOS-P7-11
 	# SOS-LOOP: the Company Profile (branding of the dossier and the mandate document). A Company Admin only.
 	# SOS-LOOP: DocuSeal signing of a mandate. Sending is the editors'; the settings are the admin's.
 	"sellos.inventory.docuseal.docuseal_status": _INVENTORY_EDITORS,

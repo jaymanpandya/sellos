@@ -10,7 +10,7 @@ import random
 from contextlib import contextmanager
 
 import frappe
-from frappe.utils import add_days, add_to_date, get_datetime, now_datetime, today
+from frappe.utils import add_days, add_months, add_to_date, get_datetime, now_datetime, today
 
 from sellos.config.company_site import configure_company_site
 from sellos.crm import pipeline
@@ -428,7 +428,7 @@ def _remove_mandates(leads):
 	if not names:
 		return
 	frappe.db.delete("File", {"attached_to_doctype": "Mandate", "attached_to_name": ["in", names]})
-	for doctype in ("Mandate Dossier Item", "Mandate Dossier View"):
+	for doctype in ("Mandate Dossier Item", "Mandate Dossier View", "Mandate Renewal"):
 		frappe.db.delete(doctype, {"parent": ["in", names]})
 	frappe.db.delete("Version", {"ref_doctype": "Mandate", "docname": ["in", names]})
 	frappe.db.delete("Mandate", {"name": ["in", names]})
@@ -901,7 +901,8 @@ def seed_regression_data():
 	* Mandates (SOS-P4-05): a Draft Exclusive mandate (6 months, 1.5%) for Regression Seller One with a dossier
 	  note, which stays hidden, and a Signed Open mandate (12 months, 2%) for Regression Seller Two with its
 	  signed document, a dossier note and a dossier file, so Seller Two can be moved to Listed and Seller One
-	  can not. Made by the first regression agent through the mandate API.
+	  can not. Made by the first regression agent through the mandate API. The signed mandate (SOS-P7-11) started
+	  12 months less 20 days ago, so it ends in 20 days and is on the Mandates ending list as Expiring.
 
 	* Deals (SOS-P4-06): two deals for the clients Regression Deal Buyer One and Two, made by the Company Admin
 	  through the deal API. The first is for unit 1201 of Regression Heights at Rs 1,00,00,000 with a commission of
@@ -1568,8 +1569,16 @@ def _seed_mandates(agent_one):
 				draft, "Owner's reserve price", "Regression: the owner will not go below it."
 			)
 		if not frappe.db.exists("Mandate", {"lead": leads["Two"]}):
+			# SOS-P7-11: it ends in 20 days, so it is on the Mandates ending list.
+			started = add_days(add_months(today(), -12), 20)
 			signed = mandates.save_mandate(
-				{"lead": leads["Two"], "mandate_type": "Open", "term_months": 12, "fee_percent": 2}
+				{
+					"lead": leads["Two"],
+					"mandate_type": "Open",
+					"term_months": 12,
+					"fee_percent": 2,
+					"start_date": started,
+				}
 			)["name"]
 			mandates.sign_mandate(signed, "regression_mandate_signed.pdf", pdf)
 			mandates.add_dossier_note(
@@ -1832,6 +1841,36 @@ def make_gate_mandate_seller():
 		"lead": lead["name"],
 		"title": lead["lead_title"],
 		"pdf": base64.b64encode(tiny_pdf()).decode(),
+	}
+
+
+def make_gate_expiring_mandate():
+	"""A seller the test agent owns with a signed mandate that ends in 10 days, for the Mandates ending spec (tests
+	only, SOS-P7-11), and a valid PDF for the renewal. The client is named "Gate Seller Mandate <tag>", so
+	remove_seeded_leads takes it, its lead and mandate away. Returns the seller's title, the new end date to renew
+	to and the PDF as base64."""
+	import base64
+
+	from sellos.inventory import mandates
+
+	made = make_gate_mandate_seller()
+	started = add_days(add_months(today(), -6), 10)
+	with _as_user(TEST_USERS["agent"]["email"]):
+		name = mandates.save_mandate(
+			{
+				"lead": made["lead"],
+				"mandate_type": "Exclusive",
+				"term_months": 6,
+				"fee_percent": 1.5,
+				"start_date": started,
+			}
+		)["name"]
+		mandates.sign_mandate(name, "gate_expiring_signed.pdf", made["pdf"])
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {
+		"title": made["title"],
+		"new_end_date": str(add_months(today(), 12)),
+		"pdf": base64.b64encode(base64.b64decode(made["pdf"]) + b"% renewal").decode(),
 	}
 
 

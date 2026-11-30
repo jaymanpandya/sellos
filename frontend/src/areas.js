@@ -12,6 +12,7 @@ const AREA_OF_KEY = {
 	leads: "sales",
 	sellers: "sales",
 	mandates: "sales",
+	"mandates-ending": "sales",
 	deals: "sales",
 	import: "sales",
 	overview: "sales",

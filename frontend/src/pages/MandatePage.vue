@@ -75,6 +75,11 @@
 							<ReadField label="Starts" :value="formatDate(mandate.start_date)" />
 							<ReadField label="Ends" :value="formatDate(mandate.ends_on)" />
 							<ReadField
+								v-if="mandate.status === 'Signed' && mandate.expiry_status"
+								label="Ending status"
+								:value="mandate.expiry_status"
+							/>
+							<ReadField
 								label="Fee"
 								:value="
 									mandate.fee_percent
@@ -84,6 +89,29 @@
 							/>
 						</FieldGrid>
 					</dl>
+				</SectionCard>
+
+				<SectionCard v-if="mandate.renewals.length" title="Renewals">
+					<ul class="space-y-1" data-testid="sellos-mandate-renewals">
+						<li
+							v-for="(r, n) in mandate.renewals"
+							:key="n"
+							class="ui-text-small"
+							data-testid="sellos-mandate-renewal"
+						>
+							Ended {{ formatDate(r.previous_end_date) }}, now ends
+							{{ formatDate(r.new_end_date) }}. Renewed by {{ r.renewed_by_name }} on
+							{{ formatWhen(r.renewed_on) }}.
+							<a
+								v-if="r.signed_document"
+								:href="r.signed_document"
+								target="_blank"
+								rel="noopener"
+								class="ui-link"
+								>Signed document</a
+							>
+						</li>
+					</ul>
 				</SectionCard>
 
 				<SectionCard

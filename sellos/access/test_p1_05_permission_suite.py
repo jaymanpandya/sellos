@@ -394,6 +394,13 @@ SAMPLE_CALLS = {
 	},
 	"sellos.inventory.mandates.open_dossier": {"name": "{spare_mandate}"},
 	"sellos.inventory.mandates.generate_dossier_pdf": {"name": "{spare_mandate}"},  # SOS-LOOP
+	"sellos.inventory.mandates.mandates_ending": {},  # SOS-P7-11
+	"sellos.inventory.mandates.renew_mandate": {  # SOS-P7-11, after the signature in the matrix's order
+		"name": "{spare_mandate}",
+		"new_end_date": "2099-01-01",
+		"filename": "p711_suite_renewal.pdf",
+		"content_base64": tiny_pdf_base64(),
+	},
 	"sellos.inventory.docuseal.docuseal_status": {},
 	"sellos.inventory.docuseal.send_for_signing": {"name": "{spare_mandate}"},
 	"sellos.inventory.docuseal.get_docuseal_settings": {},

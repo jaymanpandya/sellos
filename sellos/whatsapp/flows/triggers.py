@@ -280,12 +280,13 @@ def run_mandate_expiry(now=None) -> list[str]:
 			mandates = frappe.get_all(
 				"Mandate",
 				filters={"status": "Signed", "archived": 0},
-				fields=["name", "lead", "start_date", "term_months"],
+				fields=["name", "lead", "start_date", "term_months", "end_date"],
 			)
 		for mandate in mandates:
-			if not mandate.start_date or not mandate.term_months:
+			if not mandate.end_date and (not mandate.start_date or not mandate.term_months):
 				continue
-			expiry = getdate(add_months(mandate.start_date, mandate.term_months))
+			# SOS-P7-11: a renewal moves the end date, so the stored one counts before the term's.
+			expiry = getdate(mandate.end_date or add_months(mandate.start_date, mandate.term_months))
 			if today <= expiry <= getdate(add_to_date(today, days=int(trigger["days_before"]))):
 				run = _safely_start(flow.published_version, mandate.lead, f"mandate:{mandate.name}")
 				if run:

@@ -4,7 +4,7 @@
 # A mandate is archived, never deleted, and the dossier and its view log only ever grow.
 import frappe
 from frappe import _
-from frappe.utils import add_months, cint, flt, getdate, now_datetime, today
+from frappe.utils import add_months, cint, date_diff, flt, getdate, now_datetime, today
 
 from sellos.inventory.base import InventoryRecord, squash
 
@@ -15,7 +15,23 @@ DRAFT = "Draft"
 SIGNED = "Signed"
 OUT_FOR_SIGNING = ("Sent", "Viewed")  # SOS-LOOP: electronic signing in progress
 MAX_TERM_MONTHS = 120
+EXPIRING_DAYS = 30  # SOS-P7-11: a mandate is Expiring from 30 days before its end date
+ACTIVE, EXPIRING, EXPIRED = "Active", "Expiring", "Expired"
 TERMS = ("lead", "mandate_type", "start_date", "term_months", "fee_percent")
+
+
+def days_left(end_date, on=None) -> int | None:
+	"""Whole days from `on` (today) to the end date: 0 on the end date itself, negative after it."""
+	return date_diff(getdate(end_date), getdate(on or today())) if end_date else None
+
+
+def expiry_status(end_date, on=None) -> str | None:
+	"""SOS-P7-11: Active, Expiring (30 days or fewer before the end date, the end date included) or Expired (after
+	it). A mandate with no end date has none."""
+	left = days_left(end_date, on)
+	if left is None:
+		return None
+	return EXPIRED if left < 0 else EXPIRING if left <= EXPIRING_DAYS else ACTIVE
 
 
 class Mandate(InventoryRecord):
@@ -23,6 +39,8 @@ class Mandate(InventoryRecord):
 		before = None if self.is_new() else self.get_doc_before_save()
 		self.stamp_archive()
 		self.check_terms()
+		self.set_end_date(before)
+		self.check_renewals(before)
 		self.check_signature(before)
 		self.check_dossier(before)
 
@@ -43,7 +61,65 @@ class Mandate(InventoryRecord):
 
 	@property
 	def ends_on(self):
+		return getdate(self.end_date) if self.end_date else self.term_end
+
+	@property
+	def term_end(self):
 		return add_months(getdate(self.start_date), cint(self.term_months)) if self.start_date else None
+
+	@property
+	def expiry_status(self):
+		return expiry_status(self.ends_on)
+
+	def set_end_date(self, before):
+		"""SOS-P7-11: the end date is worked out from the start and the term. Once the mandate is signed it moves
+		only by a renewal, which records the old one."""
+		if before and before.status == SIGNED and before.end_date:
+			if getdate(self.end_date) != getdate(before.end_date) and not self.flags.renewing:
+				frappe.throw(_("A signed mandate's end date moves only when it is renewed."))
+			return
+		self.end_date = self.term_end
+
+	def check_renewals(self, before):
+		"""Renewals are only added: the earlier rows, and so the earlier end dates and documents, are kept."""
+		fields = ("previous_end_date", "new_end_date", "signed_document", "renewed_by")
+		old = before.get("renewals") if before else []
+		new = self.get("renewals")
+		if len(new) < len(old) or any(
+			a.name != b.name or any(str(a.get(f) or "") != str(b.get(f) or "") for f in fields)
+			for a, b in zip(old, new, strict=False)
+		):
+			frappe.throw(_("Nothing is removed from or changed in a mandate's renewals."))
+		if len(new) > len(old) and not self.flags.renewing:
+			frappe.throw(_("A renewal is recorded with the renew action."))
+
+	def check_renewable(self, new_end_date):
+		"""The new end date, as a date, when this mandate may be renewed to it; otherwise the reason."""
+		if self.status != SIGNED or self.archived:
+			frappe.throw(_("Only a signed mandate that is not archived can be renewed."))
+		new_end_date = getdate(new_end_date)
+		if new_end_date <= getdate(self.ends_on):
+			frappe.throw(_("The new end date must be after the current one, {0}.").format(self.ends_on))
+		return new_end_date
+
+	def renew(self, new_end_date, file_url):
+		"""SOS-P7-11: record a new end date with the new signed document. The terms, the first signed document
+		and the earlier renewals stay as they were; the old end date goes into the new renewal row."""
+		new_end_date = self.check_renewable(new_end_date)
+		if not file_url:
+			frappe.throw(_("Attach the new signed document to renew the mandate."))
+		self.flags.renewing = True
+		self.append(
+			"renewals",
+			{
+				"previous_end_date": self.ends_on,
+				"new_end_date": new_end_date,
+				"signed_document": file_url,
+				"renewed_by": frappe.session.user,
+				"renewed_on": now_datetime(),
+			},
+		)
+		self.end_date = new_end_date
 
 	def check_signature(self, before):
 		if self.status not in (DRAFT, SIGNED):

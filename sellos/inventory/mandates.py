@@ -22,7 +22,15 @@ from frappe.utils import now_datetime
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN, SALES_MANAGER
 from sellos.inventory.base import squash
-from sellos.sellos.doctype.mandate.mandate import DRAFT, SIGNED, TYPES
+from sellos.sellos.doctype.mandate.mandate import (
+	DRAFT,
+	EXPIRED,
+	EXPIRING,
+	SIGNED,
+	TYPES,
+	days_left,
+	expiry_status,
+)
 
 ROLES = (COMPANY_ADMIN, AGENT)
 
@@ -33,6 +41,7 @@ FILE_TYPES = (".pdf", ".png", ".jpg", ".jpeg")
 FILE_LIMIT = 5 * 1024 * 1024
 _MAGIC = (b"%PDF", b"\x89PNG", b"\xff\xd8\xff")
 SIGNED_FIELD = "signed_document"
+RENEWAL_FIELD = "renewal_document"  # SOS-P7-11: the signed document of a renewal
 DOSSIER_FIELD = "dossier_file"
 DOSSIER_PDF_FIELD = "dossier_pdf"  # SOS-LOOP: the branded PDF of the Dossier
 
@@ -125,6 +134,7 @@ def _row(doc, people, shown=None) -> dict:
 		"start_date": str(doc.start_date or ""),
 		"term_months": doc.term_months,
 		"ends_on": str(doc.ends_on or ""),
+		**expiry_row(doc, people),
 		"fee_percent": doc.fee_percent,
 		"status": doc.status,
 		"signed_on": str(doc.signed_on or ""),
@@ -146,6 +156,25 @@ def _row(doc, people, shown=None) -> dict:
 			else None
 		),
 		**signing_row(doc),
+	}
+
+
+def expiry_row(doc, people, on=None) -> dict:
+	"""SOS-P7-11: where the mandate stands against its end date, and its renewals (the earlier end dates and signed
+	documents, oldest first)."""
+	return {
+		"expiry_status": doc.expiry_status if on is None else expiry_status(doc.ends_on, on),
+		"days_left": days_left(doc.ends_on, on),
+		"renewals": [
+			{
+				"previous_end_date": str(r.previous_end_date or ""),
+				"new_end_date": str(r.new_end_date or ""),
+				"signed_document": r.signed_document or "",
+				"renewed_by_name": people.get(r.renewed_by, r.renewed_by or ""),
+				"renewed_on": str(r.renewed_on or ""),
+			}
+			for r in doc.renewals
+		],
 	}
 
 
@@ -237,6 +266,57 @@ def mandate_status(leads):
 		ignore_permissions=True,
 	)
 	return {"mandates": [{"name": r.name, "lead": r.lead, "status": r.status} for r in rows]}
+
+
+# --- Ending and renewal (SOS-P7-11) -------------------------------------------------------------
+
+
+def ending_overview(agent=None, on=None) -> dict:
+	"""The signed mandates, not archived, that are Expiring (30 days or fewer before the end date) or Expired,
+	soonest end first, and the agents they belong to, for the filter. `agent` keeps one agent's mandates. Only the
+	mandates of leads the caller may read are seen."""
+	people = _people()
+	shown = []
+	rows = []
+	for name in frappe.get_list("Mandate", filters={"archived": 0, "status": SIGNED}, pluck="name"):
+		doc = frappe.get_doc("Mandate", name)
+		if expiry_status(doc.ends_on, on) in (EXPIRING, EXPIRED):
+			row = _row(doc, people, shown)
+			row.update(expiry_row(doc, people, on))
+			row["agent"] = frappe.db.get_value("Lead", doc.lead, "assigned_to") or ""
+			rows.append(row)
+	if shown:
+		from sellos.crm.api import log_full_number_shown
+
+		log_full_number_shown(shown)
+	rows.sort(key=lambda r: (r["ends_on"], r["name"]))
+	agents = sorted({r["agent"] for r in rows if r["agent"]})
+	return {
+		"mandates": [r for r in rows if not agent or r["agent"] == agent],
+		"agents": [{"value": a, "label": people.get(a, a)} for a in agents],
+		"file_types": ", ".join(t[1:].upper() for t in FILE_TYPES),
+		"file_limit_mb": FILE_LIMIT // (1024 * 1024),
+	}
+
+
+@sellos_api(*ROLES)
+def mandates_ending(agent=None):
+	"""The signed mandates ending in the next 30 days and those already expired, filterable by agent."""
+	return ending_overview(agent or None)
+
+
+@sellos_api(*ROLES)
+def renew_mandate(name, new_end_date, filename, content_base64):
+	"""Renew a signed mandate: a new end date, later than the current one, with the new signed document (a PDF, PNG
+	or JPG of up to 5 MB, as base64). The earlier terms, end dates and documents are kept. The seller is told
+	nothing automatically."""
+	doc = _mandate(name, write=True)
+	new_end_date = doc.check_renewable(new_end_date)
+	content = _decode(content_base64)
+	check_file(filename, content)
+	doc.renew(new_end_date, _store(doc, filename, content, RENEWAL_FIELD))
+	doc.save()
+	return {"name": doc.name, **ending_overview()}
 
 
 @sellos_api(*ROLES)
@@ -401,6 +481,7 @@ def has_file_permission(doc, ptype=None, user=None, **kwargs):
 	sellos.access.file_permissions, which owns the File hook."""
 	if doc.get("attached_to_doctype") != "Mandate" or doc.get("attached_to_field") not in (
 		SIGNED_FIELD,
+		RENEWAL_FIELD,
 		DOSSIER_FIELD,
 		DOSSIER_PDF_FIELD,
 		AUDIT_FIELD,

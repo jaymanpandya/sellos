@@ -240,6 +240,7 @@ scheduler_events = {
 		"sellos.crm.consent.expire_due_records",
 		"sellos.crm.notifications.notify_site_visits",  # SOS-P1-23
 		"sellos.access.partner_registrations.expire_registrations",  # SOS-P7-02
+		"sellos.inventory.mandate_expiry.send_expiry_alerts",  # SOS-P7-11
 	],
 }
 # scheduler_events = {

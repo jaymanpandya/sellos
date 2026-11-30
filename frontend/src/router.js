@@ -11,6 +11,7 @@ const SellersPage = () => import("./pages/SellersPage.vue");
 const MandatesPage = () => import("./pages/MandatesPage.vue");
 const DealsPage = () => import("./pages/DealsPage.vue");
 const SellerPage = () => import("./pages/SellerPage.vue");
+const MandatesEndingPage = () => import("./pages/MandatesEndingPage.vue");
 const MandatePage = () => import("./pages/MandatePage.vue");
 const DealPage = () => import("./pages/DealPage.vue");
 const LeadPage = () => import("./pages/LeadPage.vue");
@@ -103,6 +104,13 @@ export function createAppRouter() {
 				name: "mandates",
 				component: MandatesPage,
 				meta: { area: "crm", title: "Mandates" },
+			},
+			{
+				// SOS-P7-11: before the :name route, which would take "ending" for a mandate.
+				path: "/crm/mandates/ending",
+				name: "mandates-ending",
+				component: MandatesEndingPage,
+				meta: { area: "crm", title: "Mandates ending", crumb: "Mandates" },
 			},
 			{
 				path: "/crm/mandates/:name",
