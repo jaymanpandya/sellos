@@ -125,13 +125,15 @@ context("SOS-P6-11: WhatsApp", () => {
 			(state) => {
 				expect(state.consent_status).to.eq("Opted out");
 				const sends = state.messages.filter((m) => m.direction === "Outbound");
-				expect(sends).to.have.length(3);
+				// the first reply, the template, the one STOP confirmation (SOS-WA-2), the reply after the stop
+				expect(sends).to.have.length(4);
 				sends.forEach((m) => {
 					expect(m.check.channel).to.eq("WhatsApp");
 					expect(m.check.refused).to.eq(0);
 					expect(m.check.enforcement).to.eq("Off");
 				});
 				expect(sends[2].check.consent_status).to.eq("Opted out");
+				expect(sends[3].check.consent_status).to.eq("Opted out");
 			}
 		);
 	});
