@@ -434,6 +434,22 @@ async function showSnippets(row) {
 	}
 }
 
+// The test page (SOS-P4-12) is a plain page of this address that puts the form's snippet in a page the way a
+// website would. It gets the snippet in the address fragment, which is never sent to a server.
+async function openTestPage(row) {
+	error.value = "";
+	try {
+		const made = await campaignFormsApi.snippets(row.name, freshKey.value || null);
+		window.open(
+			`/assets/sellos/campaign-form-test.html#${encodeURIComponent(made.embed)}`,
+			"_blank",
+			"noopener"
+		);
+	} catch (e) {
+		error.value = serverMessage(e, "The test page could not be opened.");
+	}
+}
+
 async function rotate() {
 	confirmingKey.value = false;
 	error.value = "";
@@ -470,6 +486,7 @@ const rowActions = (r) =>
 		  ]
 		: [
 				{ label: "Copy snippet", onClick: () => showSnippets(r) },
+				{ label: "Open test page", onClick: () => openTestPage(r) },
 				{ label: "Change", onClick: () => openEdit(r) },
 				{
 					label: r.status === "Active" ? "Turn off" : "Turn on",

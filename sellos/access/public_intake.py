@@ -13,6 +13,8 @@ only its fields and its handler:
 4. The tenant's form key is checked before any write. A bad key and any invalid field get the same
    short answer, which says nothing about why.
 5. The fields are validated strictly: known fields only, each of the declared type and length.
+5b. A form that declares a gate (SOS-P4-12: the campaign form must be Active and the page must be on its
+   allowed domains) is checked after validation and before the handler, with the same short answer.
 6. The handler runs. The answer is only {"thank_you", "reference"}: nothing about whether the person
    existed, which lead was merged or what was written.
 
@@ -179,6 +181,8 @@ def public_intake(
 	consent_evidence,
 	calls_intake,
 	key_scope=None,
+	gate=None,
+	gate_text="",
 ):
 	"""Register the decorated function as a public intake method and whitelist it for guests.
 
@@ -191,6 +195,11 @@ def public_intake(
 	key_scope: set it (an `sellos.access.intake_keys` scope) when the form is opened by a per company key
 	  record of that scope (SOS-P1-09) instead of the tenant's form key setting.
 
+	gate, gate_text: an optional check of the same method (SOS-P4-12), `gate(fields, origins) -> bool`, where
+	  origins is the list of the Origin and Referer headers the request sent. It runs after the key and the
+	  validation and before any write; False gets the same short answer as a bad key. gate_text says what it
+	  checks and is needed with it.
+
 	The decorated function takes an IntakeRequest. It is called only for a request that passed every
 	check, and it makes or merges the lead through the intake function."""
 	if (
@@ -199,6 +208,7 @@ def public_intake(
 		or min(max_body_bytes, rate_limit_per_address, rate_limit_per_tenant) < 1
 		or not consent_evidence
 		or not str(calls_intake).startswith("sellos.crm.intake.")
+		or bool(gate) != bool(gate_text)
 	):
 		raise ValueError("a public intake declares its fields, honeypot, caps, evidence and intake call")
 
@@ -214,6 +224,7 @@ def public_intake(
 			"form_key_setting": f"Intake Key ({key_scope})" if key_scope else FORM_KEY_SETTING,
 			"consent_evidence": consent_evidence,
 			"calls_intake": calls_intake,
+			**({"form_gate": gate_text} if gate else {}),
 		}
 
 		@functools.wraps(handler)
@@ -245,6 +256,10 @@ def public_intake(
 			clean = validate_fields(raw, fields, honeypot_field)
 			if clean is None:
 				return _answer(BAD_FORM_STATUS, _(BAD_FORM_ANSWER))
+			if gate:
+				origins = [request.headers.get(h) or "" for h in ("Origin", "Referer")]
+				if not gate(clean, origins):
+					return _answer(BAD_FORM_STATUS, _(BAD_FORM_ANSWER))
 			try:
 				handler(IntakeRequest(fields=clean, address=address, reference=reference))
 			except frappe.ValidationError:  # a field the intake function could not use, such as a phone

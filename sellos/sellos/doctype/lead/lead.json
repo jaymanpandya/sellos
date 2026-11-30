@@ -9,6 +9,11 @@
   "lead_title",
   "source",
   "campaign",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
   "property",
   "partner",
   "assigned_to",
@@ -68,6 +73,46 @@
    "fieldtype": "Data",
    "label": "Campaign",
    "description": "Optional. The campaign that brought the lead."
+  },
+  {
+   "fieldname": "utm_source",
+   "fieldtype": "Data",
+   "label": "UTM source",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set by a campaign form (SOS-P4-12) from the page address the visitor came with."
+  },
+  {
+   "fieldname": "utm_medium",
+   "fieldtype": "Data",
+   "label": "UTM medium",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set by a campaign form (SOS-P4-12) from the page address the visitor came with."
+  },
+  {
+   "fieldname": "utm_campaign",
+   "fieldtype": "Data",
+   "label": "UTM campaign",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set by a campaign form (SOS-P4-12) from the page address the visitor came with."
+  },
+  {
+   "fieldname": "utm_term",
+   "fieldtype": "Data",
+   "label": "UTM term",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set by a campaign form (SOS-P4-12) from the page address the visitor came with."
+  },
+  {
+   "fieldname": "utm_content",
+   "fieldtype": "Data",
+   "label": "UTM content",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set by a campaign form (SOS-P4-12) from the page address the visitor came with."
   },
   {
    "fieldname": "property",

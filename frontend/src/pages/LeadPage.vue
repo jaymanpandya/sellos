@@ -65,6 +65,28 @@
 		>
 			<template v-if="tab === 'overview'">
 				<SectionCard
+					v-if="detail.lead.campaign"
+					title="Where the lead came from"
+					data-testid="sellos-lead-origin"
+				>
+					<dl>
+						<FieldGrid>
+							<ReadField
+								label="Campaign"
+								:value="detail.lead.campaign"
+								data-testid="sellos-lead-campaign"
+							/>
+							<ReadField
+								v-for="utm in utmFields"
+								:key="utm.key"
+								:label="utm.label"
+								:value="detail.lead[utm.key] || ''"
+								:data-testid="`sellos-lead-${utm.key.replace('_', '-')}`"
+							/>
+						</FieldGrid>
+					</dl>
+				</SectionCard>
+				<SectionCard
 					v-if="detail.pipeline"
 					title="Stage"
 					data-testid="sellos-lead-stage"
@@ -920,6 +942,8 @@ import LeadBooking from "../inventory/LeadBooking.vue";
 import LeadMatches from "../inventory/LeadMatches.vue";
 import LeadShortlists from "../inventory/LeadShortlists.vue";
 import EmptyState from "../components/EmptyState.vue";
+import FieldGrid from "../components/FieldGrid.vue";
+import ReadField from "../components/ReadField.vue";
 import NotesPanel from "../components/NotesPanel.vue";
 import PageTabs from "../components/PageTabs.vue";
 import PageTemplate from "../components/PageTemplate.vue";
@@ -957,6 +981,14 @@ const canBook = computed(
 		!partner.value &&
 		["SellOS Company Admin", "SellOS Agent"].some((r) => session.roles.includes(r))
 ); // SOS-P7-10
+// The UTM details a campaign form saved on the lead (SOS-P4-12).
+const utmFields = [
+	{ key: "utm_source", label: "UTM source" },
+	{ key: "utm_medium", label: "UTM medium" },
+	{ key: "utm_campaign", label: "UTM campaign" },
+	{ key: "utm_term", label: "UTM term" },
+	{ key: "utm_content", label: "UTM content" },
+];
 const canLog = computed(() => !partner.value); // a partner reads the timeline but does not log
 const listPath = computed(() => (partner.value ? "/partner/leads" : "/crm/leads"));
 const detail = ref(null);

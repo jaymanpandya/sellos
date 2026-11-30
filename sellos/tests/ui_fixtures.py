@@ -6,6 +6,7 @@ purpose: the spec that needs it then fails loudly instead of passing on nothing.
 """
 
 import json
+import random
 from contextlib import contextmanager
 
 import frappe
@@ -751,6 +752,10 @@ def seed_regression_data():
 	  Application, Buyer Three is Opted out (phone call), Investor Four is Registered DND, and the
 	  other leads are Unknown.
 
+	* Campaign forms (SOS-P4-12): Regression Campaign Form (tag regression-campaign, allowed on this site's own
+	  address, so its test page works) and Regression Campaign Elsewhere (allowed only on another domain, so a
+	  submit from the test page is refused).
+
 	* Duplicates (SOS-P1-16): Regression Twin A and Regression Twin B are the same person entered twice,
 	  each with a lead and an activity, for the Company Admin to merge. Every client's email is
 	  regression_<title>@example.com in lower case with underscores, so a duplicate warning can be
@@ -1134,12 +1139,45 @@ def seed_regression_data():
 	_seed_inbound_opt_in()
 	_seed_buildings(admin)
 	_seed_whatsapp(admin, agent_one)
+	_seed_campaign_forms(admin)
 	_seed_report_definitions()
 	_seed_report_views(admin)
 
 	# bench execute is not a request, and the regression site is read by another process.
 	frappe.db.commit()  # nosemgrep
 	return _regression_summary()
+
+
+REGRESSION_CAMPAIGN_FORM = "Regression Campaign Form"
+REGRESSION_CAMPAIGN_ELSEWHERE = "Regression Campaign Elsewhere"
+
+
+def _seed_campaign_forms(admin):
+	"""Two campaign forms (SOS-P4-12), made as the Company Admin through the campaign forms API. The first is
+	allowed on the address this site is served from, so the test page can submit it; the second only on another
+	domain. Safe to run again."""
+	from sellos.crm import campaign_forms
+
+	host = frappe.local.site
+	try:
+		host = campaign_forms.clean_domain(host)
+	except frappe.ValidationError:
+		host = "www.regression-example.com"
+	with _as_user(admin):
+		for name, tag, domain in (
+			(REGRESSION_CAMPAIGN_FORM, "regression-campaign", host),
+			(REGRESSION_CAMPAIGN_ELSEWHERE, "regression-elsewhere", "other.example.org"),
+		):
+			if frappe.db.exists("Campaign Form", {"form_name": name}):
+				continue
+			campaign_forms.save_campaign_form(
+				{
+					"form_name": name,
+					"campaign_tag": tag,
+					"fields": ["name", "phone", "email"],
+					"allowed_domains": [domain],
+				}
+			)
 
 
 def _seed_report_definitions():
@@ -4453,6 +4491,46 @@ def remove_gate_campaign_forms():
 		frappe.db.delete("Version", {"ref_doctype": "Campaign Form", "docname": name})
 		frappe.db.delete("Campaign Form", {"name": name})
 	return {"forms": len(names)}
+
+
+def make_gate_campaign_embed_forms(host):
+	"""Two campaign forms for the embed spec (SOS-P4-12, tests only): Gate Campaign Embed Allowed, allowed on
+	`host` (the address the spec's page is served from), and Gate Campaign Embed Elsewhere, allowed only on
+	another domain. Made as the Company Admin through the campaign forms API. Returns their ids and a phone number
+	of its own for the visitor."""
+	from sellos.crm import campaign_forms
+
+	remove_gate_campaign_forms()
+	made = {}
+	with _as_user(TEST_USERS["company_admin"]["email"]):
+		for label, domain in (("Allowed", host), ("Elsewhere", "other.example.org")):
+			made[label.lower()] = campaign_forms.save_campaign_form(
+				{
+					"form_name": f"{GATE_CAMPAIGN_FORM_PREFIX}Embed {label}",
+					"campaign_tag": f"gate-embed-{label.lower()}",
+					"fields": ["name", "phone", "email"],
+					"allowed_domains": [domain],
+				}
+			)["name"]
+	made["phone"] = phones.in_mobile(random.randint(100000, 899999))
+	return made
+
+
+def gate_campaign_lead(phone):
+	"""The lead the embedded form made for this phone number: {"lead": {name, campaign, utm_source, utm_medium,
+	utm_campaign}}, or {"lead": None} when there is none."""
+	client = frappe.db.get_value("Client", {"phone_key": phone}, "name")
+	lead = (
+		frappe.db.get_value(
+			"Lead",
+			{"client": client},
+			["name", "campaign", "utm_source", "utm_medium", "utm_campaign"],
+			as_dict=True,
+		)
+		if client
+		else None
+	)
+	return {"lead": lead}
 
 
 def reset_response_limits():

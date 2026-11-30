@@ -20,6 +20,7 @@ rules apply unchanged.
 Consent never blocks: nothing here looks at consent status.
 """
 
+import html
 import re
 
 import frappe
@@ -48,7 +49,8 @@ ROTATE_WARNING = (
 	"Making a new Lead intake key stops the old one. Every embed snippet and WordPress shortcode already "
 	"copied onto a website, and the website form, must be updated with the new key."
 )
-_DOMAIN = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+# An underscore is allowed inside a name because development hosts use one (sellos_test.localhost).
+_DOMAIN = re.compile(r"^(?:[a-z0-9](?:[a-z0-9_-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
 EDITABLE = ("form_name", "campaign_tag", "status", "fields", "consent_wording", "allowed_domains")
 
 
@@ -146,11 +148,23 @@ def _check_key(key):
 	return key
 
 
+def form_attributes(form: str) -> str:
+	"""The form's fields and the consent wording as the visitor sees it (the company name filled in), as
+	attributes of the div (SOS-P4-12). The script draws the form from them and reads no record. A change to
+	the form means copying the snippet again. A form that is not found has none."""
+	row = frappe.db.get_value(DOCTYPE, form, ["form_fields", "consent_wording"], as_dict=True)
+	if not row:
+		return ""
+	fields = ",".join(_lines(row.form_fields))
+	wording = html.escape(render_wording(row.consent_wording or ""), quote=True)
+	return f' data-sellos-fields="{html.escape(fields, quote=True)}" data-sellos-wording="{wording}"'
+
+
 def embed_snippet(form: str, key: str = KEY_PLACEHOLDER) -> str:
 	"""A div and one script tag. No iframe and no styling: the form is drawn in the page, as plain elements
 	with stable class names, and the site's own design applies."""
 	return (
-		f'<div class="sellos-campaign-form" data-sellos-form="{form}"></div>\n'
+		f'<div class="sellos-campaign-form" data-sellos-form="{form}"{form_attributes(form)}></div>\n'
 		f'<script src="{script_url()}" data-sellos-key="{key}" async></script>'
 	)
 
@@ -160,11 +174,13 @@ def wordpress_shortcode(form: str) -> str:
 
 
 def wordpress_code(form: str, key: str = KEY_PLACEHOLDER) -> str:
-	"""The few lines that register the shortcode in the WordPress theme (its functions.php)."""
+	"""The few lines that register the shortcode in the WordPress theme (its functions.php). The fields and
+	wording are those of the form when the lines were made."""
+	attrs = form_attributes(form).replace("\\", "\\\\").replace("'", "\\'")
 	return (
 		"add_shortcode( 'sellos_form', function ( $atts ) {\n"
 		f"\t$atts = shortcode_atts( array( 'id' => '{form}' ), $atts );\n"
-		"\treturn '<div class=\"sellos-campaign-form\" data-sellos-form=\"' . esc_attr( $atts['id'] ) . '\"></div>'\n"
+		f"\treturn '<div class=\"sellos-campaign-form\" data-sellos-form=\"' . esc_attr( $atts['id'] ) . '\"{attrs}></div>'\n"
 		f'\t\t. \'<script src="{script_url()}" data-sellos-key="{key}" async></script>\';\n'
 		"} );"
 	)

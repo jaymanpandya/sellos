@@ -68,7 +68,10 @@ def _new_client(name, phone, email):
 	return client.insert().name
 
 
-def _new_lead(client, source, campaign):
+UTM_FIELDS = ("utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content")
+
+
+def _new_lead(client, source, campaign, utm=None):
 	ensure_default_sources()
 	lead = frappe.get_doc(
 		{
@@ -77,6 +80,7 @@ def _new_lead(client, source, campaign):
 			"source": source,
 			"campaign": campaign or None,
 			"consent_status": consent.UNKNOWN,
+			**{k: (utm or {}).get(k) or None for k in UTM_FIELDS},
 		}
 	)
 	lead.flags.ignore_permissions = True
@@ -88,6 +92,19 @@ def _save_evidence(lead, kind, reference, evidence) -> str:
 	body = json.dumps(evidence, sort_keys=True, indent=1, default=str).encode()
 	saved = save_file(f"{kind}-{reference}.json", body, "Lead", lead, is_private=1)
 	return saved.file_url
+
+
+def _fill_campaign(lead, campaign, utm):
+	"""A known lead keeps what brought it (first touch): only the campaign and UTM details it has none of are
+	filled in (SOS-P4-12). The change is tracked like any other."""
+	values = {"campaign": campaign, **{k: (utm or {}).get(k) for k in UTM_FIELDS}}
+	current = frappe.db.get_value("Lead", lead, list(values), as_dict=True)
+	blanks = {k: v for k, v in values.items() if v and not current[k]}
+	if blanks:
+		doc = frappe.get_doc("Lead", lead)
+		doc.flags.ignore_permissions = True
+		doc.update(blanks)
+		doc.save()
 
 
 def _log_activity(lead, activity_type, notes):
@@ -112,6 +129,7 @@ def take(
 	name=None,
 	email=None,
 	campaign=None,
+	utm=None,
 	notes=None,
 	stop_source=None,
 	activity_type=NOTE,
@@ -120,7 +138,8 @@ def take(
 ) -> dict:
 	"""Make or merge the lead of one person who reached us, and record their consent or stop request.
 
-	phone: the person's number, in any form. source: a Lead Source name. kind and reference name the
+	phone: the person's number, in any form. source: a Lead Source name. campaign and utm (a dict of
+	utm_source, utm_medium, utm_campaign, utm_term, utm_content, SOS-P4-12) tag the lead. kind and reference name the
 	evidence file (`<kind>-<reference>.json`). evidence: the raw event or submission, saved as a private
 	file. has_consent: False when the submission carried no consent wording (SOS-P1-09): the lead is made
 	or merged and the raw submission saved, but no Consent Record is made and `notes` records the warning;
@@ -136,7 +155,9 @@ def take(
 	if created:
 		label = (name or "").strip() or _("Caller {0}").format(number[-3:])
 		client = client or _new_client(label, number, email)
-		lead = _new_lead(client, source, campaign)
+		lead = _new_lead(client, source, campaign, utm)
+	elif utm:
+		_fill_campaign(lead, campaign, utm)
 	file_url = _save_evidence(lead, kind, reference, evidence)
 	record = None
 	if stop_source:

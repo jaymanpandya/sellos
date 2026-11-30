@@ -46,7 +46,35 @@ FIELDS = {
 	"form": Field(max_length=100),  # which form of the website sent it
 	"consent_wording": Field(max_length=2000),  # the words the visitor saw next to the form
 	"stop": Field(kind="flag"),
+	# SOS-P4-12: what a campaign form adds. The form's id and the UTM details of the page address.
+	"campaign_form": Field(max_length=140),
+	**{name: Field(max_length=200) for name in intake.UTM_FIELDS},
 }
+GATE_TEXT = (
+	"A campaign form id must be an Active form that is not archived, and the page's Origin or Referer must "
+	"be on the form's allowed website domains. Anything else gets the same short answer as a bad key, before "
+	"any write."
+)
+
+
+def campaign_gate(fields: dict, origins: list) -> bool:
+	"""SOS-P4-12: the declared check of this method for a campaign form. A submission with no form id is the
+	plain website form. A form that is Off, archived or unknown, or a page that is not on the form's domains
+	(every Origin or Referer sent must be, and one must be sent), is refused."""
+	form = fields.get("campaign_form")
+	if not form:
+		return True
+	from sellos.crm import campaign_forms
+
+	try:
+		sent = [o for o in origins if o]
+		return (
+			campaign_forms.is_accepting(form)
+			and bool(sent)
+			and all(campaign_forms.domain_allowed(form, o) for o in sent)
+		)
+	except Exception:
+		return False
 
 
 @public_intake(
@@ -61,6 +89,8 @@ FIELDS = {
 	),
 	calls_intake="sellos.crm.intake.take",
 	key_scope=intake_keys.LEAD_INTAKE,
+	gate=campaign_gate,
+	gate_text=GATE_TEXT,
 )
 def submit_website_lead(request: IntakeRequest):
 	"""Take one website enquiry. The answer is only a thank you and a reference."""
@@ -75,13 +105,22 @@ def submit_website_lead(request: IntakeRequest):
 		"submitted": dict(fields),
 	}
 	stop = bool(fields["stop"])
+	form = fields["campaign_form"]
+	tag = frappe.db.get_value("Campaign Form", form, "campaign_tag") if form else None
+	utm = {k: fields[k] for k in intake.UTM_FIELDS}
+	if form:
+		evidence["campaign_form"] = form
+		evidence["campaign"] = tag
+		headers = frappe.local.request.headers
+		evidence["origin"] = headers.get("Origin") or headers.get("Referer") or ""
 	notes = fields["message"] or _("Sent the website form.")
 	if not wording and not stop:
 		notes = f"{_(NO_WORDING_WARNING)} {notes}"
 	intake.take(
 		phone=fields["phone"],
 		source=WEBSITE,
-		campaign=CAMPAIGN,
+		campaign=tag or CAMPAIGN,
+		utm=utm if form else None,
 		kind="website",
 		reference=request.reference,
 		evidence=evidence,
