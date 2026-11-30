@@ -49,6 +49,7 @@ LIMIT_FIELDS = {
 }
 # Rules, as written to the `rule` of a Flow Run Event.
 STOP, WINDOW, RATE, LOOP = "stop", "window", "rate", "loop"
+AI = "ai"  # the AI step handed the conversation to a person (SOS-WA-3)
 CALLING_HOURS, DO_NOT_CALL, KILL = "calling_hours", "do_not_call", "kill_switch"
 # A bot's echo of our own words is at least this long, so a person's "yes" is never taken for one.
 ECHO_MIN_CHARS = 12

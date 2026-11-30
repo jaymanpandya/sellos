@@ -16,6 +16,8 @@
   "email_from_address",
   "email_api_key",
   "legiscore_api_key",
+  "ai_api_key",
+  "ai_model",
   "check_results"
  ],
  "fields": [
@@ -78,6 +80,17 @@
    "fieldname": "legiscore_api_key",
    "fieldtype": "Password",
    "label": "LegiScore API key"
+  },
+  {
+   "fieldname": "ai_api_key",
+   "fieldtype": "Password",
+   "label": "AI model provider key"
+  },
+  {
+   "fieldname": "ai_model",
+   "fieldtype": "Data",
+   "label": "AI model name",
+   "description": "Empty means the default, claude-haiku-5-5 (SOS-WA-3)."
   },
   {
    "fieldname": "check_results",

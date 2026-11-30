@@ -828,13 +828,18 @@ class TestFailingSafely(FlowCase):
 		self.assertEqual(self.run_of(flow).state, "Completed")
 		self.assertEqual(self.said(lead), ["Again?"] * 3)
 
-	def test_the_ai_step_fails_plainly_until_it_is_built(self):
+	def test_the_ai_step_with_no_saved_model_key_hands_off_plainly(self):
+		"""SOS-WA-3 built the AI step: with no key saved for the model it hands the person to a human."""
 		g = graph(
 			keyword_trigger("go", next="a"),
 			step("a", "ai", instruction="Answer.", next="e"),
 			step("e", "end"),
 		)
-		self.assertIn("AI step is not available", self.failed(g).failure_reason)
+		flow, _version = self.make_flow(g)
+		self.stranger_says("go")
+		run = self.run_of(flow)
+		self.assertEqual(run.state, "Handed off")
+		self.assertIn("has not saved a key", run.failure_reason)
 
 	def test_a_step_that_raises_fails_the_run_and_leaves_no_half_done_write(self):
 		g = graph(

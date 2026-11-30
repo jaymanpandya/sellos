@@ -169,7 +169,7 @@ class TestCards(IntegrationsCase):
 		listed = integrations.list_integrations()
 		self.assertEqual(
 			[c["provider"] for c in listed["providers"]],
-			["whatsapp", "meta_lead_ads", "email", "docuseal", "legiscore"],
+			["whatsapp", "meta_lead_ads", "email", "docuseal", "legiscore", "ai"],
 		)
 		self.assertEqual(listed["voice"]["path"], "/company/telephony")
 		keys = {c["provider"]: [f["key"] for f in c["fields"]] for c in listed["providers"]}

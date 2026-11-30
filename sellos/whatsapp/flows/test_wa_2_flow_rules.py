@@ -713,7 +713,7 @@ class TestRefusalsAreWrittenToTheRunLog(RulesCase):
 		self.assertIn("Stopped", meta.get_field("result").options.split("\n"))
 		self.assertEqual(
 			meta.get_field("rule").options.split("\n")[1:],
-			["stop", "window", "rate", "loop", "calling_hours", "do_not_call", "kill_switch"],
+			["stop", "window", "rate", "loop", "calling_hours", "do_not_call", "kill_switch", "ai"],
 		)
 
 	def test_the_run_log_api_returns_the_rule_for_a_refused_step(self):

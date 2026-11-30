@@ -26,6 +26,7 @@ from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN
 from sellos.config import integration_checks
 from sellos.config.integration_checks import CheckFailed
+from sellos.whatsapp.flows.ai_model import DEFAULT_MODEL
 
 STORE = "Integration Settings"
 SETTINGS = "SellOS Settings"
@@ -105,6 +106,15 @@ PROVIDERS = {
 		"help": "Only for a company that brings its own LegiScore account. Without one, the platform's own key is used.",
 		"required": ("api_key",),
 		"fields": [_f("api_key", "API key", "legiscore_api_key", STORE, secret=True)],
+	},
+	"ai": {
+		"title": "AI model",
+		"help": "The language model the AI step of your WhatsApp flows uses, on your own account. It only sees the instruction, the data and the conversation a flow passes it. Claude Haiku 5.5 is used until you name another model.",
+		"required": ("api_key",),
+		"fields": [
+			_f("api_key", "Provider key", "ai_api_key", STORE, secret=True),
+			_f("model", "Model name", "ai_model", STORE, kind="model", hint=f"Default: {DEFAULT_MODEL}"),
+		],
 	},
 }
 
@@ -210,7 +220,7 @@ def _card(provider) -> dict:
 		if field["secret"]:
 			shown.update(value="", saved=mask(value))  # the value is never sent, only the last four
 		else:
-			shown.update(value=value, saved="")
+			shown.update(value=value, saved="", hint=field["hint"])
 		fields.append(shown)
 	return {
 		"provider": provider,
@@ -242,6 +252,8 @@ def _clean_value(field, value) -> str:
 	kind = field["kind"]
 	if kind == "digits" and not re.fullmatch(r"\d{3,40}", value):
 		frappe.throw(_("{0} is digits only.").format(field["label"]), frappe.ValidationError)
+	if kind == "model" and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:\-]{0,79}", value):
+		frappe.throw(_("The model name is letters, digits, dots and dashes."), frappe.ValidationError)
 	if kind == "port" and not (value.isdigit() and 1 <= int(value) <= 65535):
 		frappe.throw(_("The SMTP port is a number from 1 to 65535."), frappe.ValidationError)
 	if kind == "email" and not frappe.utils.validate_email_address(value):

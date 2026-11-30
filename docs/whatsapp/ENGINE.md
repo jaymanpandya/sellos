@@ -42,3 +42,13 @@ Order in the loop:
 * SOS-P6-16 and SOS-P6-17 are authored as flows in the engine. Their acceptance and tests now say so. The STOP rule moves to the engine (SOS-WA-2); they no longer implement it.
 * SOS-P6-08 (the scraper) depends on SOS-WA-8, so the builder comes first.
 * SOS-INT-1 is already Complete and is not reopened. The AI model card is added by SOS-WA-3.
+
+## The AI step (SOS-WA-3)
+
+Built in `sellos/whatsapp/flows/ai_step.py`, `ai_model.py` and `sellos/whatsapp/ai_data.py`.
+
+* The step has a task (`answer`, or `classify` into a fixed list of labels with a route for each), the company's instruction, the allowed data (named lead and answer fields, named Project, Unit and Price List records and their listed fields) and a failure path (`handoff`, or a fixed reply). It sends the model only the instruction, that data and the conversation, through one adapter (`ModelAdapter`). Phone numbers in text are masked.
+* A question on a topic in `ai_data.TOPICS` (price, availability, a registration number, anything legal) that the step has no data for is answered with a fixed safe reply and handed to a person, and the model is not called. A model reply is checked: a number that is not in the data, written the same way, refuses it.
+* A failed, slow or empty model call, or a label outside the list, takes the failure path and logs why. It never breaks a run.
+* The run log keeps, per AI step event, the instruction version (flow version and a hash of the step), the names of the data fields passed, the label and the outcome.
+* The model is the "AI model" card on the Integrations screen: a provider key (encrypted, shown as "Saved, ending xxxx") and a model name. The default is `claude-haiku-5-5` until Jayman runs SOS-N21B. Test connection asks the provider for the named model, and on a test site answers a fake key.

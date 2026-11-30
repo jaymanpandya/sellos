@@ -26,7 +26,7 @@ from frappe.utils import add_to_date, cint, get_datetime, getdate, now_datetime
 from sellos.crm import assignment, pipeline, site_visits
 from sellos.whatsapp import conversations
 from sellos.whatsapp.base import ProviderError
-from sellos.whatsapp.flows import conditions, rules, steps
+from sellos.whatsapp.flows import ai_step, conditions, rules, steps
 
 RUN, EVENT, VERSION, FLOW = "Flow Run", "Flow Run Event", "Flow Version", "Flow"
 ACTIVE = ("Running", "Waiting")
@@ -37,7 +37,7 @@ HANDLERS: dict = {}
 
 
 def handles(step_type):
-	"""Register the function that runs a step type. SOS-WA-3 registers `ai` the same way."""
+	"""Register the function that runs a step type."""
 
 	def register(fn):
 		HANDLERS[step_type] = fn
@@ -105,6 +105,7 @@ class Execution:
 		self.sample = sample or {}
 		self.sent: list[dict] = []
 		self.log: list[dict] = []
+		self.extra: dict = {}  # fields for the next event only (the AI step's log, SOS-WA-3)
 
 	def facts(self) -> conditions.Facts:
 		if self.dry:
@@ -123,7 +124,9 @@ class Execution:
 			"result": result,
 			"detail": (detail or "")[:500],
 			**({"rule": rule} if rule else {}),
+			**self.extra,
 		}
+		self.extra = {}
 		self.log.append(row)
 		if not self.dry:
 			frappe.get_doc(
@@ -808,7 +811,57 @@ def _end(ex, step):
 	return end("Completed", step.get("reason", ""))
 
 
+def _history(ex) -> list[dict]:
+	"""The conversation the model sees: the last messages in words, oldest first, ending with the person's
+	latest message. A test panel run has only the simulated message."""
+	rows = []
+	if not ex.dry and ex.conversation:
+		found = frappe.get_all(
+			conversations.MESSAGE,
+			filters={"conversation": ex.conversation, "kind": ["in", ("Text", "Buttons", "List")]},
+			fields=["direction", "body"],
+			order_by="creation desc, name desc",
+			limit=ai_step.HISTORY_MESSAGES,
+		)
+		rows = [
+			{"role": "user" if m.direction == "Inbound" else "assistant", "text": m.body}
+			for m in reversed(found)
+			if m.body
+		]
+	latest = (ex.message.get("text") or "").strip()
+	if latest and not (rows and rows[-1]["role"] == "user" and rows[-1]["text"].strip() == latest):
+		rows.append({"role": "user", "text": latest})
+	return rows
+
+
 @handles("ai")
 def _ai(ex, step):
-	# SOS-WA-3 replaces this handler. Until then the step fails the run, plainly, and sends nothing.
-	return fail(_("The AI step is not available yet."))
+	"""Answer or classify with the company's model, using only the step's instruction and data (SOS-WA-3)."""
+	history = _history(ex)
+	latest = next((h["text"] for h in reversed(history) if h["role"] == "user"), "")
+	decision = ai_step.decide(
+		step, ex.facts(), history, flow_version=getattr(ex.run, "flow_version", "") or "", latest=latest
+	)
+	ex.extra = dict(decision.log)
+	key = step.get("key")
+	if decision.kind == "reply":
+		held = _speak(ex, step, decision.text)
+		if key and not held:
+			ex.run.answers = {**ex.run.answers, key: decision.text}
+		return held or go(step.get("next"), _("The AI answered."))
+	if decision.kind == "label":
+		if key:
+			ex.run.answers = {**ex.run.answers, key: decision.label}
+		route = (step.get("routes") or {}).get(decision.label) or step.get("next")
+		return go(route, _("The AI chose {0}.").format(decision.label))
+	if decision.kind == "failed" and step.get("on_failure") == "reply":
+		held = _speak(ex, step, conditions.render(step["fallback_text"], ex.facts()))
+		detail = _("{0} Sent the fixed reply.").format(decision.reason)
+		return held or go(step.get("next"), detail)
+	# A question the step has no data for, a refused reply, or a failure with no fixed reply: the person is told
+	# so in fixed words (when there is a question to answer) and a human takes the conversation.
+	if step.get("task") != "classify":
+		held = _speak(ex, step, ai_step.safe_reply())
+		if held:
+			return held
+	return _to_human(ex, step, rules.AI, _("{0} Handed to a person.").format(decision.reason))

@@ -19,7 +19,7 @@
 					v-model="form[field.key]"
 					:type="inputType(field)"
 					:label="field.label"
-					:hint="field.saved"
+					:hint="field.saved || field.hint"
 					:placeholder="field.secret && field.saved ? 'Type to replace it' : ''"
 					:autocomplete="field.secret ? 'off' : undefined"
 					:data-testid="`sellos-integration-${card.provider}-${field.key}`"

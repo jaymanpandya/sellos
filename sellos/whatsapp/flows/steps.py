@@ -8,7 +8,7 @@ A step holds only what it needs. Unknown keys are refused, so a typo is caught o
 may use `{{name}}` (the person's name), `{{answer.<key>}}` and `{{lead.<field>}}`. No company, project,
 price or number is written in this module: the words of every bot live in flow data.
 
-The AI step type is registered here and run by SOS-WA-3.
+The AI step type (SOS-WA-3) is registered here and run by `ai_step`.
 """
 
 import re
@@ -254,7 +254,65 @@ register(
 	has_next=False,
 	ends=True,
 )
-register("ai", "Ask the AI", {"instruction": f("text", max_length=2000)})
+
+
+def _ai_check(step, error):
+	"""The AI step (SOS-WA-3): an instruction, the allowed data, and for a classification its labels and routes."""
+	from sellos.whatsapp import ai_data
+	from sellos.whatsapp.flows import ai_step
+
+	task, labels = step.get("task", "answer"), step.get("labels") or []
+	for name in step.get("data") or []:
+		if not ai_step.LEAD_FIELD.match(name) or (name.startswith("lead.") and name[5:] not in LEAD_READABLE):
+			error(_("{0} is not data an AI step may use.").format(name))
+	for ref in step.get("records") or []:
+		bad = set(ref["fields"]) - set(ai_data.RECORD_FIELDS[ref["doctype"]])
+		if bad:
+			error(_("{0} has no field {1} an AI step may use.").format(ref["doctype"], sorted(bad)[0]))
+	if task == "classify":
+		_ai_classify_check(step, labels, error)
+	elif labels or step.get("routes"):
+		error(_("Only a classification has labels and routes."))
+	if step.get("on_failure") == "reply":
+		if not step.get("fallback_text"):
+			error(_("Answering with a fixed reply on failure needs its words (fallback_text)."))
+		if not step.get("next"):
+			error(_("A step that carries on after a failure needs a next step."))
+	elif step.get("fallback_text"):
+		error(_("Fixed words are used only when a failure answers with a reply."))
+
+
+def _ai_classify_check(step, labels, error):
+	if not 2 <= len(labels) <= 12:
+		error(_("A classification needs 2 to 12 labels."))
+	if len({label.lower() for label in labels}) != len(labels):
+		error(_("Two labels are the same."))
+	for label in labels:
+		if not KEY.match(label):
+			error(_("{0} is lower case letters, digits and underscores.").format(label))
+	routes = step.get("routes") or {}
+	for label in set(routes) - set(labels):
+		error(_("The route for {0} is not one of the labels.").format(label))
+	if not step.get("next") and set(labels) - set(routes):
+		error(_("Every label needs a route, or the step needs a next step for the others."))
+
+
+register(
+	"ai",
+	"Ask the AI",
+	{
+		"instruction": f("text", True, max_length=2000),
+		"task": f("choice", choices=("answer", "classify")),
+		"data": f("text_list", max_items=20, max_length=80),
+		"records": f("records", max_items=10),
+		"labels": f("text_list", max_items=12, max_length=40),
+		"routes": f("routes", max_items=12),
+		"key": f("key"),
+		"on_failure": f("choice", choices=("handoff", "reply")),
+		"fallback_text": f("text", max_length=1024),
+	},
+	check=_ai_check,
+)
 register("end", "End", {"reason": f("short", max_length=200)}, has_next=False, ends=True)
 
 COMMON = {"id", "type", "label", "position"}
@@ -283,6 +341,7 @@ def references(step) -> list[str]:
 	out = [step.get("next"), step.get("else")]
 	out += [b.get("next") for b in step.get("branches") or [] if isinstance(b, dict)]
 	out += [o.get("next") for o in step.get("options") or [] if isinstance(o, dict)]
+	out += list((step.get("routes") or {}).values())
 	return [ref for ref in out if ref]
 
 
@@ -330,6 +389,14 @@ def _check_value(name, spec, value, error):
 		_check_options(name, spec, value, error)
 	elif kind == "branches":
 		_check_branches(name, spec, value, error)
+	elif kind == "records":
+		_check_records(name, spec, value, error)
+	elif kind == "routes":
+		if not isinstance(value, dict) or not value or len(value) > spec["max_items"]:
+			return error(_("{0} must map each label to a step.").format(name))
+		for target in value.values():
+			if not isinstance(target, str) or not ID.match(target):
+				error(_("{0} must name a step for each label.").format(name))
 	elif kind == "fields_map":
 		if not isinstance(value, dict) or not value:
 			return error(_("{0} must name the fields to set.").format(name))
@@ -338,6 +405,26 @@ def _check_value(name, spec, value, error):
 				error(_("{0} is not a lead field a flow may set.").format(field))
 			if not isinstance(val, str | int | float) or isinstance(val, bool) or len(str(val)) > 1000:
 				error(_("The value of {0} must be words or a number.").format(field))
+
+
+def _check_records(name, spec, value, error):
+	from sellos.whatsapp.ai_data import RECORD_FIELDS
+
+	if not isinstance(value, list) or not value or len(value) > spec["max_items"]:
+		return error(_("{0} must be a list of up to {1}.").format(name, spec["max_items"]))
+	for ref in value:
+		if (
+			not isinstance(ref, dict)
+			or set(ref) != {"doctype", "name", "fields"}
+			or ref["doctype"] not in RECORD_FIELDS
+			or not isinstance(ref["name"], str)
+			or not ref["name"].strip()
+			or len(ref["name"]) > 140
+			or not isinstance(ref["fields"], list)
+			or not ref["fields"]
+			or not all(isinstance(x, str) for x in ref["fields"])
+		):
+			error(_("Each record is a type ({0}), a name and its fields.").format(", ".join(RECORD_FIELDS)))
 
 
 def _check_options(name, spec, value, error):

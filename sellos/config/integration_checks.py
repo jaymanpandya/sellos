@@ -23,6 +23,7 @@ from frappe import _
 TIMEOUT_SECONDS = 15
 GRAPH_ROOT = "https://graph.facebook.com/v21.0"
 LEGISCORE_ROOT = "https://legiscore.in/api/v1"
+AI_ROOT = "https://api.anthropic.com/v1"
 FAKE_OK, FAKE_DOWN = "FAKEOK", "FAKEDOWN"
 
 
@@ -113,6 +114,23 @@ def legiscore(values) -> str:
 	raise _failure(status, body, _("LegiScore refused this API key."), "LegiScore")
 
 
+def ai(values) -> str:
+	"""The AI model card (SOS-WA-3): ask the provider for the named model, which spends nothing."""
+	from sellos.whatsapp.flows.ai_model import API_VERSION, DEFAULT_MODEL
+
+	fake = _fake(values["api_key"])
+	if fake:
+		return fake
+	model = values["model"] or DEFAULT_MODEL
+	headers = {"x-api-key": values["api_key"], "anthropic-version": API_VERSION}
+	status, body = http_get(f"{AI_ROOT}/models/{model}", headers)
+	if status == 200:
+		return _("Connected. The provider accepted the key and knows the model.")
+	if status == 404:
+		raise CheckFailed(_("The provider does not know a model called {0}.").format(model))
+	raise _failure(status, body, _("The provider refused this key."), "The AI provider")
+
+
 def docuseal(values) -> str:
 	from sellos.inventory import docuseal as docuseal_api
 
@@ -176,6 +194,7 @@ ADAPTERS = {
 	"email": email,
 	"docuseal": docuseal,
 	"legiscore": legiscore,
+	"ai": ai,
 }
 
 
