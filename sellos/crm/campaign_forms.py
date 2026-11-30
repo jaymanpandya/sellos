@@ -79,7 +79,10 @@ def clean_domain(value: str) -> str:
 	host = re.sub(r"^[a-z][a-z0-9+.-]*://", "", (value or "").strip().lower())
 	host = re.split(r"[/?#]", host, maxsplit=1)[0].rsplit("@", 1)[-1]
 	host = host.split(":", 1)[0].strip(".")
-	if not _DOMAIN.match(host):
+	# The address this site is served from is always a fair origin for its own test page (SOS-P4-12), even when
+	# it is a single word such as a CI host name.
+	own_site = (getattr(frappe.local, "site", None) or "").strip().lower()
+	if not _DOMAIN.match(host) and not (own_site and host == own_site):
 		frappe.throw(_("{0} is not a website domain. Use a name such as www.example.com.").format(value))
 	return host
 
