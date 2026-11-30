@@ -117,7 +117,8 @@ def roll_back(flow, version) -> dict:
 def set_kill_switch(flow, on) -> dict:
 	doc = _flow(flow)
 	doc.kill_switch = 1 if int(on or 0) else 0
-	doc.save(ignore_permissions=True)
+	doc.flags.ignore_permissions = True
+	doc.save(ignore_version=False)  # who and when, always logged (SOS-WA-2)
 	return {"flow": flow, "kill_switch": doc.kill_switch}
 
 

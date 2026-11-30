@@ -22,7 +22,7 @@ import frappe
 from frappe.utils import add_months, add_to_date, get_datetime, getdate, now_datetime
 
 from sellos.whatsapp import conversations
-from sellos.whatsapp.flows import runner
+from sellos.whatsapp.flows import rules, runner
 
 FLOW, VERSION, RUN = "Flow", "Flow Version", "Flow Run"
 STOP = "stop"
@@ -46,7 +46,10 @@ def trigger_of(version) -> dict | None:
 
 
 def live_flows() -> list[dict]:
-	"""The flows that may start a run: one Published version, kill switch off, not archived."""
+	"""The flows that may start a run: one Published version, kill switch off, not archived, and the
+	company's kill switch off too (SOS-WA-2)."""
+	if rules.company_off():
+		return []
 	return frappe.get_all(
 		FLOW,
 		filters={"archived": 0, "kill_switch": 0, "published_version": ["is", "set"]},
@@ -154,12 +157,16 @@ def on_inbound(message, result) -> list[str]:
 			"intent": intent_key(result.get("intent")),
 			"reply_id": (message.raw or {}).get("reply_id", ""),
 			"reply_kind": (message.raw or {}).get("reply_kind", ""),
+			"automated": bool((message.raw or {}).get("automated")),
 		}
+		if event["intent"] == STOP:
+			# The one STOP rule of the engine (SOS-WA-2): runs end, one confirmation reply, a task for the
+			# advisor. It is done even when a person has the conversation.
+			cancel_runs(lead, "The person asked to stop.")
+			rules.handle_stop(lead, conversation)
+			return []
 		if frappe.db.get_value(conversations.CONVERSATION, conversation, "state") == "With a human":
 			return []  # a person has the conversation: no bot talks over them
-		if event["intent"] == STOP:
-			cancel_runs(lead, "The person asked to stop.")
-			return []
 		touched = []
 		for name in frappe.get_all(
 			RUN,
@@ -187,7 +194,9 @@ def lead_saved(doc, method=None) -> None:
 		if not before or before.stage == doc.stage:
 			return
 		event = {"kind": "stage_change", "lead": doc.name, "from_stage": before.stage, "to_stage": doc.stage}
-	if not frappe.db.exists(FLOW, {"archived": 0, "kill_switch": 0, "published_version": ["is", "set"]}):
+	if rules.company_off() or not frappe.db.exists(
+		FLOW, {"archived": 0, "kill_switch": 0, "published_version": ["is", "set"]}
+	):
 		return
 	frappe.enqueue(
 		"sellos.whatsapp.flows.triggers.dispatch_safe",

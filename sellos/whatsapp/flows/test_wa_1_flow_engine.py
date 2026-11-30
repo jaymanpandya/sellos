@@ -998,7 +998,8 @@ class TestVersions(FlowCase):
 		self.stranger_says("info")
 		versions.set_kill_switch(flow, 1)
 		self.stranger_says("answer")
-		self.assertEqual(self.run_of(flow).state, "Waiting")
+		# SOS-WA-2: it is not resumed, and it ends at its next step with the reason logged.
+		self.assertEqual(self.run_of(flow).state, "Cancelled")
 
 
 class TestRolesAndMethods(FlowCase):

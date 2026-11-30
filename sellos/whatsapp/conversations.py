@@ -194,6 +194,20 @@ def window_open(conversation, on=None) -> bool:
 	return get_datetime(last) >= add_to_date(get_datetime(on or now_datetime()), hours=-SESSION_HOURS)
 
 
+def whatsapp_stopped(lead) -> bool:
+	"""True while the lead's newest WhatsApp opt in or stop message is a STOP (SOS-P6-11, Jayman, 24 November
+	2026). While it is, nothing is sent unprompted on WhatsApp, whatever Consent enforcement says; the person
+	can still write to us and get replies, and a later opt in ends it. It is read from the stored messages."""
+	rows = frappe.get_all(
+		MESSAGE,
+		filters={"lead": lead, "direction": "Inbound", "intent": ["in", [STOP, OPT_IN]]},
+		fields=["intent"],
+		order_by="sent_on desc, creation desc",
+		limit=1,
+	)
+	return bool(rows) and rows[0].intent == STOP
+
+
 def _render(body, parameters) -> str:
 	for index, value in enumerate(parameters or [], start=1):
 		body = body.replace("{{%d}}" % index, str(value)).replace("{%d}" % index, str(value))
@@ -236,7 +250,16 @@ def _provider_send(provider, number, tpl, text, parameters, content):
 	)
 
 
-def send(lead, text=None, template=None, parameters=None, content=None, system=False) -> dict:
+def send(
+	lead,
+	text=None,
+	template=None,
+	parameters=None,
+	content=None,
+	system=False,
+	unprompted=False,
+	reply=False,
+) -> dict:
 	"""Send one WhatsApp message to the lead, checking consent first.
 
 	Returns {"sent", "refused", "reason", "error", "message", "consent_status", "consent_warning",
@@ -244,8 +267,25 @@ def send(lead, text=None, template=None, parameters=None, content=None, system=F
 	WhatsApp STOP (Jayman, 24 November 2026). A message that
 	WhatsApp's own rules or a provider failure stop is reported with a clear message: a provider failure
 	is kept on the thread as a failed message. `content` is a rich message (SOS-WA-1: Image, Document,
-	Location, Buttons or List); `system` marks a send by a flow run, which has no signed in user."""
+	Location, Buttons or List); `system` marks a send by a flow run, which has no signed in user.
+	`unprompted` marks a message that answers nothing the person wrote (a bot, a campaign, a digest, a
+	nurture or scheduled message): after a WhatsApp STOP it is refused with the reason "whatsapp_stop",
+	the one rule SOS-WA-2 applies to every flow. `reply` marks a message that answers one the person sent:
+	no consent status stops it (decision 7, 24 November 2026), so Consent enforcement does not refuse it."""
 	_lead_doc(lead, system)
+	if unprompted and whatsapp_stopped(lead):
+		status = consent.compute_status(lead)
+		level, message = consent.WARNINGS[status]
+		return {
+			"sent": False,
+			"refused": True,
+			"reason": "whatsapp_stop",
+			"error": "",
+			"message": None,
+			"consent_status": status,
+			"consent_warning": level or "none",
+			"consent_message": message,
+		}
 	text = (text or "").strip()
 	if content and (template or content.get("kind") not in RICH_KINDS):
 		frappe.throw(_("Send either a message or a template."), frappe.ValidationError)
@@ -275,8 +315,18 @@ def send(lead, text=None, template=None, parameters=None, content=None, system=F
 		frappe.throw(str(error), frappe.ValidationError)
 	check = consent.check_contact(lead, "WhatsApp")
 	view = _consent_view(check)
-	if check.refused:
+	if check.refused and not reply:
 		return {"sent": False, "refused": True, "reason": check.reason, "error": "", "message": None, **view}
+	if check.refused:  # a reply to the person's own message goes, and its check says so
+		frappe.db.set_value(
+			"Consent Check",
+			check.check,
+			{
+				"refused": 0,
+				"reason": _("Sent as a reply to the person's own message. No consent status stops a reply."),
+			},
+			update_modified=False,
+		)
 	body = _render(tpl.body, parameters) if tpl else text
 	values = {
 		"doctype": MESSAGE,

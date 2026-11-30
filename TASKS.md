@@ -1357,7 +1357,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 8
 - **Dependencies:** SOS-WA-1
-- **Status:** In Progress
+- **Status:** Complete
 
 ### SOS-WA-3: Build the AI step and the per company AI model
 - **Epic:** Listing sources and WhatsApp

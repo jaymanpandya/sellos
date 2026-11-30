@@ -93,6 +93,7 @@ def _wait_check(step, error):
 
 
 def _ask_check(step, error):
+	_fallback_check(step, error)
 	if step.get("input") in ("buttons", "list"):
 		options = step.get("options") or []
 		limit = 3 if step["input"] == "buttons" else 10
@@ -155,6 +156,8 @@ register(
 		"longitude": f("number", min=-180, max=180),
 		"place": f("short"),
 		"address": f("text", max_length=300),
+		"fallback_template": f("key"),
+		"fallback_parameters": f("text_list", max_items=10, max_length=300),
 	},
 	check=lambda step, error: _send_message_check(step, error),
 )
@@ -177,6 +180,8 @@ register(
 		"button": f("short", max_length=20),
 		"save_to": f("short"),
 		"max_retries": f("int", min=0, max=5),
+		"fallback_template": f("key"),
+		"fallback_parameters": f("text_list", max_items=10, max_length=300),
 	},
 	check=_ask_check,
 )
@@ -212,6 +217,7 @@ register(
 		"title": f("short", True, max_length=140),
 		"due_in_days": f("int", min=0, max=365),
 		"notes": f("text", max_length=1000),
+		"call": f("bool"),
 	},
 )
 register(
@@ -232,6 +238,7 @@ register(
 		"title": f("short", True, max_length=140),
 		"in_hours": f("int", True, min=0, max=24 * 365),
 		"notes": f("text", max_length=1000),
+		"call": f("bool"),
 	},
 )
 register(
@@ -253,7 +260,13 @@ register("end", "End", {"reason": f("short", max_length=200)}, has_next=False, e
 COMMON = {"id", "type", "label", "position"}
 
 
+def _fallback_check(step, error):
+	if step.get("fallback_parameters") and not step.get("fallback_template"):
+		error(_("Fallback parameters need a fallback template."))
+
+
 def _send_message_check(step, error):
+	_fallback_check(step, error)
 	content = step.get("content")
 	if content == "text" and not step.get("text"):
 		error(_("A text message needs its words."))
@@ -292,6 +305,9 @@ def _check_value(name, spec, value, error):
 			return error(_("{0} must be a number.").format(name))
 		if value < spec.get("min", -(10**9)) or value > spec.get("max", 10**9):
 			error(_("{0} is out of range.").format(name))
+	elif kind == "bool":
+		if not isinstance(value, bool):
+			error(_("{0} is yes or no.").format(name))
 	elif kind == "choice":
 		if value not in spec["choices"]:
 			error(_("{0} must be one of: {1}.").format(name, ", ".join(spec["choices"])))

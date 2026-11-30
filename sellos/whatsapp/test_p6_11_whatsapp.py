@@ -392,7 +392,7 @@ class TestOptInAndStop(WhatsAppCase):
 		view = consent.consent_view(lead)
 		self.assertEqual(view["warning"], "red")
 		self.assertEqual(view["opted_out_source"], "WhatsApp")
-		message = self.thread(lead)[-1]
+		message = [m for m in self.thread(lead) if m.direction == "Inbound"][-1]  # SOS-WA-2 adds a reply
 		self.assertEqual(message.intent, "Stop")
 		self.assertTrue(message.evidence_link.startswith("/private/files/"))
 		self.assertEqual(frappe.db.count("Consent Record", {"lead": lead}), 0)  # a stop makes no inquiry
@@ -409,7 +409,7 @@ class TestOptInAndStop(WhatsAppCase):
 	def test_later_messages_from_an_opted_out_lead_are_still_taken_and_not_blocked(self):
 		lead = self.receive("STOP")
 		self.assertEqual(self.receive("Actually, what is the price?"), lead)
-		self.assertEqual(len(self.thread(lead)), 2)
+		self.assertEqual(len(self.thread(lead)), 3)  # the STOP, the one confirmation (SOS-WA-2), the question
 		as_user("company_admin")
 		result = conversations.send(lead, template=self.template())
 		self.assertTrue(result["sent"])
@@ -851,6 +851,7 @@ class TestEndToEnd(WhatsAppCase):
 				("Inbound", "Opt in"),
 				("Outbound", ""),
 				("Inbound", "Stop"),
+				("Outbound", ""),  # the one confirmation reply (SOS-WA-2)
 				("Outbound", ""),
 			],
 		)

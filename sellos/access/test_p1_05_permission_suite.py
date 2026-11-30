@@ -597,6 +597,8 @@ SAMPLE_CALLS = {
 	"sellos.whatsapp.flows.api.publish_flow": {"flow": "{flow}", "version": "{flow_draft}"},
 	"sellos.whatsapp.flows.api.roll_back_flow": {"flow": "{flow}", "version": "{flow_first}"},
 	"sellos.whatsapp.flows.api.set_flow_kill_switch": {"flow": "{flow}", "on": 1},
+	"sellos.whatsapp.flows.api.set_company_flows_kill_switch": {"on": 0},
+	"sellos.whatsapp.flows.api.flow_rule_limits": {},
 	"sellos.whatsapp.flows.api.archive_flow": {"flow": "{flow}"},
 	"sellos.whatsapp.flows.api.list_flow_runs": {},
 	"sellos.whatsapp.flows.api.get_flow_run": {"run": "{flow_run}"},

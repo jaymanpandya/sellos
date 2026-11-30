@@ -85,6 +85,7 @@ class FakeWhatsAppProvider(WhatsAppProvider):
 							"id": message["id"],
 							"reply_id": str(message.get("reply_id") or ""),
 							"reply_kind": str(message.get("reply_kind") or ""),
+							"automated": bool(message.get("automated")),
 						},
 					)
 				)

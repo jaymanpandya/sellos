@@ -26,7 +26,7 @@ from frappe.utils import add_to_date, cint, get_datetime, getdate, now_datetime
 from sellos.crm import assignment, pipeline, site_visits
 from sellos.whatsapp import conversations
 from sellos.whatsapp.base import ProviderError
-from sellos.whatsapp.flows import conditions, steps
+from sellos.whatsapp.flows import conditions, rules, steps
 
 RUN, EVENT, VERSION, FLOW = "Flow Run", "Flow Run Event", "Flow Version", "Flow"
 ACTIVE = ("Running", "Waiting")
@@ -53,22 +53,24 @@ class Result:
 	until: object = None
 	state: str = "Completed"
 	detail: str = ""
+	shown: str = ""  # the result written to the event when it is not the usual one (Refused, Stopped)
+	rule: str = ""  # the engine rule behind the result (SOS-WA-2)
 
 
-def go(next_step, detail=""):
-	return Result("go", next=next_step, detail=detail)
+def go(next_step, detail="", *, rule=""):
+	return Result("go", next=next_step, detail=detail, rule=rule)
 
 
-def wait_reply(detail=""):
-	return Result("wait_reply", detail=detail)
+def wait_reply(detail="", *, shown="", rule=""):
+	return Result("wait_reply", detail=detail, shown=shown, rule=rule)
 
 
-def wait_time(until, detail=""):
-	return Result("wait_time", until=until, detail=detail)
+def wait_time(until, detail="", *, shown="", rule=""):
+	return Result("wait_time", until=until, detail=detail, shown=shown, rule=rule)
 
 
-def end(state="Completed", detail=""):
-	return Result("end", state=state, detail=detail)
+def end(state="Completed", detail="", *, shown="", rule=""):
+	return Result("end", state=state, detail=detail, shown=shown, rule=rule)
 
 
 def fail(reason):
@@ -114,12 +116,13 @@ class Execution:
 			name = (full or "").split(" ")[0]
 		return conditions.Facts(self.run.answers, lead, self.message, name)
 
-	def event(self, step, result, detail=""):
+	def event(self, step, result, detail="", rule=""):
 		row = {
 			"step": step["id"],
 			"step_type": step["type"],
 			"result": result,
 			"detail": (detail or "")[:500],
+			**({"rule": rule} if rule else {}),
 		}
 		self.log.append(row)
 		if not self.dry:
@@ -165,27 +168,71 @@ def advance(ex) -> None:
 		handler = HANDLERS.get(step["type"]) if step["type"] in steps.STEP_TYPES else None
 		if handler is None:
 			return _fail(ex, step, _("Step {0} has a type this engine cannot run.").format(step["id"]))
+		halt = _before_step(ex, step)
+		if halt:
+			return _settle(ex, step, halt)
 		result = _run_step(ex, step, handler)
-		if result.kind == "go":
-			target = result.next or ""
-			ex.event(step, "Done", result.detail)
-			if not target or target not in ex.steps:
-				return _fail(ex, step, _("Step {0} has nowhere to go next.").format(step["id"]))
-			run.current_step = target
-		elif result.kind == "wait_reply":
-			ex.event(step, "Waiting", result.detail)
-			run.state, run.wait_kind = "Waiting", "reply"
-			return _save(ex)
-		elif result.kind == "wait_time":
-			ex.event(step, "Waiting", result.detail)
-			run.state, run.wait_kind, run.wait_until = "Waiting", "time", result.until
-			return _save(ex)
-		elif result.kind == "end":
-			ex.event(step, "Ended", result.detail)
-			return _finish(ex, result.state)
-		else:
-			return _fail(ex, step, result.detail)
+		if result.kind != "go":
+			return _settle(ex, step, result)
+		ex.event(step, result.shown or "Done", result.detail, result.rule)
+		target = result.next or ""
+		if not target or target not in ex.steps:
+			return _fail(ex, step, _("Step {0} has nowhere to go next.").format(step["id"]))
+		run.current_step = target
 	return _fail(ex, ex.steps[run.current_step], _("The flow ran too many steps without waiting."))
+
+
+def _settle(ex, step, result) -> None:
+	"""Record how a step ended the pass (it waits, ends or fails) and save the run."""
+	run = ex.run
+	if result.kind == "wait_reply":
+		ex.event(step, result.shown or "Waiting", result.detail, result.rule)
+		run.state, run.wait_kind = "Waiting", "reply"
+		return _save(ex)
+	if result.kind == "wait_time":
+		ex.event(step, result.shown or "Waiting", result.detail, result.rule)
+		run.state, run.wait_kind, run.wait_until = "Waiting", "time", result.until
+		return _save(ex)
+	if result.kind == "end":
+		ex.event(step, result.shown or "Ended", result.detail, result.rule)
+		if result.rule:
+			run.failure_reason = result.detail
+		return _finish(ex, result.state)
+	return _fail(ex, step, result.detail)
+
+
+def _before_step(ex, step) -> Result | None:
+	"""The rules that look at a step before it runs: the kill switches, and a step visited too often. A run
+	is ended or handed to a human at once, with the reason on the step's event (SOS-WA-2)."""
+	if ex.dry:
+		return None
+	reason = rules.kill_reason(ex.run.flow)
+	if reason:
+		return end("Cancelled", reason, shown="Stopped", rule=rules.KILL)
+	visits = dict(ex.run.answers.get("_visits") or {})
+	visits[step["id"]] = cint(visits.get(step["id"])) + 1
+	ex.run.answers = {**ex.run.answers, "_visits": visits}
+	if visits[step["id"]] > rules.limits()["step_visits"]:
+		return _to_human(
+			ex,
+			step,
+			rules.LOOP,
+			_("This run has visited step {0} {1} times, so it was stopped and handed to a person.").format(
+				step["id"], visits[step["id"]] - 1
+			),
+		)
+	return None
+
+
+def _to_human(ex, step, rule, detail) -> Result:
+	"""Stop the run and hand the conversation to a person, with the rule and its reason on the event."""
+	if not ex.dry:
+		try:
+			conversation = ex.conversation or conversations.conversation_for(ex.lead)
+			conversations.hand_off(conversation, _human(ex, step), detail[:500], system=True)
+		except (StepFailed, frappe.ValidationError) as error:
+			return fail(_("{0} It could not be handed to a person: {1}").format(detail, _plain(error)))
+	return end("Handed off", detail, shown="Stopped", rule=rule)
 
 
 def _fail(ex, step, reason):
@@ -243,6 +290,8 @@ def start(version, lead, *, conversation=None, message=None, trigger_key="") -> 
 	values = frappe.db.get_value(VERSION, version, ["flow", "status"], as_dict=True)
 	if not values or values.status != "Published":
 		return None  # a Draft is never run by a real conversation
+	if rules.kill_reason(values.flow):
+		return None  # a kill switch, the flow's or the company's, stops new runs at once (SOS-WA-2)
 	if frappe.db.exists(RUN, {"flow": values.flow, "lead": lead, "state": ["in", ACTIVE]}):
 		return None
 	if trigger_key and frappe.db.exists(RUN, {"flow": values.flow, "lead": lead, "trigger_key": trigger_key}):
@@ -265,7 +314,8 @@ def start(version, lead, *, conversation=None, message=None, trigger_key="") -> 
 	).insert(ignore_permissions=True)
 	ex = Execution(run, graph, lead=lead, conversation=run.conversation, message=message)
 	ex.event(trigger, "Done", _("Started by a {0} trigger.").format(trigger.get("kind")))
-	advance(ex)
+	if not _bot_guard(ex):
+		advance(ex)
 	return run.name
 
 
@@ -277,7 +327,7 @@ def resume(run_name, message=None) -> str:
 	if run.state != "Waiting":
 		return run.state
 	if _stopped(run.flow):
-		return run.state
+		return _end_if_switched_off(run)
 	ex = Execution(
 		run, _version_graph(run.flow_version), lead=run.lead, conversation=run.conversation, message=message
 	)
@@ -289,7 +339,13 @@ def resume(run_name, message=None) -> str:
 			_("This flow has no step {0}.").format(run.current_step),
 		)
 		return run.state
-	if run.wait_kind == "time":
+	if _bot_guard(ex):
+		return run.state
+	if run.answers.get("_retry") == step["id"]:
+		# A send the rules held back (the 24 hour window, a rate limit): run the same step again.
+		run.answers = {k: v for k, v in run.answers.items() if k != "_retry"}
+		ex.event(step, "Resumed", _("Trying this step again."))
+	elif run.wait_kind == "time":
 		ex.event(step, "Resumed", _("The wait is over."))
 		run.current_step = step.get("next") or ""
 	elif step["type"] == "ask":
@@ -306,9 +362,42 @@ def resume(run_name, message=None) -> str:
 
 
 def _stopped(flow) -> bool:
-	"""A flow with its kill switch on or archived starts and resumes nothing."""
+	"""A flow with its kill switch on, or the company's, or an archived one, starts and resumes nothing."""
 	values = frappe.db.get_value(FLOW, flow, ["kill_switch", "archived"], as_dict=True)
-	return not values or bool(values.kill_switch or values.archived)
+	return not values or bool(values.kill_switch or values.archived) or rules.company_off()
+
+
+def _end_if_switched_off(run) -> str:
+	"""A waiting run of a flow that was switched off ends at its next step, with the reason logged (SOS-WA-2)."""
+	reason = rules.kill_reason(run.flow)
+	if not reason:
+		return run.state  # archived, or gone: it is left as it is
+	graph = _version_graph(run.flow_version)
+	ex = Execution(run, graph, lead=run.lead, conversation=run.conversation)
+	step = ex.steps.get(run.current_step) or {"id": run.current_step or "?", "type": "?"}
+	_settle(ex, step, end("Cancelled", reason, shown="Stopped", rule=rules.KILL))
+	return run.state
+
+
+def _bot_guard(ex) -> bool:
+	"""A message that looks like another bot is never answered: the run stops and a person gets the
+	conversation. True when it stopped the run (SOS-WA-2)."""
+	if ex.dry or not rules.inbound_is_bot(ex.conversation, ex.message):
+		return False
+	step = ex.steps.get(ex.run.current_step) or {"id": ex.run.current_step or "?", "type": "?"}
+	_settle(
+		ex,
+		step,
+		_to_human(
+			ex,
+			step,
+			rules.LOOP,
+			_(
+				"This message looks like another bot, so the flow stopped and handed the conversation to a person."
+			),
+		),
+	)
+	return True
 
 
 # -- the test panel -----------------------------------------------------------------------------------
@@ -350,16 +439,83 @@ def dry_run(graph, replies=None, lead=None) -> dict:
 # -- the steps ----------------------------------------------------------------------------------------
 
 
-def _speak(ex, text="", *, content=None, label=""):
-	"""Send one message to the person, or record it in a dry run."""
-	if ex.dry:
-		ex.sent.append({"text": text, **({"content": content} if content else {})})
-		return
-	sent = conversations.send(ex.lead, text=text, content=content, system=True)
+def _mark_retry(ex, step):
+	ex.run.answers = {**ex.run.answers, "_retry": step["id"]}
+
+
+def _transmit(ex, *, text="", content=None, template=None, parameters=None):
+	"""Hand one message to the send path. A reply to the person's own message is never unprompted."""
+	sent = conversations.send(
+		ex.lead,
+		text=text,
+		content=content,
+		template=template,
+		parameters=parameters,
+		system=True,
+		unprompted=not ex.message,
+		reply=bool(ex.message),
+	)
 	if sent["refused"]:
 		raise StepFailed(_("The message was not sent: {0}").format(sent["reason"] or _("consent")))
 	if not sent["sent"]:
 		raise StepFailed(sent["error"] or _("The message could not be sent."))
+	ex.run.answers = {**ex.run.answers, "_sent": cint(ex.run.answers.get("_sent")) + 1}
+
+
+def _deliver(ex, step, *, text="", content=None, template=None, parameters=None) -> Result | None:
+	"""Send one message to the person through the engine's rules (SOS-WA-2), or record it in a dry run.
+	Returns None when it went. Otherwise a rule held it back and the Result says what the run does: ends,
+	goes to a person, waits for a time or the next message, or took the step's template fallback."""
+	if ex.dry:
+		if template:
+			ex.sent.append({"template": template, "parameters": parameters or []})
+		else:
+			ex.sent.append({"text": text, **({"content": content} if content else {})})
+		return None
+	free = not template
+	verdict = rules.judge(ex, step, free=free)
+	if verdict.action == "fallback":
+		return _fallback(ex, step, verdict)
+	if verdict.action != "send":
+		return _hold(ex, step, verdict)
+	_transmit(ex, text=text, content=content, template=template, parameters=parameters)
+	return None
+
+
+def _hold(ex, step, verdict) -> Result:
+	"""What the run does when a rule refuses a send and there is no fallback to take."""
+	if verdict.action == "end":
+		return end("Cancelled", verdict.detail, shown="Refused", rule=verdict.rule)
+	if verdict.action == "handoff":
+		return _to_human(ex, step, verdict.rule, verdict.detail)
+	_mark_retry(ex, step)
+	if verdict.action == "wait_time":
+		return wait_time(verdict.until, verdict.detail, shown="Refused", rule=verdict.rule)
+	return wait_reply(verdict.detail, shown="Refused", rule=verdict.rule)
+
+
+def _fallback(ex, step, verdict) -> Result:
+	"""The 24 hour window is closed. A step with a template fallback sends the template instead; any other
+	step waits for the person's next message and then sends the same step again."""
+	name = step.get("fallback_template")
+	if not name:
+		detail = _("{0} The run waits for the person's next message.").format(verdict.detail)
+		return _hold(ex, step, rules.Verdict(action="wait_reply", rule=verdict.rule, detail=detail))
+	again = rules.judge_fallback(ex)
+	if again.action != "send":
+		return _hold(ex, step, again)
+	facts = ex.facts()
+	parameters = [conditions.render(p, facts) for p in step.get("fallback_parameters") or []]
+	_transmit(ex, template=name, parameters=parameters)
+	detail = _("{0} Sent the template {1} instead.").format(verdict.detail, name)
+	if step["type"] == "ask":  # the question itself waits for the person's next message
+		_mark_retry(ex, step)
+		return wait_reply(detail, rule=verdict.rule)
+	return go(step.get("next"), detail, rule=verdict.rule)
+
+
+def _speak(ex, step, text="", *, content=None) -> Result | None:
+	return _deliver(ex, step, text=text, content=content)
 
 
 @handles("trigger")
@@ -372,16 +528,18 @@ def _send_message(ex, step):
 	facts, kind = ex.facts(), step["content"]
 	text = conditions.render(step.get("text"), facts)
 	if kind == "text":
-		_speak(ex, text)
+		held = _speak(ex, step, text)
 	elif kind in ("image", "document"):
-		_speak(
+		held = _speak(
 			ex,
+			step,
 			text,
 			content={"kind": kind.title(), "link": step["link"], "filename": step.get("filename", "")},
 		)
 	else:
-		_speak(
+		held = _speak(
 			ex,
+			step,
 			"",
 			content={
 				"kind": "Location",
@@ -391,21 +549,16 @@ def _send_message(ex, step):
 				"address": step.get("address", ""),
 			},
 		)
-	return go(step.get("next"), _("Sent {0}.").format(kind))
+	return held or go(step.get("next"), _("Sent {0}.").format(kind))
 
 
 @handles("send_template")
 def _send_template(ex, step):
 	facts = ex.facts()
 	parameters = [conditions.render(p, facts) for p in step.get("parameters") or []]
-	if ex.dry:
-		ex.sent.append({"template": step["template"], "parameters": parameters})
-	else:
-		sent = conversations.send(ex.lead, template=step["template"], parameters=parameters, system=True)
-		if sent["refused"]:
-			raise StepFailed(_("The message was not sent: {0}").format(sent["reason"] or _("consent")))
-		if not sent["sent"]:
-			raise StepFailed(sent["error"] or _("The template could not be sent."))
+	held = _deliver(ex, step, template=step["template"], parameters=parameters)
+	if held:
+		return held
 	return go(step.get("next"), _("Sent the template {0}.").format(step["template"]))
 
 
@@ -421,8 +574,8 @@ def _ask_content(step):
 
 @handles("ask")
 def _ask(ex, step):
-	_speak(ex, conditions.render(step["question"], ex.facts()), content=_ask_content(step))
-	return wait_reply(_("Asked {0}.").format(step["key"]))
+	held = _speak(ex, step, conditions.render(step["question"], ex.facts()), content=_ask_content(step))
+	return held or wait_reply(_("Asked {0}.").format(step["key"]))
 
 
 def _take_answer(ex, step) -> str | None:
@@ -450,8 +603,11 @@ def _take_answer(ex, step) -> str | None:
 			_fail(ex, step, _("The person did not give an answer this step could use."))
 			return None
 		ex.event(step, "Waiting", _("Asked again: {0}").format(problem))
-		_speak(ex, conditions.render(step["question"], ex.facts()), content=_ask_content(step))
-		_save(ex)
+		held = _speak(ex, step, conditions.render(step["question"], ex.facts()), content=_ask_content(step))
+		if held:
+			_settle(ex, step, held)
+		else:
+			_save(ex)
 		return None
 	run.answers = {k: v for k, v in run.answers.items() if k != "_tries"} | {step["key"]: answer}
 	ex.event(step, "Resumed", _("Saved {0}.").format(step["key"]))
@@ -524,23 +680,43 @@ def _agent_of(ex):
 	return frappe.db.get_value("Lead", ex.lead, "assigned_to")
 
 
+def _call_slot(ex, step, due):
+	"""A call task or a scheduled call goes into the company's calling hours. Returns the moment, and the
+	notes: a move into the hours, and a do not call or opted out warning that never blocks (SOS-WA-2)."""
+	if not step.get("call"):
+		return due, []
+	return rules.call_slot(ex.lead, due)
+
+
+def _call_detail(text, notes) -> tuple[str, str]:
+	"""The event's words and its rule: the first rule that changed the step."""
+	words = " ".join([text, *[note for _rule, note in notes]])
+	return words, (notes[0][0] if notes else "")
+
+
 @handles("create_task")
 def _create_task(ex, step):
 	if ex.dry:
 		return go(step.get("next"), _("Would create a task."))
 	facts = ex.facts()
+	due, notes = _call_slot(ex, step, add_to_date(now_datetime(), days=cint(step.get("due_in_days"))))
+	values = {"due_at": due} if step.get("call") else {}
 	frappe.get_doc(
 		{
 			"doctype": "Lead Task",
 			"lead": ex.lead,
 			"title": conditions.render(step["title"], facts),
-			"due_date": add_to_date(getdate(), days=cint(step.get("due_in_days"))),
+			"due_date": getdate(due)
+			if step.get("call")
+			else add_to_date(getdate(), days=cint(step.get("due_in_days"))),
 			"status": "Open",
 			"assigned_to": _agent_of(ex),
 			"notes": conditions.render(step.get("notes"), facts),
+			**values,
 		}
 	).insert(ignore_permissions=True)
-	return go(step.get("next"), _("Created a task."))
+	detail, rule = _call_detail(_("Created a task."), notes)
+	return go(step.get("next"), detail, rule=rule)
 
 
 @handles("create_follow_up")
@@ -548,18 +724,20 @@ def _create_follow_up(ex, step):
 	if ex.dry:
 		return go(step.get("next"), _("Would create a follow up."))
 	facts = ex.facts()
+	due, notes = _call_slot(ex, step, add_to_date(now_datetime(), hours=cint(step["in_hours"])))
 	frappe.get_doc(
 		{
 			"doctype": "Lead Task",
 			"lead": ex.lead,
 			"title": conditions.render(step["title"], facts),
-			"due_at": add_to_date(now_datetime(), hours=cint(step["in_hours"])),
+			"due_at": due,
 			"status": "Open",
 			"assigned_to": _agent_of(ex),
 			"notes": conditions.render(step.get("notes"), facts),
 		}
 	).insert(ignore_permissions=True)
-	return go(step.get("next"), _("Created a follow up."))
+	detail, rule = _call_detail(_("Created a follow up."), notes)
+	return go(step.get("next"), detail, rule=rule)
 
 
 @handles("create_site_visit")

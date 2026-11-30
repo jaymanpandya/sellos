@@ -16,6 +16,14 @@
   "docuseal_webhook_secret",
   "docuseal_signer_name",
   "docuseal_signer_email",
+  "section_flow_rules",
+  "flows_off",
+  "flows_off_by",
+  "flows_off_on",
+  "flow_per_minute",
+  "flow_per_day",
+  "flow_max_run_messages",
+  "flow_max_step_visits",
   "contact_phone",
   "contact_email",
   "city",
@@ -287,6 +295,60 @@
    "fieldname": "docuseal_signer_email",
    "fieldtype": "Data",
    "label": "Company signer email"
+  },
+  {
+   "fieldname": "section_flow_rules",
+   "fieldtype": "Section Break",
+   "label": "WhatsApp flow rules"
+  },
+  {
+   "fieldname": "flows_off",
+   "fieldtype": "Check",
+   "label": "All WhatsApp flows off",
+   "default": "0",
+   "read_only": 1,
+   "description": "The company kill switch (SOS-WA-2). On: no flow starts, and a running flow ends at its next step. Only a Company Admin changes it, in the web app."
+  },
+  {
+   "fieldname": "flows_off_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Switched off by",
+   "read_only": 1
+  },
+  {
+   "fieldname": "flows_off_on",
+   "fieldtype": "Datetime",
+   "label": "Switched off on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "flow_per_minute",
+   "fieldtype": "Int",
+   "label": "Flow messages per number per minute",
+   "default": "10",
+   "description": "Most messages the flows send to one number in a minute. Empty or 0 uses the default."
+  },
+  {
+   "fieldname": "flow_per_day",
+   "fieldtype": "Int",
+   "label": "Flow messages per number per day",
+   "default": "100",
+   "description": "Most messages the flows send to one number in 24 hours. Empty or 0 uses the default."
+  },
+  {
+   "fieldname": "flow_max_run_messages",
+   "fieldtype": "Int",
+   "label": "Most messages one flow run may send",
+   "default": "30",
+   "description": "A run that sends more is stopped and handed to a human. Empty or 0 uses the default."
+  },
+  {
+   "fieldname": "flow_max_step_visits",
+   "fieldtype": "Int",
+   "label": "Most times one run may visit a step",
+   "default": "20",
+   "description": "A run that visits one step more often is stopped and handed to a human. Empty or 0 uses the default."
   }
  ],
  "index_web_pages_for_search": 0,

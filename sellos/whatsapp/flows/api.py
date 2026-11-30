@@ -11,7 +11,7 @@ from frappe import _
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN, SALES_MANAGER
-from sellos.whatsapp.flows import runner, steps, versions
+from sellos.whatsapp.flows import rules, runner, steps, versions
 
 FLOW, VERSION, RUN = "Flow", "Flow Version", "Flow Run"
 VERSION_FIELDS = ["name", "number", "status", "note", "published_by", "published_on", "owner", "creation"]
@@ -100,6 +100,19 @@ def roll_back_flow(flow, version):
 def set_flow_kill_switch(flow, on):
 	"""Switch a flow off or on: off, it starts and resumes nothing."""
 	return versions.set_kill_switch(flow, on)
+
+
+@sellos_api(COMPANY_ADMIN)
+def set_company_flows_kill_switch(on):
+	"""Switch every WhatsApp flow of the company off or on (SOS-WA-2). Off, no flow starts and a running
+	flow ends at its next step. Who and when are stored, and the change is audited."""
+	return rules.set_company_kill_switch(on)
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def flow_rule_limits():
+	"""The company's WhatsApp flow limits and whether all flows are off."""
+	return {**rules.limits(), "flows_off": int(rules.company_off())}
 
 
 @sellos_api(COMPANY_ADMIN)
