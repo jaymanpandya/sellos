@@ -1669,7 +1669,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Story Points:** 3
 - **Dependencies:** SOS-P4-05, SOS-P7-13
 - **Browser spec:** required
-- **Status:** Not Started
+- **Status:** In Progress
 
 ### SOS-P7-14: Daily digest for agents and managers
 - **Epic:** Alerts and notifications
