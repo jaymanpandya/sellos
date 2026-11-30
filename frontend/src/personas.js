@@ -106,6 +106,13 @@ export const PERSONAS = [
 				area: "company",
 			},
 			{ key: "assignment", label: "Assignment", to: "/company/assignment", area: "company" },
+			// SOS-P4-11: a form per campaign, to copy onto the company's website.
+			{
+				key: "campaign-forms",
+				label: "Campaign forms",
+				to: "/campaign-forms",
+				area: "company",
+			},
 			{ key: "call-reports", label: "Call reports", to: "/reports/calls", area: "reports" },
 			// SOS-P5-02: funnel, source performance, agent productivity and ageing.
 			{

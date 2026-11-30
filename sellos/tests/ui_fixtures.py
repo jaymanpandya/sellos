@@ -4441,6 +4441,20 @@ def remove_gate_partner_shares():
 	return remove_gate_pricing()
 
 
+GATE_CAMPAIGN_FORM_PREFIX = "Gate Campaign "
+
+
+def remove_gate_campaign_forms():
+	"""Remove the campaign forms the campaign forms spec made, and the Lead intake keys it made (tests only,
+	SOS-P4-11). The app never deletes a form: this is the spec cleaning up after itself."""
+	like = ["like", f"{GATE_CAMPAIGN_FORM_PREFIX}%"]
+	names = frappe.get_all("Campaign Form", filters={"form_name": like}, pluck="name")
+	for name in names:
+		frappe.db.delete("Version", {"ref_doctype": "Campaign Form", "docname": name})
+		frappe.db.delete("Campaign Form", {"name": name})
+	return {"forms": len(names)}
+
+
 def reset_response_limits():
 	"""Put the two response time limits back to their defaults (SOS-P7-13, tests only). The browser spec saves
 	them from the screen, which commits, so the spec calls this before and after."""

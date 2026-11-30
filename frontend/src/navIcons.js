@@ -30,6 +30,7 @@ export const ICONS = {
 	"call-lists": "lucide-list-checks",
 	teams: "lucide-users-round",
 	assignment: "lucide-shuffle",
+	"campaign-forms": "lucide-clipboard-list",
 	"call-reports": "lucide-phone-call",
 	reports: "lucide-chart-column",
 	"team-report": "lucide-chart-column",

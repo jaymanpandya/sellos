@@ -482,6 +482,15 @@ SAMPLE_CALLS = {
 	"sellos.crm.enquiry.rotate_enquiry_key": {},
 	"sellos.crm.website_form.get_website_settings": {},  # SOS-P1-09
 	"sellos.crm.website_form.rotate_website_key": {},
+	"sellos.crm.campaign_forms.list_campaign_forms": {},  # SOS-P4-11
+	"sellos.crm.campaign_forms.save_campaign_form": {
+		"name": "{spare_campaign_form}",
+		"values": {"status": "Off"},
+	},
+	"sellos.crm.campaign_forms.archive_campaign_form": {"name": "{spare_campaign_form}"},
+	"sellos.crm.campaign_forms.restore_campaign_form": {"name": "{spare_campaign_form}"},
+	"sellos.crm.campaign_forms.campaign_form_snippets": {"name": "{spare_campaign_form}"},
+	"sellos.crm.campaign_forms.rotate_campaign_key": {},
 	"sellos.inventory.listings_feed.get_listings_feed_settings": {},  # SOS-P4-08
 	"sellos.inventory.listings_feed.rotate_listings_key": {},
 	"sellos.inventory.listings_feed.save_listings_webhook": {},
@@ -688,6 +697,9 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 		).insert()
 		lead = frappe.get_doc({"doctype": "Lead", "client": client.name, "source": "Website"}).insert()
 		spare = frappe.get_doc({"doctype": "Lead Source", "source_name": "P120 Spare Source"}).insert()
+		spare_form = frappe.get_doc(  # SOS-P4-11
+			{"doctype": "Campaign Form", "form_name": "P411 Spare Form", "campaign_tag": "p411-spare"}
+		).insert()
 		spare_outcome = frappe.get_doc(
 			{"doctype": "Call Outcome", "outcome_name": "P121 Spare Outcome"}
 		).insert()
@@ -1179,6 +1191,7 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 			"shortlist_remove": shortlist_remove.name,
 			"shortlist_remove_item": shortlist_remove.items[0].name,
 			"shortlist_archive": shortlist_archive.name,
+			"spare_campaign_form": spare_form.name,
 			"spare_plan": spare_plan.name,
 			"spare_plan_two": spare_plan_two.name,
 			"spare_sheet": spare_sheet["name"],

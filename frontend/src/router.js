@@ -28,6 +28,7 @@ const WhatsAppSetupPage = () => import("./pages/WhatsAppSetupPage.vue");
 const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
+const CampaignFormsPage = () => import("./pages/CampaignFormsPage.vue");
 const AssignmentRulesPage = () => import("./pages/AssignmentRulesPage.vue");
 const TeamReportPage = () => import("./pages/TeamReportPage.vue");
 const CallReportsPage = () => import("./pages/CallReportsPage.vue");
@@ -301,6 +302,13 @@ export function createAppRouter() {
 				name: "partner-firm",
 				component: PartnerFirmPage,
 				meta: { area: "partner", title: "Your firm" },
+			},
+			{
+				// SOS-P4-11: the Company Admin builds a form per campaign and copies it onto the website.
+				path: "/campaign-forms",
+				name: "campaign-forms",
+				component: CampaignFormsPage,
+				meta: { area: "company", title: "Campaign forms" },
 			},
 			{
 				path: "/company/assignment",

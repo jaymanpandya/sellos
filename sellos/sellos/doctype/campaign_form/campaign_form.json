@@ -1,0 +1,124 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-11-30 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "form_name",
+  "campaign_tag",
+  "status",
+  "section_content",
+  "form_fields",
+  "consent_wording",
+  "section_domains",
+  "allowed_domains",
+  "section_archive",
+  "archived",
+  "archived_on",
+  "archived_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "form_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Form name",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "Every lead this form brings in is tagged with this campaign.",
+   "fieldname": "campaign_tag",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Campaign tag",
+   "reqd": 1
+  },
+  {
+   "default": "Active",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Status",
+   "options": "Active\nOff",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_content",
+   "fieldtype": "Section Break",
+   "label": "What the visitor sees"
+  },
+  {
+   "description": "One field per line, from the fields the website form accepts. Name and phone are always asked.",
+   "fieldname": "form_fields",
+   "fieldtype": "Small Text",
+   "label": "Fields"
+  },
+  {
+   "description": "{company} is replaced with the company's display name where the wording is shown.",
+   "fieldname": "consent_wording",
+   "fieldtype": "Small Text",
+   "label": "Consent wording"
+  },
+  {
+   "fieldname": "section_domains",
+   "fieldtype": "Section Break",
+   "label": "Where it may be used"
+  },
+  {
+   "description": "One website domain per line, for example www.example.com.",
+   "fieldname": "allowed_domains",
+   "fieldtype": "Small Text",
+   "label": "Allowed website domains"
+  },
+  {
+   "fieldname": "section_archive",
+   "fieldtype": "Section Break",
+   "label": "Archive"
+  },
+  {
+   "default": "0",
+   "description": "Records are archived, never deleted.",
+   "fieldname": "archived",
+   "fieldtype": "Check",
+   "label": "Archived",
+   "read_only": 1
+  },
+  {
+   "fieldname": "archived_on",
+   "fieldtype": "Datetime",
+   "label": "Archived on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "archived_by",
+   "fieldtype": "Link",
+   "label": "Archived by",
+   "options": "User",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-30 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Campaign Form",
+ "naming_rule": "Random",
+ "autoname": "hash",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "SellOS Company Admin",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "form_name",
+ "track_changes": 1
+}

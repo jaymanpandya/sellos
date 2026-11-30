@@ -5,6 +5,24 @@ import { apiRequest } from "../api";
 const call = (method, params = {}) =>
 	apiRequest({ url: `/api/method/sellos.crm.api.${method}`, method: "POST", params });
 
+const callForms = (method, params = {}) =>
+	apiRequest({
+		url: `/api/method/sellos.crm.campaign_forms.${method}`,
+		method: "POST",
+		params,
+	});
+
+// SOS-P4-11: the Company Admin's campaign forms. The Lead intake key is shown once, when it is made.
+export const campaignFormsApi = {
+	list: (includeArchived = 0) =>
+		callForms("list_campaign_forms", { include_archived: includeArchived }),
+	save: (values, name = null) => callForms("save_campaign_form", { name, values }),
+	archive: (name) => callForms("archive_campaign_form", { name }),
+	restore: (name) => callForms("restore_campaign_form", { name }),
+	snippets: (name, key = null) => callForms("campaign_form_snippets", { name, key }),
+	rotateKey: () => callForms("rotate_campaign_key"),
+};
+
 export const crmApi = {
 	listLeads: (search = "", includeArchived = 0, filters = {}) =>
 		call("list_leads", { search, include_archived: includeArchived, ...filters }),
