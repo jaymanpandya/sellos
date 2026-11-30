@@ -1394,7 +1394,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 8
 - **Dependencies:** SOS-P6-11, SOS-N23, SOS-WA-1, SOS-WA-2, SOS-WA-3
-- **Status:** In Progress
+- **Status:** Complete
 
 ### SOS-P6-17: Rebuild WhatsApp flows, group two
 - **Epic:** Listing sources and WhatsApp

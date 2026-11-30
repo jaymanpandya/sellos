@@ -26,7 +26,7 @@ LINK = re.compile(r"^https://[^\s]+$")
 
 # The lead fields a flow may write or read. Never the phone, the client or the agent (assign has its own step).
 LEAD_WRITABLE = (*REQUIREMENT_FIELDS, "notes")
-LEAD_READABLE = (*LEAD_WRITABLE, "stage", "source", "pipeline")
+LEAD_READABLE = (*LEAD_WRITABLE, "stage", "source", "pipeline", "consent_status")
 CONDITION_OPS = ("eq", "ne", "contains", "in", "gt", "gte", "lt", "lte", "empty", "not_empty")
 TRIGGER_KINDS = (
 	"keyword",
@@ -180,6 +180,7 @@ register(
 		"button": f("short", max_length=20),
 		"save_to": f("short"),
 		"max_retries": f("int", min=0, max=5),
+		"on_no_answer": f("choice", choices=("fail", "handoff")),
 		"fallback_template": f("key"),
 		"fallback_parameters": f("text_list", max_items=10, max_length=300),
 	},

@@ -167,16 +167,23 @@ def on_inbound(message, result) -> list[str]:
 			return []
 		if frappe.db.get_value(conversations.CONVERSATION, conversation, "state") == "With a human":
 			return []  # a person has the conversation: no bot talks over them
-		touched = []
+		touched, tapped = [], False
 		for name in frappe.get_all(
 			RUN,
 			filters={"lead": lead, "state": "Waiting", "wait_kind": "reply"},
 			pluck="name",
 			order_by="creation asc",
 		):
-			runner.resume(name, event)
+			state = runner.resume(name, event)
 			touched.append(name)
-		return touched or dispatch(event)
+			tapped = tapped or (state == "Completed" and bool(event["reply_id"]))
+		if not touched:
+			return dispatch(event)
+		if tapped:
+			# A tap that finished a run (a choice that hands the person on) may start the flow built for that
+			# tap. Only a button or list trigger can match: the words of the tap are not offered to the rest.
+			touched += dispatch({**event, "text": "", "intent": ""})
+		return touched
 	except Exception:
 		frappe.log_error(title="Flow could not take a message")
 		return []

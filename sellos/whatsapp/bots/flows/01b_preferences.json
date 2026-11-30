@@ -1,0 +1,116 @@
+{
+  "name": "Preferences",
+  "description": "Flow 1 (X01): the person writes Preferences and sets language, call times and how often we write. Saved on the lead's notes until the lead has fields for them.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "keyword",
+        "keywords": [
+          "preferences"
+        ],
+        "next": "language"
+      },
+      {
+        "id": "language",
+        "type": "ask",
+        "key": "language",
+        "question": "Which language do you prefer?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "lang_en",
+            "title": "English"
+          },
+          {
+            "id": "lang_hi",
+            "title": "Hindi"
+          },
+          {
+            "id": "lang_mr",
+            "title": "Marathi"
+          },
+          {
+            "id": "lang_gu",
+            "title": "Gujarati"
+          }
+        ],
+        "next": "call_time",
+        "button": "Choose"
+      },
+      {
+        "id": "call_time",
+        "type": "ask",
+        "key": "call_time",
+        "question": "When should we call you?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "call_morning",
+            "title": "Morning"
+          },
+          {
+            "id": "call_evening",
+            "title": "Evening"
+          },
+          {
+            "id": "call_weekend",
+            "title": "Weekends"
+          }
+        ],
+        "next": "often"
+      },
+      {
+        "id": "often",
+        "type": "ask",
+        "key": "often",
+        "question": "How often may we write to you with new properties?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "often_weekly",
+            "title": "Weekly"
+          },
+          {
+            "id": "often_monthly",
+            "title": "Monthly"
+          },
+          {
+            "id": "often_only",
+            "title": "Only when asked"
+          }
+        ],
+        "next": "save"
+      },
+      {
+        "id": "save",
+        "type": "update_lead",
+        "next": "thanks",
+        "fields": {
+          "notes": "{{lead.notes}}\nPreferences: language {{answer.language}}, calls in the {{answer.call_time}}, messages {{answer.often}}."
+        }
+      },
+      {
+        "id": "thanks",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. We have saved your preferences. Write STOP at any time to stop our messages.",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "Preferences saved"
+      }
+    ]
+  }
+}

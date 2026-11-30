@@ -1,0 +1,481 @@
+{
+  "name": "NRI buyer intake",
+  "description": "Flow 3 (N01, N02): the questions an NRI buyer needs, the requirement card on the lead, a call slot in the person's own time, and a handoff for tax, legal or valuation questions.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "button_reply",
+        "reply_ids": [
+          "res_abroad"
+        ],
+        "next": "intro"
+      },
+      {
+        "id": "intro",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A few questions, so that we can serve you from India.",
+        "next": "country"
+      },
+      {
+        "id": "country",
+        "type": "ask",
+        "key": "country",
+        "question": "Which country do you live in?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "timezone"
+      },
+      {
+        "id": "timezone",
+        "type": "ask",
+        "key": "timezone",
+        "question": "Which time zone are you in?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "tz_gulf",
+            "title": "Gulf (UAE, Oman, Qatar)"
+          },
+          {
+            "id": "tz_uk",
+            "title": "UK and Europe"
+          },
+          {
+            "id": "tz_usa",
+            "title": "USA and Canada"
+          },
+          {
+            "id": "tz_asia",
+            "title": "Singapore and Asia"
+          },
+          {
+            "id": "tz_au",
+            "title": "Australia and NZ"
+          },
+          {
+            "id": "tz_other",
+            "title": "Somewhere else"
+          }
+        ],
+        "next": "hours",
+        "button": "Choose"
+      },
+      {
+        "id": "hours",
+        "type": "ask",
+        "key": "hours",
+        "question": "When is it best to reach you?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "hrs_morning",
+            "title": "My morning"
+          },
+          {
+            "id": "hrs_evening",
+            "title": "My evening"
+          },
+          {
+            "id": "hrs_weekend",
+            "title": "Weekends"
+          }
+        ],
+        "next": "k_budget_to"
+      },
+      {
+        "id": "k_budget_to",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.budget_to",
+              "op": "not_empty"
+            },
+            "next": "budget_home"
+          }
+        ],
+        "else": "q_budget_to"
+      },
+      {
+        "id": "q_budget_to",
+        "type": "ask",
+        "key": "budget",
+        "question": "What is your top budget in rupees? Write the number, for example 9000000.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "budget_home",
+        "save_to": "lead.budget_to"
+      },
+      {
+        "id": "budget_home",
+        "type": "ask",
+        "key": "budget_home",
+        "question": "What is that in your own currency? For example 150000 USD.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "funding"
+      },
+      {
+        "id": "funding",
+        "type": "ask",
+        "key": "funding",
+        "question": "How will you pay?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "nri_nre",
+            "title": "NRE account"
+          },
+          {
+            "id": "nri_nro",
+            "title": "NRO account"
+          },
+          {
+            "id": "nri_income",
+            "title": "Foreign income"
+          },
+          {
+            "id": "nri_unsure",
+            "title": "Not sure yet"
+          }
+        ],
+        "next": "q_purpose",
+        "button": "Choose"
+      },
+      {
+        "id": "q_purpose",
+        "type": "ask",
+        "key": "purpose",
+        "question": "Is this for your own use or an investment?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "nri_end",
+            "title": "End use"
+          },
+          {
+            "id": "nri_invest",
+            "title": "Investment"
+          }
+        ],
+        "next": "k_configuration",
+        "save_to": "lead.purpose",
+        "button": "Choose"
+      },
+      {
+        "id": "k_configuration",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.configuration",
+              "op": "not_empty"
+            },
+            "next": "k_timeline"
+          }
+        ],
+        "else": "q_configuration"
+      },
+      {
+        "id": "q_configuration",
+        "type": "ask",
+        "key": "configuration",
+        "question": "How many bedrooms do you need?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "nc_1rk",
+            "title": "1 RK"
+          },
+          {
+            "id": "nc_1bhk",
+            "title": "1 BHK"
+          },
+          {
+            "id": "nc_2bhk",
+            "title": "2 BHK"
+          },
+          {
+            "id": "nc_3bhk",
+            "title": "3 BHK"
+          },
+          {
+            "id": "nc_4bhk",
+            "title": "4 BHK and above"
+          }
+        ],
+        "next": "k_timeline",
+        "save_to": "lead.configuration",
+        "button": "Choose"
+      },
+      {
+        "id": "k_timeline",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.timeline",
+              "op": "not_empty"
+            },
+            "next": "rep"
+          }
+        ],
+        "else": "q_timeline"
+      },
+      {
+        "id": "q_timeline",
+        "type": "ask",
+        "key": "timeline",
+        "question": "When do you want to buy?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "nt_now",
+            "title": "Immediate"
+          },
+          {
+            "id": "nt_3",
+            "title": "Within 3 months"
+          },
+          {
+            "id": "nt_6",
+            "title": "3 to 6 months"
+          },
+          {
+            "id": "nt_over",
+            "title": "Over 6 months"
+          }
+        ],
+        "next": "rep",
+        "save_to": "lead.timeline",
+        "button": "Choose"
+      },
+      {
+        "id": "rep",
+        "type": "ask",
+        "key": "rep",
+        "question": "Is there someone in India who can act for you? Write their name and relation, or write No.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "card"
+      },
+      {
+        "id": "card",
+        "type": "update_lead",
+        "next": "big",
+        "fields": {
+          "notes": "{{lead.notes}}\nNRI buyer. Country: {{answer.country}}. Time zone: {{answer.timezone}}. Best time: {{answer.hours}}. Budget in own currency: {{answer.budget_home}}. Funding: {{answer.funding}}. Person in India: {{answer.rep}}."
+        }
+      },
+      {
+        "id": "big",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.budget_to",
+              "op": "gte",
+              "value": 50000000
+            },
+            "next": "big_task"
+          }
+        ],
+        "else": "slot"
+      },
+      {
+        "id": "big_task",
+        "type": "create_task",
+        "title": "Priority: large NRI buyer from WhatsApp",
+        "due_in_days": 0,
+        "notes": "Large budget. Needs a senior advisor first. Country {{answer.country}}, time zone {{answer.timezone}}. Consent: {{lead.consent_status}}.",
+        "next": "slot",
+        "call": true
+      },
+      {
+        "id": "slot",
+        "type": "ask",
+        "key": "slot",
+        "question": "When can an advisor call you? These are in your time.",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "sl_wd_am",
+            "title": "Weekday morning"
+          },
+          {
+            "id": "sl_wd_pm",
+            "title": "Weekday evening"
+          },
+          {
+            "id": "sl_we_am",
+            "title": "Weekend morning"
+          },
+          {
+            "id": "sl_we_pm",
+            "title": "Weekend evening"
+          }
+        ],
+        "next": "slot_task",
+        "button": "Choose"
+      },
+      {
+        "id": "slot_task",
+        "type": "create_task",
+        "title": "NRI call: {{answer.slot}} ({{answer.timezone}})",
+        "due_in_days": 1,
+        "notes": "Offer a time in {{answer.timezone}}, best time {{answer.hours}}. Country {{answer.country}}. Consent: {{lead.consent_status}}.",
+        "next": "slot_say",
+        "call": true
+      },
+      {
+        "id": "slot_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. An advisor will confirm a time in your time zone ({{answer.timezone}}) and write to you here.",
+        "next": "more"
+      },
+      {
+        "id": "more",
+        "type": "ask",
+        "key": "question",
+        "question": "Is there anything you would like to ask our advisor?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "q_route"
+      },
+      {
+        "id": "q_route",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "any": [
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "tax"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "fema"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "legal"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "lawyer"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "repatriat"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "power of attorney"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "valuation"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "stamp duty"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "capital gain"
+                }
+              ]
+            },
+            "next": "advice_say"
+          },
+          {
+            "when": {
+              "field": "answer.question",
+              "op": "in",
+              "value": [
+                "no",
+                "nothing",
+                "none",
+                "nope",
+                "no thanks"
+              ]
+            },
+            "next": "thanks_say"
+          }
+        ],
+        "else": "noted_say"
+      },
+      {
+        "id": "advice_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "I cannot give tax, legal or valuation advice. Our advisor will answer this with the right expert.",
+        "next": "advice_hand"
+      },
+      {
+        "id": "advice_hand",
+        "type": "handoff",
+        "note": "NRI buyer asked: {{answer.question}}. Country {{answer.country}}, time zone {{answer.timezone}}, best time {{answer.hours}}. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "noted_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. I have passed your question to our advisor.",
+        "next": "noted_hand"
+      },
+      {
+        "id": "noted_hand",
+        "type": "handoff",
+        "note": "NRI buyer asked: {{answer.question}}. Country {{answer.country}}, time zone {{answer.timezone}}, best time {{answer.hours}}. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "thanks_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. We will be in touch.",
+        "next": "done"
+      },
+      {
+        "id": "done",
+        "type": "end",
+        "reason": "NRI intake complete"
+      }
+    ]
+  }
+}

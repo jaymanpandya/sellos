@@ -112,7 +112,12 @@ class Execution:
 			lead, name = dict(self.sample), self.sample.get("name", "")
 		else:
 			values = frappe.db.get_value("Lead", self.lead, ["client", *steps.LEAD_READABLE], as_dict=True)
-			lead = {k: v for k, v in values.items() if k != "client"}
+			# A number field that was never filled in reads back as 0: for a condition that is empty.
+			lead = {
+				k: ("" if isinstance(v, int | float) and not isinstance(v, bool) and not v else v)
+				for k, v in values.items()
+				if k != "client"
+			}
 			full = frappe.db.get_value("Client", values.client, "client_name") if values.client else ""
 			name = (full or "").split(" ")[0]
 		return conditions.Facts(self.run.answers, lead, self.message, name)
@@ -586,12 +591,21 @@ def _take_answer(ex, step) -> str | None:
 	run, message = ex.run, ex.message
 	text = (message.get("text") or "").strip()
 	answer, route = text, step.get("next")
+	option = None
 	if step["input"] != "text":
 		option = _match_option(step["options"], message)
 		if option:
 			answer, route = option["title"], option.get("next") or step.get("next")
+			# A typed answer that matches a choice counts as a tap of it, so a flow that starts on that tap goes on.
+			message["reply_id"] = message.get("reply_id") or option["id"]
+			message["reply_kind"] = message.get("reply_kind") or (
+				"button" if step["input"] == "buttons" else "list"
+			)
 		else:
 			answer = ""
+	if not option and step.get("on_no_answer") == "handoff" and rules.asks_for_human(text):
+		_hand_over_unanswered(ex, step, _("The person asked for a person."))
+		return None
 	problem = None
 	if not answer:
 		problem = (
@@ -603,6 +617,9 @@ def _take_answer(ex, step) -> str | None:
 		tries = int(run.answers.get("_tries", {}).get(step["id"], 0)) + 1
 		run.answers = {**run.answers, "_tries": {**run.answers.get("_tries", {}), step["id"]: tries}}
 		if tries > int(step.get("max_retries", 2)):
+			if step.get("on_no_answer") == "handoff":
+				_hand_over_unanswered(ex, step, _("The person did not give an answer this step could use."))
+				return None
 			_fail(ex, step, _("The person did not give an answer this step could use."))
 			return None
 		ex.event(step, "Waiting", _("Asked again: {0}").format(problem))
@@ -615,6 +632,13 @@ def _take_answer(ex, step) -> str | None:
 	run.answers = {k: v for k, v in run.answers.items() if k != "_tries"} | {step["key"]: answer}
 	ex.event(step, "Resumed", _("Saved {0}.").format(step["key"]))
 	return route
+
+
+def _hand_over_unanswered(ex, step, detail) -> None:
+	"""A person asked for a person, or twice gave no usable answer: tell them a person will reply, and hand the
+	conversation over instead of asking a third time (SOS-P6-16)."""
+	held = _speak(ex, step, _("Thank you. A person from our team will reply to you here."))
+	_settle(ex, step, held or _to_human(ex, step, "", detail))
 
 
 def _match_option(options, message):
@@ -630,6 +654,12 @@ def _match_option(options, message):
 
 def _save_to_lead(ex, fieldname, value) -> str | None:
 	"""Write the answer to the lead through the Lead's own validation. Returns a problem, or None."""
+	field = frappe.get_meta("Lead").get_field(fieldname)
+	if field and field.fieldtype in ("Currency", "Float", "Int", "Percent"):
+		number = conditions._num(value)
+		if number is None:
+			return _("That was not a number.")
+		value = number
 	try:
 		doc = frappe.get_doc("Lead", ex.lead)
 		doc.set(fieldname, value)

@@ -245,6 +245,19 @@ def inbound_is_bot(conversation, message) -> bool:
 	return any(_words(body) == text for body in ours)
 
 
+# -- a person asks for a person (SOS-P6-16) ----------------------------------------------------------------
+
+HUMAN_REQUEST = re.compile(
+	r"\b(human|real person|(talk|speak|chat)\s+(to|with)\s+(a\s+|an\s+|the\s+)?(person|someone|human|advisor|agent|executive|manager)|call\s+me)\b"
+)
+
+
+def asks_for_human(text) -> bool:
+	"""Whether the person's words ask for a person to take over: a rule of the engine, so every flow's question
+	can hand over the same way (a step opts in with `on_no_answer: handoff`)."""
+	return bool(HUMAN_REQUEST.search(" ".join(re.sub(r"[^\w\s]", " ", (text or "").lower()).split())))
+
+
 # -- STOP ---------------------------------------------------------------------------------------------
 
 

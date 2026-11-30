@@ -1,0 +1,425 @@
+{
+  "name": "Investor path",
+  "description": "Flow 4 (B24): the investment brief on the lead and in notes, a task for the advisor to prepare options with their assumptions, and a handoff for any promise or tax question. The bot promises no return.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "list_reply",
+        "reply_ids": [
+          "choice_invest",
+          "purpose_invest"
+        ],
+        "next": "mark"
+      },
+      {
+        "id": "mark",
+        "type": "update_lead",
+        "next": "k_budget_to",
+        "fields": {
+          "purpose": "Investment"
+        }
+      },
+      {
+        "id": "k_budget_to",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.budget_to",
+              "op": "not_empty"
+            },
+            "next": "yield"
+          }
+        ],
+        "else": "q_budget_to"
+      },
+      {
+        "id": "q_budget_to",
+        "type": "ask",
+        "key": "ticket",
+        "question": "What is the most you would invest, in rupees? Write the number, for example 20000000.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "yield",
+        "save_to": "lead.budget_to"
+      },
+      {
+        "id": "yield",
+        "type": "ask",
+        "key": "yield",
+        "question": "What yearly rental return would you like, in percent?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "horizon"
+      },
+      {
+        "id": "horizon",
+        "type": "ask",
+        "key": "horizon",
+        "question": "For how long would you hold it?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "hz_3",
+            "title": "Under 3 years"
+          },
+          {
+            "id": "hz_5",
+            "title": "3 to 5 years"
+          },
+          {
+            "id": "hz_10",
+            "title": "5 to 10 years"
+          },
+          {
+            "id": "hz_long",
+            "title": "Over 10 years"
+          }
+        ],
+        "next": "liquidity",
+        "button": "Choose"
+      },
+      {
+        "id": "liquidity",
+        "type": "ask",
+        "key": "liquidity",
+        "question": "Might you need the money back soon?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "lq_soon",
+            "title": "Yes, maybe soon"
+          },
+          {
+            "id": "lq_wait",
+            "title": "No, I can wait"
+          },
+          {
+            "id": "lq_unsure",
+            "title": "Not sure"
+          }
+        ],
+        "next": "q_type"
+      },
+      {
+        "id": "q_type",
+        "type": "ask",
+        "key": "type",
+        "question": "What would you consider?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "ty_apartment",
+            "title": "Apartment"
+          },
+          {
+            "id": "ty_villa",
+            "title": "Villa"
+          },
+          {
+            "id": "ty_plot",
+            "title": "Plot"
+          },
+          {
+            "id": "ty_office",
+            "title": "Office"
+          },
+          {
+            "id": "ty_shop",
+            "title": "Shop"
+          }
+        ],
+        "next": "phase",
+        "save_to": "lead.property_type",
+        "button": "Choose"
+      },
+      {
+        "id": "phase",
+        "type": "ask",
+        "key": "phase",
+        "question": "New launch or resale?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "ph_new",
+            "title": "New launch"
+          },
+          {
+            "id": "ph_resale",
+            "title": "Resale"
+          },
+          {
+            "id": "ph_either",
+            "title": "Either"
+          }
+        ],
+        "next": "brief"
+      },
+      {
+        "id": "brief",
+        "type": "update_lead",
+        "next": "brief_task",
+        "fields": {
+          "notes": "{{lead.notes}}\nInvestor brief. Yield wanted: {{answer.yield}} percent a year. Horizon: {{answer.horizon}}. Needs money back: {{answer.liquidity}}. Wants: {{answer.phase}}."
+        }
+      },
+      {
+        "id": "brief_task",
+        "type": "create_task",
+        "title": "Prepare an investor shortlist (up to three options)",
+        "due_in_days": 1,
+        "notes": "Brief: yield {{answer.yield}} percent, horizon {{answer.horizon}}, liquidity {{answer.liquidity}}, {{answer.phase}}. Send prices only with their as on date and state the assumptions. Promise no return. Consent: {{lead.consent_status}}.",
+        "next": "big"
+      },
+      {
+        "id": "big",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.budget_to",
+              "op": "gte",
+              "value": 50000000
+            },
+            "next": "big_task"
+          }
+        ],
+        "else": "options_say"
+      },
+      {
+        "id": "big_task",
+        "type": "create_task",
+        "title": "Priority: large investor from WhatsApp",
+        "due_in_days": 0,
+        "notes": "Large ticket. Needs a senior advisor first. Consent: {{lead.consent_status}}.",
+        "next": "options_say",
+        "call": true
+      },
+      {
+        "id": "options_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Our advisor will send up to three options from our current inventory. Each will show its price, the date of that price and the assumptions behind any figure.",
+        "next": "next_step"
+      },
+      {
+        "id": "next_step",
+        "type": "ask",
+        "key": "next",
+        "question": "What would you like next?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "inv_call",
+            "title": "Talk to an advisor",
+            "next": "call_task"
+          },
+          {
+            "id": "visit_yes",
+            "title": "Book a visit",
+            "next": "end_visit"
+          },
+          {
+            "id": "inv_ask",
+            "title": "Ask a question",
+            "next": "q"
+          }
+        ]
+      },
+      {
+        "id": "call_task",
+        "type": "create_task",
+        "title": "Investor wants a call",
+        "due_in_days": 1,
+        "notes": "Call the investor about the shortlist. Consent: {{lead.consent_status}}.",
+        "next": "call_say",
+        "call": true
+      },
+      {
+        "id": "call_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. An advisor will call you.",
+        "next": "call_end"
+      },
+      {
+        "id": "call_end",
+        "type": "end",
+        "reason": "Call requested"
+      },
+      {
+        "id": "end_visit",
+        "type": "end",
+        "reason": "Wants a visit: the site visit flow takes over."
+      },
+      {
+        "id": "q",
+        "type": "ask",
+        "key": "question",
+        "question": "What would you like to ask?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "q_route"
+      },
+      {
+        "id": "q_route",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "any": [
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "tax"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "fema"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "legal"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "lawyer"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "repatriat"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "power of attorney"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "valuation"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "stamp duty"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "capital gain"
+                }
+              ]
+            },
+            "next": "advice_say"
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "double"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "guarantee"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "assured"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "return"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "appreciat"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "profit"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "safe"
+                },
+                {
+                  "field": "answer.question",
+                  "op": "contains",
+                  "value": "risk free"
+                }
+              ]
+            },
+            "next": "promise_say"
+          }
+        ],
+        "else": "noted_say"
+      },
+      {
+        "id": "promise_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "I cannot promise any return or say that an investment is safe. Our advisor can show you the facts and the assumptions.",
+        "next": "promise_hand"
+      },
+      {
+        "id": "promise_hand",
+        "type": "handoff",
+        "note": "Investor asked: {{answer.question}}. No promise was made. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "advice_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "I cannot give tax, legal or valuation advice. Our advisor will answer this with the right expert.",
+        "next": "advice_hand"
+      },
+      {
+        "id": "advice_hand",
+        "type": "handoff",
+        "note": "Investor asked: {{answer.question}}. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "noted_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. I have passed your question to our advisor.",
+        "next": "noted_hand"
+      },
+      {
+        "id": "noted_hand",
+        "type": "handoff",
+        "note": "Investor asked: {{answer.question}}. Consent: {{lead.consent_status}}."
+      }
+    ]
+  }
+}

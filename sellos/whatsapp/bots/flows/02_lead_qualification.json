@@ -1,0 +1,486 @@
+{
+  "name": "Lead qualification and routing",
+  "description": "Flow 2 (B02, B03, B04): asks the requirement questions one at a time, saves them on the lead, scores it hot, warm or cold, makes the advisor's task and offers a site visit.",
+  "templates": [],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "list_reply",
+        "reply_ids": [
+          "choice_buy"
+        ],
+        "next": "residence"
+      },
+      {
+        "id": "residence",
+        "type": "ask",
+        "key": "residence",
+        "question": "Do you live in India?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "res_india",
+            "title": "In India",
+            "next": "k_purpose"
+          },
+          {
+            "id": "res_abroad",
+            "title": "Outside India",
+            "next": "end_nri"
+          }
+        ]
+      },
+      {
+        "id": "end_nri",
+        "type": "end",
+        "reason": "Lives abroad: the NRI buyer flow takes over."
+      },
+      {
+        "id": "k_purpose",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.purpose",
+              "op": "eq",
+              "value": "Investment"
+            },
+            "next": "end_invest"
+          },
+          {
+            "when": {
+              "field": "lead.purpose",
+              "op": "not_empty"
+            },
+            "next": "k_budget_to"
+          }
+        ],
+        "else": "q_purpose"
+      },
+      {
+        "id": "q_purpose",
+        "type": "ask",
+        "key": "purpose",
+        "question": "Is this home for your own use or an investment?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "purpose_end",
+            "title": "End use",
+            "next": "k_budget_to"
+          },
+          {
+            "id": "purpose_invest",
+            "title": "Investment",
+            "next": "end_invest"
+          }
+        ],
+        "save_to": "lead.purpose",
+        "button": "Choose"
+      },
+      {
+        "id": "end_invest",
+        "type": "end",
+        "reason": "Investment: the investor path takes over."
+      },
+      {
+        "id": "k_budget_to",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.budget_to",
+              "op": "not_empty"
+            },
+            "next": "k_configuration"
+          }
+        ],
+        "else": "q_budget_to"
+      },
+      {
+        "id": "q_budget_to",
+        "type": "ask",
+        "key": "budget",
+        "question": "What is your top budget in rupees? Write the number, for example 9000000.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "k_configuration",
+        "save_to": "lead.budget_to"
+      },
+      {
+        "id": "k_configuration",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.configuration",
+              "op": "not_empty"
+            },
+            "next": "k_preferred_localities"
+          }
+        ],
+        "else": "q_configuration"
+      },
+      {
+        "id": "q_configuration",
+        "type": "ask",
+        "key": "configuration",
+        "question": "How many bedrooms do you need?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "cfg_1rk",
+            "title": "1 RK"
+          },
+          {
+            "id": "cfg_1bhk",
+            "title": "1 BHK"
+          },
+          {
+            "id": "cfg_2bhk",
+            "title": "2 BHK"
+          },
+          {
+            "id": "cfg_3bhk",
+            "title": "3 BHK"
+          },
+          {
+            "id": "cfg_4bhk",
+            "title": "4 BHK and above"
+          }
+        ],
+        "next": "k_preferred_localities",
+        "save_to": "lead.configuration",
+        "button": "Choose"
+      },
+      {
+        "id": "k_preferred_localities",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.preferred_localities",
+              "op": "not_empty"
+            },
+            "next": "k_timeline"
+          }
+        ],
+        "else": "q_preferred_localities"
+      },
+      {
+        "id": "q_preferred_localities",
+        "type": "ask",
+        "key": "locality",
+        "question": "Which area do you prefer?",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "k_timeline",
+        "save_to": "lead.preferred_localities"
+      },
+      {
+        "id": "k_timeline",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.timeline",
+              "op": "not_empty"
+            },
+            "next": "k_possession"
+          }
+        ],
+        "else": "q_timeline"
+      },
+      {
+        "id": "q_timeline",
+        "type": "ask",
+        "key": "timeline",
+        "question": "When do you want to move?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "tl_now",
+            "title": "Immediate"
+          },
+          {
+            "id": "tl_3",
+            "title": "Within 3 months"
+          },
+          {
+            "id": "tl_6",
+            "title": "3 to 6 months"
+          },
+          {
+            "id": "tl_over",
+            "title": "Over 6 months"
+          }
+        ],
+        "next": "k_possession",
+        "save_to": "lead.timeline",
+        "button": "Choose"
+      },
+      {
+        "id": "k_possession",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "lead.possession",
+              "op": "not_empty"
+            },
+            "next": "q_funding"
+          }
+        ],
+        "else": "q_possession"
+      },
+      {
+        "id": "q_possession",
+        "type": "ask",
+        "key": "possession",
+        "question": "Do you want a ready home or one under construction?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "pos_ready",
+            "title": "Ready"
+          },
+          {
+            "id": "pos_uc",
+            "title": "Under construction"
+          },
+          {
+            "id": "pos_any",
+            "title": "Any"
+          }
+        ],
+        "next": "q_funding",
+        "save_to": "lead.possession"
+      },
+      {
+        "id": "q_funding",
+        "type": "ask",
+        "key": "funding",
+        "question": "How will you pay?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "fund_own",
+            "title": "Own funds"
+          },
+          {
+            "id": "fund_loan",
+            "title": "Home loan"
+          },
+          {
+            "id": "fund_sale",
+            "title": "Selling my home first"
+          },
+          {
+            "id": "fund_unsure",
+            "title": "Not sure yet"
+          }
+        ],
+        "next": "q_decider",
+        "button": "Choose"
+      },
+      {
+        "id": "q_decider",
+        "type": "ask",
+        "key": "decider",
+        "question": "Who decides on the purchase?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "dec_me",
+            "title": "Just me"
+          },
+          {
+            "id": "dec_family",
+            "title": "With family"
+          },
+          {
+            "id": "dec_other",
+            "title": "Someone else"
+          }
+        ],
+        "next": "score"
+      },
+      {
+        "id": "score",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "all": [
+                {
+                  "field": "lead.timeline",
+                  "op": "in",
+                  "value": [
+                    "Immediate",
+                    "Within 3 months"
+                  ]
+                },
+                {
+                  "field": "answer.funding",
+                  "op": "in",
+                  "value": [
+                    "Own funds",
+                    "Home loan"
+                  ]
+                }
+              ]
+            },
+            "next": "hot_note"
+          },
+          {
+            "when": {
+              "any": [
+                {
+                  "field": "lead.timeline",
+                  "op": "eq",
+                  "value": "Over 6 months"
+                },
+                {
+                  "field": "answer.funding",
+                  "op": "eq",
+                  "value": "Not sure yet"
+                }
+              ]
+            },
+            "next": "cold_note"
+          }
+        ],
+        "else": "warm_note"
+      },
+      {
+        "id": "hot_note",
+        "type": "update_lead",
+        "next": "hot_task",
+        "fields": {
+          "notes": "{{lead.notes}}\nWhatsApp qualification: HOT. Funding: {{answer.funding}}. Decision: {{answer.decider}}. Residence: {{answer.residence}}."
+        },
+        "stage": "Qualified"
+      },
+      {
+        "id": "hot_task",
+        "type": "create_task",
+        "title": "Hot buyer from WhatsApp: call now",
+        "due_in_days": 0,
+        "notes": "Score: HOT. Wants a call now. Funding: {{answer.funding}}. Decision: {{answer.decider}}. Consent: {{lead.consent_status}}.",
+        "next": "hot_say",
+        "call": true
+      },
+      {
+        "id": "hot_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. An advisor will call you shortly.",
+        "next": "offer_visit"
+      },
+      {
+        "id": "warm_note",
+        "type": "update_lead",
+        "next": "warm_task",
+        "fields": {
+          "notes": "{{lead.notes}}\nWhatsApp qualification: WARM. Funding: {{answer.funding}}. Decision: {{answer.decider}}. Residence: {{answer.residence}}."
+        },
+        "stage": "Qualified"
+      },
+      {
+        "id": "warm_task",
+        "type": "create_task",
+        "title": "Warm buyer from WhatsApp: call within a working day",
+        "due_in_days": 1,
+        "notes": "Score: WARM. Funding: {{answer.funding}}. Decision: {{answer.decider}}. Consent: {{lead.consent_status}}.",
+        "next": "warm_say",
+        "call": true
+      },
+      {
+        "id": "warm_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. An advisor will contact you within one working day.",
+        "next": "offer_visit"
+      },
+      {
+        "id": "cold_note",
+        "type": "update_lead",
+        "next": "cold_task",
+        "fields": {
+          "notes": "{{lead.notes}}\nWhatsApp qualification: COLD (no firm timeline or funding). Funding: {{answer.funding}}."
+        },
+        "stage": "Nurture"
+      },
+      {
+        "id": "cold_task",
+        "type": "create_follow_up",
+        "title": "Cold buyer from WhatsApp: keep in touch",
+        "in_hours": 72,
+        "notes": "Score: COLD. Consent: {{lead.consent_status}}.",
+        "next": "cold_say"
+      },
+      {
+        "id": "cold_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. We will keep you posted when something matches your needs.",
+        "next": "end_cold"
+      },
+      {
+        "id": "end_cold",
+        "type": "end",
+        "reason": "Cold: nurture"
+      },
+      {
+        "id": "offer_visit",
+        "type": "ask",
+        "key": "visit",
+        "question": "Would you like to book a site visit?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "visit_yes",
+            "title": "Book a visit",
+            "next": "end_visit"
+          },
+          {
+            "id": "visit_later",
+            "title": "Not now",
+            "next": "end_done"
+          }
+        ]
+      },
+      {
+        "id": "end_visit",
+        "type": "end",
+        "reason": "Wants a visit: the site visit flow takes over."
+      },
+      {
+        "id": "end_done",
+        "type": "end",
+        "reason": "Qualified"
+      }
+    ]
+  }
+}

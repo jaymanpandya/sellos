@@ -1,0 +1,152 @@
+{
+  "name": "Welcome and consent",
+  "description": "Flow 1 (B01, X01, X02): greets a new WhatsApp enquiry, asks for consent, offers the choices and hands the person to the flow built for it. STOP is handled by the engine.",
+  "templates": [
+    {
+      "name": "welcome_and_consent",
+      "body": "Hello {{1}}, thank you for writing to us. May we message you on WhatsApp about properties and your visits? Reply I agree, or STOP at any time."
+    }
+  ],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "new_lead",
+        "next": "hello",
+        "sources": [
+          "WhatsApp"
+        ]
+      },
+      {
+        "id": "hello",
+        "type": "send_message",
+        "content": "text",
+        "text": "Hello, and thank you for writing to us. You can write 'talk to a person' at any time.",
+        "next": "consent"
+      },
+      {
+        "id": "consent",
+        "type": "ask",
+        "key": "consent",
+        "question": "May we message you on WhatsApp about properties and your visits? You can write STOP at any time and we will stop.",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "consent_yes",
+            "title": "I agree",
+            "next": "thanks_yes"
+          },
+          {
+            "id": "consent_no",
+            "title": "Not now",
+            "next": "thanks_no"
+          },
+          {
+            "id": "consent_human",
+            "title": "Talk to a person",
+            "next": "human_say"
+          }
+        ]
+      },
+      {
+        "id": "thanks_yes",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. We have noted your consent.",
+        "next": "choice"
+      },
+      {
+        "id": "thanks_no",
+        "type": "send_message",
+        "content": "text",
+        "text": "No problem. We will only reply to what you send us.",
+        "next": "choice"
+      },
+      {
+        "id": "choice",
+        "type": "ask",
+        "key": "want",
+        "question": "What would you like help with?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "choice_buy",
+            "title": "Buy a home",
+            "next": "end_buy"
+          },
+          {
+            "id": "choice_sell",
+            "title": "Sell a home",
+            "next": "later_say"
+          },
+          {
+            "id": "choice_rent",
+            "title": "Rent a home",
+            "next": "later_say"
+          },
+          {
+            "id": "choice_invest",
+            "title": "Invest",
+            "next": "end_invest"
+          },
+          {
+            "id": "choice_partner",
+            "title": "Partner with us",
+            "next": "later_say"
+          },
+          {
+            "id": "choice_other",
+            "title": "Something else",
+            "next": "later_say"
+          },
+          {
+            "id": "choice_human",
+            "title": "Talk to a person",
+            "next": "human_say"
+          }
+        ],
+        "button": "Choose"
+      },
+      {
+        "id": "end_buy",
+        "type": "end",
+        "reason": "Buy: the lead qualification flow takes over."
+      },
+      {
+        "id": "end_invest",
+        "type": "end",
+        "reason": "Invest: the investor path takes over."
+      },
+      {
+        "id": "later_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A person from our team will reply to you here.",
+        "next": "later_hand"
+      },
+      {
+        "id": "later_hand",
+        "type": "handoff",
+        "note": "Chose: {{answer.want}}. Selling, renting and partner flows are not built yet, so a person replies. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "human_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. A person from our team will reply to you here.",
+        "next": "human_hand"
+      },
+      {
+        "id": "human_hand",
+        "type": "handoff",
+        "note": "Asked for a person at the welcome. Consent: {{lead.consent_status}}."
+      }
+    ]
+  }
+}

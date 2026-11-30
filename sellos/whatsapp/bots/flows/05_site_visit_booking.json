@@ -1,0 +1,292 @@
+{
+  "name": "Site visit booking and reminders",
+  "description": "Flow 5 (B13, B14): offers three visit times, books the Site Visit, tells the person, sends the reminder with confirm, reschedule and cancel, and makes the agent's task for each. No show recovery needs the visit's outcome, which a flow cannot read yet.",
+  "templates": [
+    {
+      "name": "visit_reminder",
+      "body": "Hello {{1}}, a reminder: your site visit for {{2}} is tomorrow. Reply to confirm, reschedule or cancel."
+    },
+    {
+      "name": "visit_confirmation",
+      "body": "Hello {{1}}, your site visit for {{2}} is booked."
+    },
+    {
+      "name": "visit_missed",
+      "body": "Hello {{1}}, we missed you at {{2}}. Would you like to pick another time?"
+    }
+  ],
+  "graph": {
+    "start": "t",
+    "steps": [
+      {
+        "id": "t",
+        "type": "trigger",
+        "kind": "button_reply",
+        "reply_ids": [
+          "visit_yes"
+        ],
+        "next": "project"
+      },
+      {
+        "id": "project",
+        "type": "ask",
+        "key": "project",
+        "question": "Which project would you like to visit? Write its name.",
+        "input": "text",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "next": "slot"
+      },
+      {
+        "id": "slot",
+        "type": "ask",
+        "key": "slot",
+        "question": "When would you like to visit?",
+        "input": "list",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "vs_1",
+            "title": "Tomorrow, 11 am",
+            "next": "book_1"
+          },
+          {
+            "id": "vs_2",
+            "title": "In two days, 11 am",
+            "next": "book_2"
+          },
+          {
+            "id": "vs_3",
+            "title": "In three days, 11 am",
+            "next": "book_3"
+          },
+          {
+            "id": "vs_other",
+            "title": "Another time",
+            "next": "other_task"
+          }
+        ],
+        "button": "Choose"
+      },
+      {
+        "id": "book_1",
+        "type": "create_site_visit",
+        "project_name": "{{answer.project}}",
+        "days_from_now": 1,
+        "at": "11:00",
+        "notes": "Booked on WhatsApp. Consent: {{lead.consent_status}}.",
+        "next": "booked"
+      },
+      {
+        "id": "book_2",
+        "type": "create_site_visit",
+        "project_name": "{{answer.project}}",
+        "days_from_now": 2,
+        "at": "11:00",
+        "notes": "Booked on WhatsApp. Consent: {{lead.consent_status}}.",
+        "next": "booked"
+      },
+      {
+        "id": "book_3",
+        "type": "create_site_visit",
+        "project_name": "{{answer.project}}",
+        "days_from_now": 3,
+        "at": "11:00",
+        "notes": "Booked on WhatsApp. Consent: {{lead.consent_status}}.",
+        "next": "booked"
+      },
+      {
+        "id": "booked",
+        "type": "create_task",
+        "title": "Site visit booked on WhatsApp: {{answer.project}}, {{answer.slot}}",
+        "due_in_days": 0,
+        "notes": "Meet the buyer at the site. Consent: {{lead.consent_status}}.",
+        "next": "confirm_say"
+      },
+      {
+        "id": "confirm_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Your visit to {{answer.project}} is booked for {{answer.slot}}. Your advisor will meet you there and send the location.",
+        "next": "which"
+      },
+      {
+        "id": "which",
+        "type": "branch",
+        "branches": [
+          {
+            "when": {
+              "field": "answer.slot",
+              "op": "eq",
+              "value": "In two days, 11 am"
+            },
+            "next": "wait_1"
+          },
+          {
+            "when": {
+              "field": "answer.slot",
+              "op": "eq",
+              "value": "In three days, 11 am"
+            },
+            "next": "wait_2"
+          }
+        ],
+        "else": "end_booked"
+      },
+      {
+        "id": "wait_1",
+        "type": "wait",
+        "for": "time",
+        "days": 1,
+        "next": "reminder"
+      },
+      {
+        "id": "wait_2",
+        "type": "wait",
+        "for": "time",
+        "days": 2,
+        "next": "reminder"
+      },
+      {
+        "id": "end_booked",
+        "type": "end",
+        "reason": "Visit booked"
+      },
+      {
+        "id": "reminder",
+        "type": "ask",
+        "key": "reminder",
+        "question": "A reminder: your visit to {{answer.project}} is tomorrow. Please tell us if the plan has changed.",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "rem_confirm",
+            "title": "Confirm",
+            "next": "confirmed_task"
+          },
+          {
+            "id": "rem_resched",
+            "title": "Reschedule",
+            "next": "resched_task"
+          },
+          {
+            "id": "rem_cancel",
+            "title": "Cancel",
+            "next": "cancel_task"
+          }
+        ],
+        "fallback_template": "visit_reminder",
+        "fallback_parameters": [
+          "{{name}}",
+          "{{answer.project}}"
+        ]
+      },
+      {
+        "id": "confirmed_task",
+        "type": "create_task",
+        "title": "Visit confirmed by the buyer on WhatsApp: {{answer.project}}",
+        "due_in_days": 0,
+        "notes": "The buyer confirmed. Consent: {{lead.consent_status}}.",
+        "next": "confirmed_say"
+      },
+      {
+        "id": "confirmed_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. See you tomorrow.",
+        "next": "confirmed_end"
+      },
+      {
+        "id": "confirmed_end",
+        "type": "end",
+        "reason": "Visit confirmed"
+      },
+      {
+        "id": "resched_task",
+        "type": "create_task",
+        "title": "Buyer wants to move the visit: {{answer.project}}",
+        "due_in_days": 0,
+        "notes": "Agree a new time and update the Site Visit. Consent: {{lead.consent_status}}.",
+        "next": "resched_say",
+        "call": true
+      },
+      {
+        "id": "resched_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Your advisor will agree a new time with you.",
+        "next": "resched_hand"
+      },
+      {
+        "id": "resched_hand",
+        "type": "handoff",
+        "note": "Buyer wants a new time for the visit to {{answer.project}}. Consent: {{lead.consent_status}}."
+      },
+      {
+        "id": "cancel_task",
+        "type": "create_task",
+        "title": "Buyer cancelled the visit: {{answer.project}}",
+        "due_in_days": 0,
+        "notes": "Mark the Site Visit cancelled. Consent: {{lead.consent_status}}.",
+        "next": "again"
+      },
+      {
+        "id": "again",
+        "type": "ask",
+        "key": "again",
+        "question": "Your visit is cancelled. Would you like to pick one other time?",
+        "input": "buttons",
+        "max_retries": 1,
+        "on_no_answer": "handoff",
+        "options": [
+          {
+            "id": "again_yes",
+            "title": "Pick another time",
+            "next": "slot"
+          },
+          {
+            "id": "again_no",
+            "title": "Not now",
+            "next": "again_say"
+          }
+        ]
+      },
+      {
+        "id": "again_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "No problem. Write to us whenever you are ready.",
+        "next": "again_end"
+      },
+      {
+        "id": "again_end",
+        "type": "end",
+        "reason": "Visit cancelled"
+      },
+      {
+        "id": "other_task",
+        "type": "create_task",
+        "title": "Buyer wants another visit time: {{answer.project}}",
+        "due_in_days": 0,
+        "notes": "Agree a time. Consent: {{lead.consent_status}}.",
+        "next": "other_say",
+        "call": true
+      },
+      {
+        "id": "other_say",
+        "type": "send_message",
+        "content": "text",
+        "text": "Thank you. Your advisor will agree a time with you.",
+        "next": "other_hand"
+      },
+      {
+        "id": "other_hand",
+        "type": "handoff",
+        "note": "Buyer wants another time to visit {{answer.project}}. Consent: {{lead.consent_status}}."
+      }
+    ]
+  }
+}
