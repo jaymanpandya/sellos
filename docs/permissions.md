@@ -192,6 +192,7 @@ on a company site, because the data scope above is "none".
 | `sellos.intel.watch_api.list_watched_buildings`, `watch_building`, `unwatch_building` (SOS-P3-11, an Agent watches and unwatches buildings and sees the ones they watch. Each call acts on the signed in user only. A new registration in a watched building makes an in app and an email alert, at most one for each building every 24 hours, with no party's name or price) | Agent |
 | `sellos.intel.comparables_api.get_comparables`, `get_market_profile` (SOS-P3-08, the registered sales near a building, project or micro market under filters on area, floor, date and type, and the five year trend, volume, resale against primary and price against the ready reckoner. Each call also checks that the signed in user may read the building, project or micro market asked for. Figures only; no party's name is returned) | Company Admin, Sales Manager, Agent |
 | `sellos.intel.comparables_api.load_ready_reckoner` (SOS-P3-08, loads the ready reckoner rates from a file in the private files folder through the file adapter. It answers on the control site only) | Platform Admin |
+| `sellos.intel.comparables_api.get_valuation` (SOS-P3-09, a low, middle and high price for a carpet area in a building, project or micro market, with the method and the comparables used, or a refusal when fewer than 5 comparables exist. Checks that the signed in user may read the subject. Figures only; no party's name is returned) | Company Admin, Sales Manager, Agent |
 
 Each story that adds a method adds a row here.
 

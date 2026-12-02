@@ -963,6 +963,7 @@ def seed_regression_data():
 	  which the Company Admin confirmed. The Agent watches Regression Tower Confirmed (SOS-P3-11, through the watch API).
 	  Regression Tower Confirmed is linked to market data (SOS-P3-08): a platform building in Regression Locality with
 	  three registered sales, 40, 200 and 500 days old, and a ready reckoner rate, so its market profile has figures.
+	  Three sales are too few for a valuation range (SOS-P3-09), so its valuation shows the refusal.
 
 	Each task that adds data to the product adds its data here and updates this list.
 	Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
@@ -4968,7 +4969,7 @@ GATE_PLATFORM_PREFIX = "Gate Platform "
 GATE_LOCALITY_PREFIX = "Gate Locality "
 
 
-def _link_market_data(building, label, locality, source_name):
+def _link_market_data(building, label, locality, source_name, sales=MARKET_SALES):
 	"""Link a company building to a platform building with three registered sales and a ready reckoner rate
 	(SOS-P3-08). The sales go through the raw table and the normaliser as in production, are matched to the
 	platform building the way the matcher records it, and get their rates from the nightly job's own function."""
@@ -4995,7 +4996,7 @@ def _link_market_data(building, label, locality, source_name):
 			"source": "Test",
 		}
 	).insert(ignore_permissions=True)
-	for n, (days, rate, area, document_type, description) in enumerate(MARKET_SALES, start=1):
+	for n, (days, rate, area, document_type, description) in enumerate(sales, start=1):
 		row = dict.fromkeys(FIELDS, "")
 		row.update(
 			source_record_id=f"{label}-{n}",
@@ -5071,6 +5072,39 @@ def seed_market_profile():
 		building = buildings_api.save_building(values={"building_name": name})["name"]
 	_link_market_data(
 		building, f"{GATE_PLATFORM_PREFIX}{tag}", f"{GATE_LOCALITY_PREFIX}{tag}", f"{GATE_SOURCE_PREFIX}{tag}"
+	)
+	frappe.db.commit()  # nosemgrep
+	return {"building": building, "name": name}
+
+
+VALUATION_SALES = (
+	# Six sales of 800 to 1,000 sq ft in the last 12 months. Rates 19000, 20000, 21000, 22000, 23000 and 24000
+	# give, for a property of 1,000 sq ft, 25th percentile 20250, median 21500 and 75th percentile 22750.
+	(30, 19000, 800, "Sale Deed", "Flat 101, 1st floor"),
+	(60, 20000, 900, "Sale Deed", "Flat 202, 2nd floor"),
+	(90, 21000, 850, "Agreement for Sale", "Flat 303, 3rd floor"),
+	(120, 22000, 950, "Sale Deed", "Flat 404, 4th floor"),
+	(150, 23000, 1000, "Sale Deed", "Flat 505, 5th floor"),
+	(180, 24000, 900, "Agreement for Sale", "Flat 606, 6th floor"),
+)
+
+
+def seed_market_valuation():
+	"""A building linked to market data with six comparable sales, for the valuation range spec (tests only,
+	SOS-P3-09), made through the same helper as the market profile. remove_gate_market takes it away."""
+	from sellos.intel import buildings_api
+
+	_test_users()
+	tag = frappe.generate_hash(length=6)
+	with _as_user(TEST_USERS["company_admin"]["email"]):
+		name = f"{GATE_BUILDING_PREFIX}{tag} Valuation"
+		building = buildings_api.save_building(values={"building_name": name})["name"]
+	_link_market_data(
+		building,
+		f"{GATE_PLATFORM_PREFIX}{tag}",
+		f"{GATE_LOCALITY_PREFIX}{tag}",
+		f"{GATE_SOURCE_PREFIX}{tag}",
+		VALUATION_SALES,
 	)
 	frappe.db.commit()  # nosemgrep
 	return {"building": building, "name": name}

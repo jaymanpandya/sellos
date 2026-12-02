@@ -12,7 +12,7 @@ from frappe import _
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN, PLATFORM_ADMIN, SALES_MANAGER
-from sellos.intel import comparables, profiles, reckoner
+from sellos.intel import comparables, profiles, reckoner, valuation
 
 READERS = (COMPANY_ADMIN, AGENT, SALES_MANAGER)
 
@@ -28,6 +28,13 @@ def get_comparables(kind, name, filters=None, start=0, page_length=25):
 def get_market_profile(kind, name, as_of=None):
 	"""The five year trend, volume, resale against primary and price against the ready reckoner."""
 	return profiles.profile(kind, name, as_of)
+
+
+@sellos_api(*READERS)
+def get_valuation(kind, name, area_sqft, sale_kind=None, as_of=None):
+	"""The low, middle and high price of a property of this carpet area (sq ft) in a building, project or micro
+	market, with its method and comparables, or a refusal when too few comparables exist (SOS-P3-09)."""
+	return valuation.valuation(kind, name, area_sqft, sale_kind, as_of)
 
 
 @sellos_api(PLATFORM_ADMIN, methods=["POST"])

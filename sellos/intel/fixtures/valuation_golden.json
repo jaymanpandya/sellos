@@ -1,0 +1,405 @@
+{
+ "note": "Synthetic sales for the SOS-P3-09 back test. Not real data; the check on real data is SOS-P3-13.",
+ "sales": [
+  {
+   "id": "G1-01",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-01-21",
+   "carpet_area_sqft": 650,
+   "rate_psf": 20436,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-02",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-02-11",
+   "carpet_area_sqft": 1125,
+   "rate_psf": 20203,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-03",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-02-26",
+   "carpet_area_sqft": 1175,
+   "rate_psf": 20169,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-04",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-03-25",
+   "carpet_area_sqft": 725,
+   "rate_psf": 19699,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-05",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-04-08",
+   "carpet_area_sqft": 1200,
+   "rate_psf": 21450,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-06",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-05-02",
+   "carpet_area_sqft": 550,
+   "rate_psf": 19827,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-07",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-06-01",
+   "carpet_area_sqft": 625,
+   "rate_psf": 20312,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-08",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-06-29",
+   "carpet_area_sqft": 1075,
+   "rate_psf": 21042,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-09",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-07-18",
+   "carpet_area_sqft": 950,
+   "rate_psf": 22419,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-10",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-08-06",
+   "carpet_area_sqft": 725,
+   "rate_psf": 21032,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-11",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-08-21",
+   "carpet_area_sqft": 675,
+   "rate_psf": 22318,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-12",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-09-19",
+   "carpet_area_sqft": 750,
+   "rate_psf": 20342,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-13",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-10-03",
+   "carpet_area_sqft": 875,
+   "rate_psf": 20212,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-14",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-10-18",
+   "carpet_area_sqft": 600,
+   "rate_psf": 21296,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-15",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-11-08",
+   "carpet_area_sqft": 975,
+   "rate_psf": 22907,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-16",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-12-01",
+   "carpet_area_sqft": 800,
+   "rate_psf": 20481,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-17",
+   "building": "Golden Tower 1",
+   "registration_date": "2023-12-16",
+   "carpet_area_sqft": 550,
+   "rate_psf": 22029,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-18",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-01-01",
+   "carpet_area_sqft": 1050,
+   "rate_psf": 20645,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-19",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-01-23",
+   "carpet_area_sqft": 675,
+   "rate_psf": 22270,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-20",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-02-10",
+   "carpet_area_sqft": 825,
+   "rate_psf": 21272,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-21",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-02-27",
+   "carpet_area_sqft": 550,
+   "rate_psf": 21507,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-22",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-03-26",
+   "carpet_area_sqft": 975,
+   "rate_psf": 20613,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-23",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-04-23",
+   "carpet_area_sqft": 825,
+   "rate_psf": 20464,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G1-24",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-05-23",
+   "carpet_area_sqft": 925,
+   "rate_psf": 22326,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G1-25",
+   "building": "Golden Tower 1",
+   "registration_date": "2024-06-06",
+   "carpet_area_sqft": 575,
+   "rate_psf": 22528,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-01",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-02-26",
+   "carpet_area_sqft": 925,
+   "rate_psf": 15037,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-02",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-03-26",
+   "carpet_area_sqft": 900,
+   "rate_psf": 14198,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-03",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-04-15",
+   "carpet_area_sqft": 700,
+   "rate_psf": 13824,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-04",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-05-15",
+   "carpet_area_sqft": 600,
+   "rate_psf": 15252,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-05",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-06-01",
+   "carpet_area_sqft": 900,
+   "rate_psf": 14817,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-06",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-06-16",
+   "carpet_area_sqft": 625,
+   "rate_psf": 15709,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-07",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-07-15",
+   "carpet_area_sqft": 1125,
+   "rate_psf": 15216,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-08",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-08-04",
+   "carpet_area_sqft": 850,
+   "rate_psf": 14293,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-09",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-08-23",
+   "carpet_area_sqft": 725,
+   "rate_psf": 15624,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-10",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-09-07",
+   "carpet_area_sqft": 950,
+   "rate_psf": 15473,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-11",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-09-29",
+   "carpet_area_sqft": 575,
+   "rate_psf": 15008,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-12",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-10-19",
+   "carpet_area_sqft": 625,
+   "rate_psf": 15390,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-13",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-11-17",
+   "carpet_area_sqft": 925,
+   "rate_psf": 15709,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-14",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-12-13",
+   "carpet_area_sqft": 975,
+   "rate_psf": 15912,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-15",
+   "building": "Golden Tower 2",
+   "registration_date": "2023-12-27",
+   "carpet_area_sqft": 1100,
+   "rate_psf": 14153,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-16",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-01-26",
+   "carpet_area_sqft": 1025,
+   "rate_psf": 16035,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-17",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-02-14",
+   "carpet_area_sqft": 1175,
+   "rate_psf": 15289,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-18",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-03-01",
+   "carpet_area_sqft": 875,
+   "rate_psf": 15016,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-19",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-03-21",
+   "carpet_area_sqft": 1125,
+   "rate_psf": 15933,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-20",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-04-18",
+   "carpet_area_sqft": 850,
+   "rate_psf": 14799,
+   "sale_kind": "Resale"
+  },
+  {
+   "id": "G2-21",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-05-18",
+   "carpet_area_sqft": 1225,
+   "rate_psf": 16208,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-22",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-06-09",
+   "carpet_area_sqft": 775,
+   "rate_psf": 15689,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-23",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-06-25",
+   "carpet_area_sqft": 875,
+   "rate_psf": 14585,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-24",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-07-14",
+   "carpet_area_sqft": 1025,
+   "rate_psf": 15273,
+   "sale_kind": "Primary"
+  },
+  {
+   "id": "G2-25",
+   "building": "Golden Tower 2",
+   "registration_date": "2024-08-01",
+   "carpet_area_sqft": 1025,
+   "rate_psf": 14399,
+   "sale_kind": "Primary"
+  }
+ ]
+}

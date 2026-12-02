@@ -10,6 +10,9 @@ const call = (method, params = {}) =>
 	});
 
 export const marketApi = {
+	// SOS-P3-09: the valuation range of a carpet area.
+	valuation: (kind, name, areaSqft, saleKind = "") =>
+		call("get_valuation", { kind, name, area_sqft: areaSqft, sale_kind: saleKind }),
 	profile: (kind, name) => call("get_market_profile", { kind, name }),
 	comparables: (kind, name, filters = {}, start = 0, pageLength = 25) =>
 		call("get_comparables", {

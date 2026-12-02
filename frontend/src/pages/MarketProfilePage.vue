@@ -174,6 +174,133 @@
 			</SectionCard>
 
 			<SectionCard
+				title="Valuation range"
+				help="A low, middle and high price for a property of this carpet area, worked out from the registered sales near it."
+				data-testid="sellos-market-valuation"
+			>
+				<div class="grid grid-cols-1 gap-ui-md md:grid-cols-3">
+					<FormField
+						v-model="valuationArea"
+						type="number"
+						label="Carpet area (sq ft)"
+						data-testid="sellos-market-valuation-area"
+					/>
+					<FormField
+						v-model="valuationKind"
+						type="select"
+						label="Type of sale"
+						:options="kindOptions"
+						data-testid="sellos-market-valuation-kind"
+					/>
+				</div>
+				<div class="mt-ui-md">
+					<AppButton
+						variant="primary"
+						:disabled="valuationLoading"
+						data-testid="sellos-market-valuation-run"
+						@click="runValuation"
+					>
+						Work out the range
+					</AppButton>
+				</div>
+				<Notice
+					v-if="valuationError"
+					class="mt-ui-md"
+					tone="warning"
+					title="Enter the carpet area"
+					testid="sellos-market-valuation-error"
+				>
+					{{ valuationError }}
+				</Notice>
+				<Notice
+					v-if="valuation && valuation.refused"
+					class="mt-ui-md"
+					tone="warning"
+					title="No range can be given"
+					testid="sellos-market-valuation-refusal"
+				>
+					{{ valuation.reason }}
+				</Notice>
+				<template v-if="valuation && !valuation.refused">
+					<dl class="mt-ui-md" data-testid="sellos-market-valuation-range">
+						<FieldGrid>
+							<ReadField label="Low">
+								<span
+									class="ui-text-strong"
+									data-testid="sellos-market-valuation-low"
+								>
+									{{ money(valuation.low) }}
+								</span>
+							</ReadField>
+							<ReadField label="Middle">
+								<span
+									class="ui-text-strong"
+									data-testid="sellos-market-valuation-middle"
+								>
+									{{ money(valuation.middle) }}
+								</span>
+							</ReadField>
+							<ReadField label="High">
+								<span
+									class="ui-text-strong"
+									data-testid="sellos-market-valuation-high"
+								>
+									{{ money(valuation.high) }}
+								</span>
+							</ReadField>
+							<ReadField label="Comparables used">
+								<span
+									data-testid="sellos-market-valuation-count"
+									class="ui-text-body"
+								>
+									{{ valuation.comparable_count }}
+								</span>
+							</ReadField>
+						</FieldGrid>
+					</dl>
+					<DataTable
+						class="mt-ui-md"
+						caption="Comparables used for the range"
+						:columns="rowColumns"
+						:rows="valuation.comparables"
+						row-key="record"
+						row-testid="sellos-market-valuation-row"
+						testid="sellos-market-valuation-rows"
+					>
+						<template #cell-registration_date="{ row }">
+							<CellText :value="formatDate(row.registration_date)" />
+						</template>
+						<template #cell-building_title="{ row }">
+							<NameCell :name="row.building_title" :detail="row.description" />
+						</template>
+						<template #cell-document_type="{ row }">
+							<CellText :value="row.document_type" />
+							<CellText muted :value="row.sale_kind" />
+						</template>
+						<template #cell-carpet_area_sqft="{ row }">
+							<CellText :value="`${row.carpet_area_sqft} sq ft`" />
+						</template>
+						<template #cell-floor="{ row }">
+							<CellText :value="row.floor === null ? '' : String(row.floor)" />
+						</template>
+						<template #cell-rate_psf="{ row }"
+							><CellText :value="rate(row.rate_psf)"
+						/></template>
+						<template #cell-consideration_amount="{ row }">
+							<CellText :value="money(row.consideration_amount)" />
+						</template>
+					</DataTable>
+				</template>
+				<p
+					v-if="valuation"
+					class="ui-text-small mt-ui-md"
+					data-testid="sellos-market-valuation-method"
+				>
+					Method: {{ valuation.method }}
+				</p>
+			</SectionCard>
+
+			<SectionCard
 				title="Comparables"
 				:help="
 					shown
@@ -372,6 +499,33 @@ const kindOptions = [
 	{ label: "Primary", value: "Primary" },
 	{ label: "Resale", value: "Resale" },
 ];
+
+const valuationArea = ref("");
+const valuationKind = ref("");
+const valuation = ref(null);
+const valuationError = ref("");
+const valuationLoading = ref(false);
+async function runValuation() {
+	valuationError.value = "";
+	valuation.value = null;
+	if (!(Number(valuationArea.value) > 0)) {
+		valuationError.value = "Enter the carpet area of the property in square feet.";
+		return;
+	}
+	valuationLoading.value = true;
+	try {
+		valuation.value = await marketApi.valuation(
+			kind,
+			name,
+			valuationArea.value,
+			valuationKind.value
+		);
+	} catch (e) {
+		valuationError.value = serverMessage(e, "The range could not be worked out.");
+	} finally {
+		valuationLoading.value = false;
+	}
+}
 
 const reckoner = computed(() => profile.value.reckoner);
 const unlinkedText = computed(() =>

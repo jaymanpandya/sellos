@@ -599,6 +599,12 @@ SAMPLE_CALLS = {
 	# SOS-P3-08: comparables and profiles of a building, and the ready reckoner load (control site only).
 	"sellos.intel.comparables_api.get_comparables": {"kind": "building", "name": "{spare_building}"},
 	"sellos.intel.comparables_api.get_market_profile": {"kind": "building", "name": "{spare_building}"},
+	# SOS-P3-09: the valuation range of a building.
+	"sellos.intel.comparables_api.get_valuation": {
+		"kind": "building",
+		"name": "{spare_building}",
+		"area_sqft": 800,
+	},
 	"sellos.intel.comparables_api.load_ready_reckoner": {"file_name": "p308-matrix-none.csv"},
 	# SOS-P3-12: the Index II names of one registration record, a Company Admin only.
 	"sellos.intel.party_names.get_party_names": {"source_record_id": "P105-none"},

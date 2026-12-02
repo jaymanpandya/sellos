@@ -174,3 +174,19 @@ menu of the Buildings screen) and the project profile (`/inventory/projects/<nam
   place that does. The feed that carries the control site's building level figures to a company site (a role checked API,
   SOS-SETUP-34 question 8) is not built by this task, so on a company site the tables are empty until it is, and every profile
   says "No market data yet" or "No registered sales yet". When the feed arrives, only `read_sales` changes.
+
+## Valuation range (SOS-P3-09)
+
+`sellos.intel.comparables_api.get_valuation(kind, name, area_sqft, sale_kind, as_of)` (Company Admin, Sales Manager, Agent) gives a low,
+middle and high price for a property of that carpet area in a building, project or micro market the user may read, and the card
+"Valuation range" on the market profile shows it. The method is in `sellos/intel/valuation.py` and is returned with every answer:
+
+* The comparables are the sales (SOS-P3-08) of the last 24 months up to the valuation date whose carpet area is within 25 percent of the
+  property's, and of the chosen kind (Primary or Resale) when one is chosen.
+* With fewer than 5 the answer is a refusal (`refused` is 1, `reason` says how many were found); no range is invented.
+* Otherwise the rates per square foot give the range: low is the 25th percentile, middle the median and high the 75th percentile
+  (linear interpolation), each times the carpet area and rounded to a rupee. The answer lists the comparables used.
+* **Back test.** `valuation.back_test` values each of 50 known sales (the synthetic golden file `intel/fixtures/valuation_golden.json`,
+  two buildings, written for this check) from the earlier sales of its own building, with the same `estimate` function, and reports the
+  error of the middle figure against the price. A sale with fewer than 5 earlier comparables is refused and not scored. The limit is a
+  median error of 10 percent (SOS-SETUP-34, question 9); the synthetic file gives about 4 percent. The check on real data is SOS-P3-13.
