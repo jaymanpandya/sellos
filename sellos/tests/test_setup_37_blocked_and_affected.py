@@ -272,12 +272,7 @@ TASKS_FOUR = """# Tasks
 - **Dependencies:** None
 """
 # gh for a loop that completes a task: one CI run on the commit, and it is green.
-FAKE_GH_GREEN = """#!/usr/bin/env bash
-case "$1 $2" in
-  "run list") echo 101 ;;
-  *) exit 0 ;;
-esac
-"""
+FAKE_GH_GREEN = loop_env.FAKE_GH_GREEN
 
 
 class ABlockedTaskDoesNotIdleTheLoop(loop_env.LoopSandbox):

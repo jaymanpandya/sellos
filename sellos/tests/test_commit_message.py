@@ -46,11 +46,8 @@ echo call >>"$FAKE_DIR/claude_calls"
 echo "work $(wc -l <"$FAKE_DIR/claude_calls" | tr -d ' ')" >>sellos/work.py
 echo "IMPLEMENTATION_READY: built it [skip ci] and [ci skip], skip-checks: true, ***NO_CI*** done"
 """
-# CI is green: one run for the commit, and watching it succeeds.
-GREEN_GH = """#!/usr/bin/env bash
-[ "$1 $2" = "run list" ] && echo 101
-exit 0
-"""
+# CI is green: one completed, successful run for the commit (SOS-LOOP: read from the run list).
+GREEN_GH = loop_env.FAKE_GH_GREEN
 
 
 class TheMarkersAreTakenOut(unittest.TestCase):

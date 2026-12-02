@@ -310,37 +310,92 @@ CI_RED_REASON=""
 CI_FAILED_IDS=""
 CI_ENV_REASON=""
 CI_FIRST_WAIT="${SELLOS_CI_FIRST_WAIT:-20}"
+# SOS-LOOP (2 December 2026): the loop stopped twice for a red CI that never was. It decided from the
+# exit code of `gh run watch --exit-status`, and that command also exits non-zero when gh itself fails
+# or gives up while the run is still going (runs 46898859376, 46898859495 and 46844952335 all ended
+# green, 27 to 32 minutes after the push, after the loop had stopped). Now the verdict comes only from
+# the run list for the exact commit (scripts/lib/ci_runs.py): red is a completed run whose conclusion
+# is failure. A queued or running run is waited for (SELLOS_CI_WAIT, 60 minutes). A gh error is
+# retried (SELLOS_CI_GH_RETRIES) and reported as "could not read CI", never as red. ci_green returns
+# 0 green, 1 red (CI_FAILED_IDS holds the failed runs) and 2 when CI could not be read (CI_READ_ERROR
+# says why). CI_STATUS_REPORT always holds the exact status and conclusion read for each run.
+CI_WAIT="${SELLOS_CI_WAIT:-3600}"
+CI_POLL="${SELLOS_CI_POLL:-30}"
+CI_APPEAR_WAIT="${SELLOS_CI_APPEAR_WAIT:-180}"
+CI_GH_RETRIES="${SELLOS_CI_GH_RETRIES:-8}"
+CI_RERUN_START_WAIT="${SELLOS_CI_RERUN_START_WAIT:-120}"
+CI_READ_ERROR=""
+CI_STATUS_REPORT=""
+CI_SHA=""
+ci_report_line() { printf '%s' "$CI_STATUS_REPORT" | tr '\n' ';'; }
 ci_green() {
-  local sha="$1" ids="" i=0 id rc=0 unstarted
+  local sha="$1" rerun="${2:-}" started=$SECONDS errs=0 seen_pending=0 json out verdict gh_err elapsed id unstarted
+  gh_err="$(mktemp)"
+  CI_SHA="$sha"
   CI_RED_REASON=""
   CI_FAILED_IDS=""
   CI_ENV_REASON=""
-  while [[ $i -lt 12 && -z "$ids" ]]; do
-    ids="$(gh run list --branch "$BRANCH" --commit "$sha" --json databaseId --jq '.[].databaseId' 2>/dev/null || true)"
-    [[ -z "$ids" ]] && sleep 10
-    i=$((i + 1))
-  done
-  if [[ -z "$ids" ]]; then
-    echo "No CI run found for $sha."
-    CI_ENV_REASON="no CI run was found for $sha (GitHub Actions did not start one)"
-    return 1
-  fi
-  sleep "$CI_FIRST_WAIT"
-  ids="$(gh run list --branch "$BRANCH" --commit "$sha" --json databaseId --jq '.[].databaseId' 2>/dev/null || echo "$ids")"
-  for id in $ids; do
-    if ! gh run watch "$id" --exit-status >/dev/null 2>&1; then
-      echo "CI run $id failed."
-      rc=1
-      CI_FAILED_IDS="${CI_FAILED_IDS:+$CI_FAILED_IDS }$id"
-      unstarted="$(python3 "$SCRIPT_DIR/lib/ci_minutes.py" never-started "$id" 2>/dev/null || true)"
-      if [[ -n "$unstarted" ]]; then
-        CI_RED_REASON="CI run $id: these jobs never started ($unstarted). The Actions minutes budget may be spent, or billing needs attention. This is not a code failure."
-        CI_ENV_REASON="$CI_RED_REASON"
-        echo "$CI_RED_REASON"
-      fi
+  CI_READ_ERROR=""
+  CI_STATUS_REPORT=""
+  while true; do
+    elapsed=$((SECONDS - started))
+    verdict=""
+    if json="$(gh run list --branch "$BRANCH" --commit "$sha" --limit 50 --json databaseId,status,conclusion,headSha,workflowName 2>"$gh_err")"; then
+      out="$(printf '%s' "$json" | python3 "$SCRIPT_DIR/lib/ci_runs.py" summarize "$sha" 2>/dev/null || true)"
+      verdict="$(printf '%s\n' "$out" | sed -n 1p)"
+      CI_STATUS_REPORT="$(printf '%s\n' "$out" | tail -n +3)"
     fi
+    if [[ -z "$verdict" || "$verdict" == unreadable ]]; then
+      errs=$((errs + 1))
+    else
+      errs=0
+    fi
+    [[ "$verdict" == pending ]] && seen_pending=1
+    # After a rerun the old result can still be listed for a moment: wait for the run to leave
+    # "completed", or give it CI_RERUN_START_WAIT seconds, before a completed state counts.
+    if [[ -n "$rerun" && "$seen_pending" -eq 0 && "$elapsed" -lt "$CI_RERUN_START_WAIT" ]]; then
+      case "$verdict" in green | red | unexpected) verdict=pending ;; esac
+    fi
+    case "$verdict" in
+      green)
+        if [[ "$elapsed" -ge "$CI_FIRST_WAIT" ]]; then rm -f "$gh_err"; return 0; fi ;;
+      red)
+        rm -f "$gh_err"
+        out="$(printf '%s\n' "$out" | sed -n 2p)"
+        CI_FAILED_IDS="$out"
+        echo "CI is red on $sha. It read: $(ci_report_line)"
+        for id in $CI_FAILED_IDS; do
+          unstarted="$(python3 "$SCRIPT_DIR/lib/ci_minutes.py" never-started "$id" 2>/dev/null || true)"
+          if [[ -n "$unstarted" ]]; then
+            CI_RED_REASON="CI run $id: these jobs never started ($unstarted). The Actions minutes budget may be spent, or billing needs attention. This is not a code failure."
+            CI_ENV_REASON="$CI_RED_REASON"
+            echo "$CI_RED_REASON"
+          fi
+        done
+        return 1 ;;
+      unexpected)
+        rm -f "$gh_err"
+        CI_READ_ERROR="could not read CI as green or red on $sha: every run is completed, none has the conclusion failure, and one did not pass. It read: $(ci_report_line)"
+        return 2 ;;
+      none)
+        if [[ "$elapsed" -ge "$CI_APPEAR_WAIT" ]]; then
+          rm -f "$gh_err"
+          CI_READ_ERROR="could not read CI on $sha: no run exists for that exact commit after ${CI_APPEAR_WAIT}s (GitHub Actions did not start one, or gh reads another repository)"
+          return 2
+        fi ;;
+    esac
+    if [[ "$errs" -ge "$CI_GH_RETRIES" ]]; then
+      CI_READ_ERROR="could not read CI on $sha: gh failed, or answered with something unreadable, $errs times in a row. gh said: $(head -c 300 "$gh_err" | tr '\n' ' ')${CI_STATUS_REPORT:+. The last state read: $(ci_report_line)}"
+      rm -f "$gh_err"
+      return 2
+    fi
+    if [[ "$elapsed" -ge "$CI_WAIT" ]]; then
+      CI_READ_ERROR="could not read CI on $sha: the runs were still not completed after ${CI_WAIT}s. It read: ${CI_STATUS_REPORT:-no run}"
+      rm -f "$gh_err"
+      return 2
+    fi
+    sleep "$CI_POLL"
   done
-  return $rc
 }
 
 # SOS-SETUP-38: a red CI on a head the loop pushed does not stop the loop when the loop can repair it.
@@ -419,18 +474,22 @@ $(sellos_redact_text "$(tail -n 30 "$log" | cut -c1-300)")"
 }
 
 # Rerun the failed jobs of CI_FAILED_IDS once and wait for them. 0 when every one is then green.
+# The result is read with ci_green, never from an exit code. 0 when every run is then green, 1 red,
+# 2 when CI could not be read (CI_READ_ERROR says why, and that is never "red").
 ci_rerun_failed() {
-  local id rc=0
-  [[ -n "$CI_FAILED_IDS" ]] || return 1
-  for id in $CI_FAILED_IDS; do
-    gh run rerun "$id" --failed >/dev/null 2>&1 || { echo "gh could not rerun CI run $id."; rc=1; continue; }
+  local id ids="$CI_FAILED_IDS"
+  if [[ -z "$ids" ]]; then
+    CI_READ_ERROR="could not rerun CI on $CI_SHA: no failed run is known. It read: ${CI_STATUS_REPORT:-nothing}"
+    return 2
+  fi
+  for id in $ids; do
+    if ! gh run rerun "$id" --failed >/dev/null 2>&1; then
+      echo "gh could not rerun CI run $id."
+      CI_READ_ERROR="could not read CI on $CI_SHA: gh could not rerun CI run $id. Its state was: $(ci_report_line)"
+      return 2
+    fi
   done
-  [[ "$rc" -eq 0 ]] || return 1
-  sleep "$CI_FIRST_WAIT"
-  for id in $CI_FAILED_IDS; do
-    gh run watch "$id" --exit-status >/dev/null 2>&1 || { echo "CI run $id is still red after its rerun."; rc=1; }
-  done
-  return $rc
+  ci_green "$CI_SHA" rerun
 }
 
 ci_notify() { "$SCRIPT_DIR/notify-telegram.sh" "SellOS loop: $1" || true; }
@@ -472,6 +531,16 @@ ci_record_flaky() {
   loop_commit -q -m "SOS-LOOP: flaky specs recorded in docs/FLAKY.md after CI went red on the flake counter alone ($1)" -- docs/FLAKY.md || true
 }
 
+# SOS-LOOP (2 December 2026): CI that could not be read is not red CI. Nothing is rerun and no repair
+# agent runs; the stop says exactly what was read for each run, and how to look at it.
+ci_stop_unreadable() {
+  local label="$1" sha="$2"
+  CI_STOP_CATEGORY=environment
+  CI_STOP_CAUSE="could not read CI on $sha ($label), which is not a failure of CI: ${CI_READ_ERROR#could not read CI}"
+  CI_STOP_NOTICE="Could not read CI on $label ($sha). This is not a red CI, so nothing was rerun or repaired. ${CI_READ_ERROR}. Stopping, nothing new started. Look at it with: gh run list --commit $(git rev-parse HEAD), then restart the loop."
+  ci_notify "$CI_STOP_NOTICE"
+}
+
 # ci_until_green <what was pushed, for the messages> <task id or ->
 ci_until_green() {
   local label="$1" task="$2" sha attempt=0 started=0 gate_exit response summary repair_log
@@ -479,15 +548,21 @@ ci_until_green() {
   CI_STOP_CAUSE=""
   CI_STOP_NOTICE=""
   sha="$(git rev-parse --short HEAD)"
-  ci_green "$(git rev-parse HEAD)" && return 0
+  local rc=0
+  ci_green "$(git rev-parse HEAD)" || rc=$?
+  [[ "$rc" -eq 0 ]] && return 0
+  [[ "$rc" -eq 2 ]] && { ci_stop_unreadable "$label" "$sha"; return 1; }
   while true; do
     ci_read_failures
     if [[ "$CI_KIND" == flake-counter ]]; then
       ci_notify "CI is red on $label ($sha) only because of the flake counter (no test failed on its own). No repair attempt is spent. Rerunning the failed jobs once."
-      if ci_rerun_failed; then
+      rc=0
+      ci_rerun_failed || rc=$?
+      if [[ "$rc" -eq 0 ]]; then
         ci_notify "CI is green on $label ($sha) after one rerun of the failed jobs. Going on."
         return 0
       fi
+      [[ "$rc" -eq 2 ]] && { ci_stop_unreadable "$label" "$sha"; return 1; }
       ci_read_failures
       if [[ "$CI_KIND" == flake-counter ]]; then
         ci_record_flaky "$sha" "$task"
@@ -498,19 +573,22 @@ ci_until_green() {
     if [[ "$CI_KIND" == environment* ]]; then
       local why="${CI_KIND#environment }"
       ci_notify "CI is red on $label ($sha), and the cause is outside the code: $why. Rerunning the failed jobs once."
-      if ci_rerun_failed; then
+      rc=0
+      ci_rerun_failed || rc=$?
+      if [[ "$rc" -eq 0 ]]; then
         ci_notify "CI is green on $label ($sha) after one rerun of the failed jobs. Going on."
         return 0
       fi
+      [[ "$rc" -eq 2 ]] && { ci_stop_unreadable "$label" "$sha"; return 1; }
       CI_STOP_CATEGORY=environment
       CI_STOP_CAUSE="CI red on $sha ($label) for a reason outside the code, still red after one rerun: $why"
-      CI_STOP_NOTICE="CI is still red on $label ($sha) after one rerun, and the cause is outside the code: $why. Stopping, nothing new started. Fix the runner, quota or network, then restart the loop."
+      CI_STOP_NOTICE="CI is still red on $label ($sha) after one rerun, and the cause is outside the code: $why. Stopping, nothing new started. CI read: $(ci_report_line). Fix the runner, quota or network, then restart the loop."
       return 1
     fi
     if [[ "$attempt" -ge "$MAX_CI_REPAIRS" ]]; then
       CI_STOP_CATEGORY=ci-red
       CI_STOP_CAUSE="CI still red on $sha ($label) after $attempt repair attempt(s): $(printf '%s\n' "$CI_FAILURES" | head -n 2 | tr '\n' ' ' | cut -c1-200)"
-      CI_STOP_NOTICE="CI is still red on $label ($sha) after $attempt repair attempt(s). Stopping, nothing new started. Still failing:
+      CI_STOP_NOTICE="CI is still red on $label ($sha) after $attempt repair attempt(s). Stopping, nothing new started. CI read: $(ci_report_line). Still failing:
 $CI_FAILURES"
       return 1
     fi
@@ -575,10 +653,13 @@ $(printf '%s' "$PUSH_ERROR" | head -c 3000)"
     fi
     sha="$(git rev-parse --short HEAD)"
     ci_notify "CI repair attempt $attempt of $MAX_CI_REPAIRS on $label passed the gate and is pushed as $sha. Waiting for CI."
-    if ci_green "$(git rev-parse HEAD)"; then
+    rc=0
+    ci_green "$(git rev-parse HEAD)" || rc=$?
+    if [[ "$rc" -eq 0 ]]; then
       ci_notify "CI is green on $sha after repair attempt $attempt. Going on."
       return 0
     fi
+    [[ "$rc" -eq 2 ]] && { ci_stop_unreadable "$label" "$sha"; return 1; }
   done
 }
 

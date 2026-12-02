@@ -23,12 +23,38 @@ TASK = loop_env.TASK
 FAKE_GH = """#!/usr/bin/env bash
 F="$FAKE_DIR"
 case "$1 $2" in
-  "run list") echo 101 ;;
+  "run list")
+    # SOS-LOOP (2 December 2026): the loop reads the run list for the exact commit. The first read of a
+    # commit takes the next result from ci_plan (green, red, env, flake, crash or cancelled). While
+    # $F/in_progress is above 0 each read counts it down and answers in_progress with no conclusion.
+    # $F/gh_fail counts down reads that fail like a gh error, $F/gh_always_fails fails every read,
+    # and $F/stale_only lists only the run of an older commit.
+    sha=""; while [ $# -gt 0 ]; do [ "$1" = --commit ] && sha="$2"; shift; done
+    echo "run list $sha" >>"$F/list_calls"
+    if [ -f "$F/gh_always_fails" ]; then echo "error connecting to api.github.com" >&2; exit 1; fi
+    f="$(cat "$F/gh_fail" 2>/dev/null || echo 0)"
+    if [ "$f" -gt 0 ]; then echo $((f - 1)) >"$F/gh_fail"; echo "HTTP 502: Bad Gateway" >&2; exit 1; fi
+    if [ -f "$F/stale_only" ]; then
+      printf '[{"databaseId":99,"status":"completed","conclusion":"failure","headSha":"0000000000000000000000000000000000000000","workflowName":"CI"}]\\n'; exit 0
+    fi
+    if [ ! -f "$F/run_$sha" ]; then
+      echo "$sha" >>"$F/ci_heads"
+      o="$(head -n 1 "$F/ci_plan")"; tail -n +2 "$F/ci_plan" >"$F/ci_plan.rest"; mv "$F/ci_plan.rest" "$F/ci_plan"
+      echo "${o:-green}" >"$F/run_$sha"; echo "${o:-green}" >"$F/ci_last"
+    fi
+    echo "$sha" >"$F/last_sha"
+    o="$(cat "$F/run_$sha")"
+    n="$(cat "$F/in_progress" 2>/dev/null || echo 0)"
+    if [ "$n" -gt 0 ]; then
+      echo $((n - 1)) >"$F/in_progress"; st=in_progress; conc=""
+    else
+      st=completed
+      case "$o" in green) conc=success ;; cancelled) conc=cancelled ;; *) conc=failure ;; esac
+    fi
+    printf '[{"databaseId":101,"status":"%s","conclusion":"%s","headSha":"%s","workflowName":"CI"},{"databaseId":102,"status":"completed","conclusion":"success","headSha":"%s","workflowName":"Linters"}]\\n' "$st" "$conc" "$sha" "$sha" ;;
   "run watch")
-    echo "$(git -C "$ORIGIN" rev-parse 1.0)" >>"$F/ci_heads"
-    o="$(head -n 1 "$F/ci_plan")"; tail -n +2 "$F/ci_plan" >"$F/ci_plan.rest"; mv "$F/ci_plan.rest" "$F/ci_plan"
-    echo "${o:-green}" >"$F/ci_last"
-    [ "${o:-green}" = green ] ;;
+    # The loop must never decide from this: it always fails, as it did on 2 December 2026 on a green run.
+    echo "$*" >>"$F/watch_calls"; exit 1 ;;
   "run view")
     # SOS-SETUP-43: while "$F/in_progress" holds a number above 0, the run is not complete: each status
     # poll counts it down, a log read says what GitHub says then and prints no log.
@@ -39,7 +65,13 @@ case "$1 $2" in
          if [ "$n" -gt 0 ]; then echo "run $3 is still in progress; logs will be available when it is complete"; exit 0; fi
          case "$(cat "$F/ci_last")" in env) cat "$F/env.log" ;; crash) cat "$F/crash.log" ;; flake) cat "$F/flake.log" ;; *) cat "$F/red.log" ;; esac ;;
     esac ;;
-  "run rerun") echo "$*" >>"$F/gh_reruns" ;;
+  "run rerun")
+    echo "$*" >>"$F/gh_reruns"
+    [ -f "$F/rerun_fails" ] && { echo "HTTP 403: Resource not accessible" >&2; exit 1; }
+    # A rerun takes the next result from ci_plan for the same commit.
+    sha="$(cat "$F/last_sha")"
+    o="$(head -n 1 "$F/ci_plan")"; tail -n +2 "$F/ci_plan" >"$F/ci_plan.rest"; mv "$F/ci_plan.rest" "$F/ci_plan"
+    echo "${o:-green}" >"$F/run_$sha"; echo "${o:-green}" >"$F/ci_last" ;;
   *) exit 0 ;;
 esac
 """
@@ -111,6 +143,7 @@ class CiSandbox(loop_env.LoopSandbox):
 			"SELLOS_CI_FIRST_WAIT": "0",
 			"SELLOS_CI_LOG_POLL": "0.2",
 			"SELLOS_CI_LOG_WAIT": "2",
+			"SELLOS_CI_WAIT": "2",
 		}
 		return self.run_loop(codes, max_runs=1, extra_env=env)
 
@@ -239,13 +272,96 @@ class ARunStillInProgressIsWaitedFor(CiSandbox):
 		self.assertIn("AssertionError: 'In Progress' != 'Not Started'", self.read("prompt-2"))
 		self.assertNotIn("still in progress", self.read("prompt-2"))
 
-	def test_a_log_that_never_arrives_is_not_a_repair_attempt(self):
+	def test_a_run_that_never_completes_is_not_a_repair_attempt_and_not_red(self):
+		# SOS-LOOP (2 December 2026): a run that is still going is not red, so it is neither rerun
+		# nor repaired. After the wait the loop stops, and says what it read.
 		self.write(self.fake / "in_progress", "1000\n")
 		code = self.run_ci([0], ["red", "green"])
 		self.assertEqual(code, 0, self.out)
-		self.assertEqual(self.calls("claude_calls"), 1, "no repair agent ran on a log nobody could read")
-		self.assertEqual(self.read("gh_reruns").splitlines(), ["run rerun 101 --failed"])
+		self.assertEqual(self.calls("claude_calls"), 1, "no repair agent ran on a run that never completed")
+		self.assertFalse((self.fake / "gh_reruns").exists(), "an unfinished run was rerun")
 		self.assertNotIn("Repair attempt", "\n".join(self.notices()))
+		self.assertIn("Could not read CI", self.notices()[-1])
+		self.assertIn("run 101 (CI): status=in_progress conclusion=(none)", self.notices()[-1])
+
+
+class TheWatcherDecidesFromTheRunsOfTheExactCommit(CiSandbox):
+	"""SOS-LOOP (2 December 2026): two stops for a red CI that never was (runs 46898859376 and
+	46898859495 on 97a3a9d, 46844952335 on f6882ca). The fake `gh run watch` always exits 1, as the real
+	one did, and every run in these tests ends the way GitHub says it did."""
+
+	def stopped_unreadable(self, *needles):
+		self.assertEqual(self.calls("claude_calls"), 1, "no repair agent ran")
+		self.assertFalse((self.fake / "gh_reruns").exists(), "CI that could not be read was rerun")
+		self.assertNotIn("Repair attempt", "\n".join(self.notices()))
+		self.assertNotIn("| ci-red |", self.ledger())
+		self.assertRegex(self.ledger(), r"\| SOS-X-1 \| environment \| could not read CI on [0-9a-f]+ ")
+		last = self.notices()[-1]
+		self.assertIn("Could not read CI", last)
+		self.assertIn("This is not a red CI", last)
+		for needle in needles:
+			self.assertIn(needle, last)
+
+	def test_a_watch_that_exits_non_zero_on_a_green_run_is_not_red(self):
+		code = self.run_ci([0], ["green"])
+		self.assertEqual(code, 0, self.out)
+		self.assertEqual(self.status(), "Complete", self.out)
+		self.assertEqual(self.calls("claude_calls"), 1)
+		self.assertFalse((self.fake / "watch_calls").exists(), "the loop still calls gh run watch")
+		self.assertNotIn("is red", self.out)
+
+	def test_a_run_in_progress_with_no_conclusion_is_waited_for(self):
+		self.write(self.fake / "in_progress", "4\n")
+		code = self.run_ci([0], ["green"])
+		self.assertEqual(code, 0, self.out)
+		self.assertEqual(self.status(), "Complete", self.out)
+		self.assertEqual(self.calls("claude_calls"), 1, "no repair for a run that was only in progress")
+		self.assertFalse((self.fake / "gh_reruns").exists())
+		self.assertGreaterEqual(self.calls("list_calls"), 5, "the run list was read until it completed")
+
+	def test_a_gh_error_is_retried_and_the_run_is_then_read(self):
+		self.write(self.fake / "gh_fail", "3\n")
+		code = self.run_ci([0], ["green"])
+		self.assertEqual(code, 0, self.out)
+		self.assertEqual(self.status(), "Complete", self.out)
+		self.assertEqual(self.calls("claude_calls"), 1)
+		self.assertFalse((self.fake / "gh_reruns").exists())
+
+	def test_a_gh_that_keeps_failing_is_could_not_read_ci_never_red(self):
+		self.write(self.fake / "gh_always_fails", "1\n")
+		code = self.run_ci([0], ["green"])
+		self.assertEqual(code, 0, self.out)
+		self.stopped_unreadable("gh failed, or answered with something unreadable, 8 times in a row")
+		self.assertIn("error connecting to api.github.com", self.notices()[-1])
+		self.assertEqual(self.calls("list_calls"), 8, "retried the configured number of times")
+
+	def test_a_run_of_an_older_commit_is_not_this_commits_run(self):
+		# The previous commit's run is red and listed; this commit has none yet. It is not read as red.
+		self.write(self.fake / "stale_only", "1\n")
+		code = self.run_ci([0], ["green"])
+		self.assertEqual(code, 0, self.out)
+		self.stopped_unreadable("no run exists for that exact commit")
+
+	def test_a_cancelled_run_is_reported_with_its_conclusion_and_is_not_red(self):
+		code = self.run_ci([0], ["cancelled"])
+		self.assertEqual(code, 0, self.out)
+		self.stopped_unreadable("run 101 (CI): status=completed conclusion=cancelled")
+
+	def test_a_rerun_that_gh_refuses_is_could_not_read_ci_not_red(self):
+		self.write(self.fake / "rerun_fails", "1\n")
+		code = self.run_ci([0], ["env", "green"])
+		self.assertEqual(code, 0, self.out)
+		self.assertEqual(self.calls("claude_calls"), 1)
+		self.assertRegex(self.ledger(), r"\| SOS-X-1 \| environment \| could not read CI on [0-9a-f]+ ")
+		last = self.notices()[-1]
+		self.assertIn("gh could not rerun CI run 101", last)
+		self.assertIn("run 101 (CI): status=completed conclusion=failure", last)
+
+	def test_a_real_red_stop_states_the_status_and_conclusion_it_read(self):
+		code = self.run_ci([0, 0, 0], ["red", "red", "red"])
+		self.assertEqual(code, 0, self.out)
+		self.assertIn("CI read: run 101 (CI): status=completed conclusion=failure", self.notices()[-1])
+		self.assertIn("run 102 (Linters): status=completed conclusion=success", self.notices()[-1])
 
 
 class StatusCommitsAreNotPushedAlone(CiSandbox):

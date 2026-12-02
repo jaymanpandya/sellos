@@ -65,6 +65,15 @@ FAKE_NOTIFY = """#!/usr/bin/env bash
 printf '%s\\n----\\n' "$1" >>"$FAKE_DIR/notifications"
 """
 FAKE_GH = "#!/usr/bin/env bash\nexit 0\n"
+# SOS-LOOP (2 December 2026): the loop reads the run list for the exact commit, never an exit code. A gh
+# for a loop that completes a task: one CI run on the commit it is asked about, and it is green.
+FAKE_GH_GREEN = """#!/usr/bin/env bash
+if [ "$1 $2" = "run list" ]; then
+  while [ $# -gt 0 ]; do [ "$1" = --commit ] && sha="$2"; shift; done
+  printf '[{"databaseId":101,"status":"completed","conclusion":"success","headSha":"%s","workflowName":"CI"}]\\n' "$sha"
+fi
+exit 0
+"""
 # SOS-SETUP-22: a fake macOS security command. It records its arguments, and finds the Keychain item
 # sellos_provisioner only while $FAKE_DIR/keychain exists. Only -w prints the value.
 FAKE_SECURITY = """#!/usr/bin/env bash
@@ -219,6 +228,12 @@ class Sandbox(unittest.TestCase):
 			"BENCH_GATE_POLL": "1",
 			# Never the real BuildOS reference copy (SOS-SETUP-21).
 			"SELLOS_BUILDOS_REFERENCE": str(self.root / "buildos-reference"),
+			# SOS-LOOP: the CI watcher polls fast and gives up fast in a test.
+			"SELLOS_CI_FIRST_WAIT": "0",
+			"SELLOS_CI_POLL": "0.1",
+			"SELLOS_CI_APPEAR_WAIT": "1",
+			"SELLOS_CI_WAIT": "5",
+			"SELLOS_CI_RERUN_START_WAIT": "0",
 			**GIT_ENV,
 		}
 		return env
@@ -260,6 +275,7 @@ class LoopSandbox(Sandbox):
 			"commit_message.py",
 			"gate_watch.py",
 			"push_retry.sh",
+			"ci_runs.py",
 		):
 			shutil.copy2(SCRIPTS / "lib" / name, self.repo / "scripts" / "lib" / name)
 		self.write(self.repo / "scripts/run-tests.sh", FAKE_GATE, 0o755)
