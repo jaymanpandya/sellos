@@ -309,6 +309,10 @@ SAMPLE_CALLS = {
 	"sellos.inventory.holds.save_hold_settings": {"unit_hold_hours": 48},
 	"sellos.crm.response_times.get_response_limits": {},
 	"sellos.crm.response_times.save_response_limits": {"unassigned_minutes": 10, "contact_minutes": 120},
+	"sellos.crm.daily_digest.get_digest_settings": {},  # SOS-P7-14
+	"sellos.crm.daily_digest.save_digest_settings": {"digest_time": "08:00"},
+	"sellos.crm.daily_digest.get_my_digest": {},
+	"sellos.crm.daily_digest.set_my_digest": {"digest_on": 1},
 	# SOS-P7-07: the spare project has a price list in force, a plan and one cost sheet of the spare unit.
 	"sellos.inventory.pricing.project_pricing": {"project": "{spare_project}"},
 	"sellos.inventory.pricing.save_price_list": {

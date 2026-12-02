@@ -228,6 +228,7 @@ scheduler_events = {
 	"cron": {
 		"*/5 * * * *": [
 			"sellos.crm.response_times.check_response_times",  # SOS-P7-13
+			"sellos.crm.daily_digest.send_due_digests",  # SOS-P7-14
 		],
 	},
 	"daily": [

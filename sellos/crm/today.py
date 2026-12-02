@@ -47,7 +47,7 @@ def _follow_up_rows(user, agents, now) -> list[dict]:
 	]
 
 
-def _new_lead_rows(agents) -> list[dict]:
+def _new_lead_rows(agents, user=None) -> list[dict]:
 	filters = {"archived": 0, "stage": pipeline.NEW}
 	if agents is not None:
 		filters["assigned_to"] = ["in", agents]
@@ -57,6 +57,7 @@ def _new_lead_rows(agents) -> list[dict]:
 		fields=["name", "lead_title", "client", "assigned_to", "stage", "creation"],
 		order_by="creation asc, name asc",
 		limit_page_length=MAX_NEW_LEADS,
+		user=user,
 	)
 	for row in rows:
 		row["lead"] = row.name
@@ -104,7 +105,7 @@ def today_view(user=None, now=None) -> dict:
 	scope, agents = _scope(user)
 	lists = {
 		"follow_ups": _follow_up_rows(user, agents, now),
-		"new_leads": _new_lead_rows(agents),
+		"new_leads": _new_lead_rows(agents, user),
 		"visits_today": _visit_rows(user, day),
 		"visits_tomorrow": _visit_rows(user, add_days(day, 1)),
 	}

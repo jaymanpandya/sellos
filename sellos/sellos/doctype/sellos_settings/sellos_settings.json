@@ -31,6 +31,7 @@
   "untouched_days",
   "response_unassigned_minutes",
   "response_contact_minutes",
+  "digest_time",
   "unit_hold_hours",
   "match_weight_budget",
   "match_weight_configuration",
@@ -108,6 +109,13 @@
    "label": "Minutes before an assigned lead with no contact is a missed response",
    "default": "120",
    "description": "An assigned lead with no call or activity logged this many minutes after its assignment alerts its agent (SOS-P7-13)."
+  },
+  {
+   "fieldname": "digest_time",
+   "fieldtype": "Time",
+   "label": "Time of the daily digest (India time)",
+   "default": "08:00:00",
+   "description": "Every morning at this time each agent, Sales Manager and Company Admin is sent their day by email (SOS-P7-14)."
   },
   {
    "fieldname": "setup_steps_done",

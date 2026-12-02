@@ -159,6 +159,7 @@ def _rows(start, end, user=None, now=None) -> list[dict]:
 		fields=VISIT_FIELDS,
 		order_by="visit_datetime asc, name asc",
 		limit_page_length=0,
+		user=user,
 	)
 	titles = {}
 	for lead in {row.lead for row in rows}:

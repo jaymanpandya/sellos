@@ -166,6 +166,7 @@ def list_follow_ups(user=None, status="Open", now=None, everyone=False) -> list[
 		filters=filters,
 		fields=["name", "lead", "title", "status", "due_date", "due_at", "assigned_to", "notes"],
 		limit_page_length=0,
+		user=user,
 	)
 	leads = {}
 	for lead in {row.lead for row in rows}:

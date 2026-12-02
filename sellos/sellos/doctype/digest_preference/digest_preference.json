@@ -1,0 +1,63 @@
+{
+ "actions": [],
+ "autoname": "field:user",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "digest_on",
+  "whatsapp_on",
+  "last_digest_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "The only person this switch belongs to (SOS-P7-14)."
+  },
+  {
+   "default": "1",
+   "fieldname": "digest_on",
+   "fieldtype": "Check",
+   "label": "Send me the daily digest by email",
+   "in_list_view": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "whatsapp_on",
+   "fieldtype": "Check",
+   "label": "Also send it on WhatsApp",
+   "description": "Never sent after a WhatsApp STOP, whatever Consent enforcement says."
+  },
+  {
+   "fieldname": "last_digest_on",
+   "fieldtype": "Datetime",
+   "label": "Last digest sent on",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Digest Preference",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -732,7 +732,12 @@ class TestRunsEndToEnd(FlowCase):
 		lead = self.stranger_says("hello")
 		today = frappe.utils.getdate()
 		rows = [
-			{"name": "MND-A", "lead": lead, "start_date": add_to_date(today, months=-12, days=20), "term_months": 12},
+			{
+				"name": "MND-A",
+				"lead": lead,
+				"start_date": add_to_date(today, months=-12, days=20),
+				"term_months": 12,
+			},
 			{"name": "MND-B", "lead": lead, "start_date": add_to_date(today, months=-1), "term_months": 12},
 		]
 		with patch(

@@ -200,6 +200,11 @@ MATRIX: dict[str, frozenset[str]] = {
 	# SOS-P7-13: the two response time limits.
 	"sellos.crm.response_times.get_response_limits": _ADMIN_ONLY,
 	"sellos.crm.response_times.save_response_limits": _ADMIN_ONLY,
+	# SOS-P7-14: the digest time, and each person's own digest switch.
+	"sellos.crm.daily_digest.get_digest_settings": _ADMIN_ONLY,
+	"sellos.crm.daily_digest.save_digest_settings": _ADMIN_ONLY,
+	"sellos.crm.daily_digest.get_my_digest": _LOGGERS,
+	"sellos.crm.daily_digest.set_my_digest": _LOGGERS,
 	# SOS-P7-07: price lists, payment plans and cost sheets. A Company Admin keeps the price lists, the payment
 	# plans and the percentages; an Agent reads them; an Agent or a Company Admin makes and reads cost sheets.
 	"sellos.inventory.pricing.project_pricing": _INVENTORY_READERS,

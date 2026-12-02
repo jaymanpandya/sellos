@@ -1687,7 +1687,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 3
 - **Dependencies:** SOS-P1-26, SOS-P6-11
-- **Status:** In Progress
+- **Status:** Complete
 
 ### SOS-P2-14: Onboard the first caller and start the baseline
 - **Epic:** Calling
