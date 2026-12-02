@@ -26,6 +26,9 @@ from sellos.access.roles import ROLES, ensure_roles
 from sellos.access.test_permission_matrix import import_all_sellos_modules, matrix_problems
 from sellos.crm import notifications
 from sellos.crm.pipeline import DEFAULT_STAGES
+from sellos.intel.legiscore import client as legiscore_client
+from sellos.intel.legiscore import runs as legiscore_runs
+from sellos.intel.legiscore.test_p3_14_legiscore import FAKE_KEY as LEGISCORE_FAKE_KEY
 from sellos.inventory import cost_sheet
 from sellos.reports.engine import ensure_default_definitions
 from sellos.telephony.settings import save_telephony_settings
@@ -163,6 +166,16 @@ SAMPLE_CALLS = {
 	"sellos.config.integrations.list_integrations": {},
 	"sellos.config.integrations.save_integration": {"provider": "legiscore", "values": {}},
 	"sellos.config.integrations.check_integration": {"provider": "legiscore"},
+	# SOS-P3-14: setUp saves a fake key and switches the site to the saved responses, so no call leaves the machine.
+	"sellos.intel.legiscore.api.get_market_data_panel": {},
+	"sellos.intel.legiscore.api.save_market_data_settings": {},
+	"sellos.intel.legiscore.api.refresh_market_credits": {},
+	"sellos.intel.legiscore.api.lookup_market_place": {"kind": "district", "name": "Pune"},
+	"sellos.intel.legiscore.api.estimate_market_run": {"searches": [{"district": "Pune"}]},
+	"sellos.intel.legiscore.api.start_market_run": {
+		"searches": [{"district": "Pune"}],
+		"confirmed_credits": 4,
+	},
 	"sellos.config.setup_wizard.save_profile": {"values": {"company_name": "P105 Realty"}},
 	"sellos.config.setup_wizard.save_branding": {"brand_color": "#0f4c35"},
 	# SOS-P1-07: a stage with leads is never deleted, and the test makes a lead, so the call keeps the
@@ -722,6 +735,13 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 		create_test_users()
 
 	def setUp(self):
+		# SOS-P3-14: a fake LegiScore key and the saved responses (the rollback in tearDown drops the key).
+		frappe.set_user("Administrator")
+		legiscore_runs.save_settings(
+			api_key=LEGISCORE_FAKE_KEY, monthly_budget=100, per_run_cap=10, credits_per_search=4
+		)
+		frappe.cache.set_value(legiscore_client.FIXTURE_SWITCH, 1)
+		self.addCleanup(frappe.cache.delete_value, legiscore_client.FIXTURE_SWITCH)
 		frappe.set_user(TEST_USERS[ADMIN]["email"])
 		client = frappe.get_doc(
 			{
