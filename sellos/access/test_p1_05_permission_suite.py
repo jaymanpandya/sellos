@@ -557,6 +557,10 @@ SAMPLE_CALLS = {
 	"sellos.telephony.dnd.do_not_call_summary": {},
 	# SOS-P3-02: the raw transaction table, read on the control site only.
 	"sellos.intel.api.list_raw_transactions": {},
+	# SOS-P3-05: the matcher's review queue and a reviewer's decision (a record that does not exist is refused
+	# as a validation error, which the suite accepts).
+	"sellos.intel.match_api.list_match_review": {},
+	"sellos.intel.match_api.decide_match": {"raw_transaction": "P305 No Such Match"},
 	# SOS-P3-04: micro markets and buildings, on spare ones the setUp makes. The split, the merge and the archive
 	# each use their own spare markets, so one call never takes another's away.
 	"sellos.intel.buildings_api.list_micro_markets": {},
