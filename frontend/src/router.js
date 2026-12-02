@@ -47,6 +47,7 @@ const InventoryPage = () => import("./pages/InventoryPage.vue");
 const ListingsPage = () => import("./pages/ListingsPage.vue");
 const ImportInventoryPage = () => import("./pages/ImportInventoryPage.vue");
 const ProjectPage = () => import("./pages/ProjectPage.vue");
+const MarketProfilePage = () => import("./pages/MarketProfilePage.vue");
 const CostSheetPage = () => import("./pages/CostSheetPage.vue");
 const TenantsPage = () => import("./pages/TenantsPage.vue");
 const PartnerReportsPage = () => import("./pages/PartnerReportsPage.vue");
@@ -263,6 +264,29 @@ export function createAppRouter() {
 				name: "listings",
 				component: ListingsPage,
 				meta: { area: "inventory", title: "Listings", crumb: "Inventory" },
+			},
+			// SOS-P3-08: the market profile of a building and of a project.
+			{
+				path: "/inventory/buildings/:name/market",
+				name: "building-market",
+				component: MarketProfilePage,
+				meta: {
+					area: "inventory",
+					title: "Building market profile",
+					crumb: "Inventory",
+					kind: "building",
+				},
+			},
+			{
+				path: "/inventory/projects/:name/market",
+				name: "project-market",
+				component: MarketProfilePage,
+				meta: {
+					area: "inventory",
+					title: "Project market profile",
+					crumb: "Inventory",
+					kind: "project",
+				},
 			},
 			{
 				path: "/inventory/projects/:name",

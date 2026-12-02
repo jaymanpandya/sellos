@@ -1,0 +1,87 @@
+{
+ "actions": [],
+ "autoname": "field:rate_key",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rate_key",
+  "locality",
+  "property_type",
+  "rate_psf",
+  "effective_from",
+  "source_file",
+  "loaded_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "rate_key",
+   "fieldtype": "Data",
+   "label": "Key",
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "locality",
+   "fieldtype": "Data",
+   "label": "Locality",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "property_type",
+   "fieldtype": "Data",
+   "label": "Property type",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rate_psf",
+   "fieldtype": "Float",
+   "label": "Rate per sq ft (Rs)",
+   "reqd": 1,
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Effective from",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source_file",
+   "fieldtype": "Data",
+   "label": "Source file",
+   "read_only": 1
+  },
+  {
+   "fieldname": "loaded_at",
+   "fieldtype": "Datetime",
+   "label": "Loaded at",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Ready Reckoner Rate",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Platform Admin",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

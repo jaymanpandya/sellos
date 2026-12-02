@@ -961,6 +961,8 @@ def seed_regression_data():
 	  the buildings API, with a seed list of Regression Tower One and Regression Tower Two (both Needs review, with
 	  Regression Tower One carrying a CTS number and a RERA number to correct) and Regression Tower Confirmed,
 	  which the Company Admin confirmed. The Agent watches Regression Tower Confirmed (SOS-P3-11, through the watch API).
+	  Regression Tower Confirmed is linked to market data (SOS-P3-08): a platform building in Regression Locality with
+	  three registered sales, 40, 200 and 500 days old, and a ready reckoner rate, so its market profile has figures.
 
 	Each task that adds data to the product adds its data here and updates this list.
 	Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
@@ -997,6 +999,7 @@ def seed_regression_data():
 		_seed_client_views(admin, agent_one)
 		_seed_inbound_opt_in()
 		_seed_buildings(admin)
+		_seed_market_profile(admin)
 		return _regression_summary()
 
 	def make(user, title, client_type, seed, source, assigned_to=None, **client_extra):
@@ -1139,6 +1142,7 @@ def seed_regression_data():
 	_seed_client_views(admin, agent_one)
 	_seed_inbound_opt_in()
 	_seed_buildings(admin)
+	_seed_market_profile(admin)
 	_seed_whatsapp(admin, agent_one)
 	_seed_campaign_forms(admin)
 	_seed_report_definitions()
@@ -4951,6 +4955,145 @@ def _seed_buildings(admin):
 	with _as_user(TEST_USERS["agent"]["email"]):  # SOS-P3-11: the agent watches the confirmed building
 		watch_api.watch_building(done["name"])
 	frappe.db.commit()  # nosemgrep
+
+
+MARKET_SALES = (
+	# (days ago, rate per sq ft, carpet area, document type, description)
+	(40, 20000, 800, "Agreement for Sale", "Flat 1402, 14th floor"),
+	(200, 22000, 1000, "Sale Deed", "Flat 301, 3rd floor"),
+	(500, 16000, 600, "Sale Deed", "Flat 502, Floor 5"),
+)
+GATE_SOURCE_PREFIX = "Gate Market Source "
+GATE_PLATFORM_PREFIX = "Gate Platform "
+GATE_LOCALITY_PREFIX = "Gate Locality "
+
+
+def _link_market_data(building, label, locality, source_name):
+	"""Link a company building to a platform building with three registered sales and a ready reckoner rate
+	(SOS-P3-08). The sales go through the raw table and the normaliser as in production, are matched to the
+	platform building the way the matcher records it, and get their rates from the nightly job's own function."""
+	from datetime import timedelta
+
+	from sellos.intel import buildings_api, normalise_store, rates_store, raw_store, reckoner
+	from sellos.intel.adapters import FIELDS
+
+	source = frappe.get_doc(
+		{
+			"doctype": "Market Source",
+			"source_name": source_name,
+			"adapter": "File",
+			"file_name": "none.csv",
+			"frequency": "Daily",
+			"enabled": 0,
+		}
+	).insert(ignore_permissions=True)
+	platform = frappe.get_doc(
+		{
+			"doctype": "Platform Building",
+			"building_name": f"{label} platform",
+			"area_name": locality,
+			"source": "Test",
+		}
+	).insert(ignore_permissions=True)
+	for n, (days, rate, area, document_type, description) in enumerate(MARKET_SALES, start=1):
+		row = dict.fromkeys(FIELDS, "")
+		row.update(
+			source_record_id=f"{label}-{n}",
+			registration_date=str(frappe.utils.add_days(frappe.utils.today(), -days)),
+			document_type=document_type,
+			locality=locality,
+			property_description=description,
+			area_sqft=str(area),
+			consideration_amount=str(rate * area),
+		)
+		raw_store.store(source.name, [(row, row)])
+	normalise_store.normalise_pending(source.name)
+	now = frappe.utils.now_datetime()
+	for name in frappe.get_all("Normalised Transaction", filters={"source": source.name}, pluck="name"):
+		frappe.get_doc(
+			{
+				"doctype": "Transaction Match",
+				"raw_transaction": name,
+				"status": "Matched",
+				"platform_building": platform.name,
+				"confidence": 1.0,
+				"matcher_version": "fixture",
+				"matched_at": now,
+			}
+		).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Outlier Flag",
+				"raw_transaction": name,
+				"flagged": 0,
+				"rules_version": "fixture",
+				"flagged_at": now,
+			}
+		).insert(ignore_permissions=True)
+	rates_store.compute_rates()
+	key = reckoner.rate_key(locality, "Residential", "2020-01-01")
+	frappe.get_doc(
+		{
+			"doctype": "Ready Reckoner Rate",
+			"rate_key": key,
+			"locality": locality,
+			"property_type": "Residential",
+			"rate_psf": 18000,
+			"effective_from": "2020-01-01",
+			"source_file": "fixture.csv",
+			"loaded_at": now,
+		}
+	).insert(ignore_permissions=True)
+	with _as_user(TEST_USERS["company_admin"]["email"]):
+		buildings_api.correct_building(building, {"platform_building": platform.name})
+
+
+def _seed_market_profile(admin):
+	"""Regression Tower Confirmed gets market data (SOS-P3-08). Safe to run again."""
+	if frappe.db.exists("Market Source", "Regression Market Source"):
+		return
+	building = frappe.db.get_value("Building", {"building_name": "Regression Tower Confirmed"})
+	if not building:
+		return
+	_link_market_data(building, "Regression", "Regression Locality", "Regression Market Source")
+	frappe.db.commit()  # nosemgrep
+
+
+def seed_market_profile():
+	"""A building linked to market data, for the market profile spec (tests only, SOS-P3-08), made through the
+	same helper as the regression data. remove_gate_market takes it away. Returns its name and figures."""
+	from sellos.intel import buildings_api
+
+	_test_users()
+	tag = frappe.generate_hash(length=6)
+	with _as_user(TEST_USERS["company_admin"]["email"]):
+		name = f"{GATE_BUILDING_PREFIX}{tag} Market"
+		building = buildings_api.save_building(values={"building_name": name})["name"]
+	_link_market_data(
+		building, f"{GATE_PLATFORM_PREFIX}{tag}", f"{GATE_LOCALITY_PREFIX}{tag}", f"{GATE_SOURCE_PREFIX}{tag}"
+	)
+	frappe.db.commit()  # nosemgrep
+	return {"building": building, "name": name}
+
+
+def remove_gate_market():
+	"""Remove what the market profile spec committed (tests only, SOS-P3-08). Nothing is deleted through the app,
+	so this goes to the tables."""
+	sources = frappe.get_all(
+		"Market Source", filters={"source_name": ["like", f"{GATE_SOURCE_PREFIX}%"]}, pluck="name"
+	)
+	names = frappe.get_all(
+		"Normalised Transaction", filters={"source": ["in", sources or [""]]}, pluck="name"
+	)
+	for doctype in ("Transaction Rate", "Transaction Match", "Outlier Flag"):
+		frappe.db.delete(doctype, {"raw_transaction": ["in", names or [""]]})
+	for doctype in ("Normaliser Review", "Normalised Transaction", "Raw Transaction", "Market Source Run"):
+		frappe.db.delete(doctype, {"source": ["in", sources or [""]]})
+	frappe.db.delete("Market Source", {"name": ["in", sources or [""]]})
+	frappe.db.delete("Platform Building", {"building_name": ["like", f"{GATE_PLATFORM_PREFIX}%"]})
+	frappe.db.delete("Ready Reckoner Rate", {"locality": ["like", f"{GATE_LOCALITY_PREFIX}%"]})
+	frappe.db.commit()  # nosemgrep
+	return remove_gate_buildings()
 
 
 def seed_building_review():

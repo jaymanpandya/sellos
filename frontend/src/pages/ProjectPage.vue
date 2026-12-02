@@ -21,6 +21,18 @@
 				</template>
 				<template #actions>
 					<AppButton
+						variant="link"
+						data-testid="sellos-project-market"
+						@click="
+							router.push({
+								name: 'project-market',
+								params: { name: route.params.name },
+							})
+						"
+					>
+						Market profile
+					</AppButton>
+					<AppButton
 						v-if="canEdit"
 						type="button"
 						variant="primary"

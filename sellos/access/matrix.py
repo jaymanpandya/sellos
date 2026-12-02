@@ -366,6 +366,10 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.watch_api.list_watched_buildings": frozenset({AGENT}),
 	"sellos.intel.watch_api.watch_building": frozenset({AGENT}),
 	"sellos.intel.watch_api.unwatch_building": frozenset({AGENT}),
+	# SOS-P3-08: comparables and building and project profiles, read by the company roles that see buildings.
+	"sellos.intel.comparables_api.get_comparables": frozenset({COMPANY_ADMIN, AGENT, SALES_MANAGER}),
+	"sellos.intel.comparables_api.get_market_profile": frozenset({COMPANY_ADMIN, AGENT, SALES_MANAGER}),
+	"sellos.intel.comparables_api.load_ready_reckoner": frozenset({PLATFORM_ADMIN}),
 	"sellos.telephony.settings.get_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.save_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.check_connection": _ADMIN_ONLY,

@@ -190,6 +190,8 @@ on a company site, because the data scope above is "none".
 | `sellos.intel.buildings_api.load_platform_master` (SOS-P3-04, seeds the platform master of buildings from a file or the shipped sample. It answers on the control site only) | Platform Admin |
 | `sellos.intel.party_names.get_party_names` (SOS-P3-12, POST only so the log row is kept, the Index II buyer and seller names of one registration record. Never searchable; every view is logged with who, when and which record, never the names; names are kept five years. The Party Name DocType grants no role any permission, so no generic call returns a name) | Company Admin |
 | `sellos.intel.watch_api.list_watched_buildings`, `watch_building`, `unwatch_building` (SOS-P3-11, an Agent watches and unwatches buildings and sees the ones they watch. Each call acts on the signed in user only. A new registration in a watched building makes an in app and an email alert, at most one for each building every 24 hours, with no party's name or price) | Agent |
+| `sellos.intel.comparables_api.get_comparables`, `get_market_profile` (SOS-P3-08, the registered sales near a building, project or micro market under filters on area, floor, date and type, and the five year trend, volume, resale against primary and price against the ready reckoner. Each call also checks that the signed in user may read the building, project or micro market asked for. Figures only; no party's name is returned) | Company Admin, Sales Manager, Agent |
+| `sellos.intel.comparables_api.load_ready_reckoner` (SOS-P3-08, loads the ready reckoner rates from a file in the private files folder through the file adapter. It answers on the control site only) | Platform Admin |
 
 Each story that adds a method adds a row here.
 

@@ -1,0 +1,22 @@
+import { apiRequest } from "../api";
+
+// Comparables and market profiles (SOS-P3-08). Each call is one whitelisted method; the server checks the role
+// and that the signed in user may read the building or project.
+const call = (method, params = {}) =>
+	apiRequest({
+		url: `/api/method/sellos.intel.comparables_api.${method}`,
+		method: "GET",
+		params,
+	});
+
+export const marketApi = {
+	profile: (kind, name) => call("get_market_profile", { kind, name }),
+	comparables: (kind, name, filters = {}, start = 0, pageLength = 25) =>
+		call("get_comparables", {
+			kind,
+			name,
+			filters: JSON.stringify(filters),
+			start,
+			page_length: pageLength,
+		}),
+};

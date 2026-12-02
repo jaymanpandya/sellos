@@ -66,6 +66,7 @@
 			:empty-text="emptyText"
 			empty-icon="lucide-building-2"
 			:row-clickable="canReview"
+			:actions="rowActions"
 			testid="sellos-buildings-table"
 			row-testid="sellos-building-row"
 			:row-attrs="(row) => ({ 'data-status': row.status })"
@@ -302,6 +303,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 
 import AppButton from "../components/AppButton.vue";
 import CellText from "../components/CellText.vue";
@@ -338,6 +340,16 @@ const identifierLabels = {
 	au_plan: "Plan",
 };
 const identifiers = Object.keys(identifierLabels);
+
+const router = useRouter();
+// SOS-P3-08: every reader of buildings opens a building's market profile from the row menu.
+const rowActions = (row) => [
+	{
+		label: "Market profile",
+		icon: "lucide-chart-line",
+		onClick: () => router.push({ name: "building-market", params: { name: row.name } }),
+	},
+];
 
 const isAdmin = computed(() => session.roles.includes("SellOS Company Admin"));
 const isAgent = computed(() => session.roles.includes("SellOS Agent"));

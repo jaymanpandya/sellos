@@ -39,6 +39,7 @@ def resolve(file_name) -> Path:
 @adapters.register
 class FileAdapter(SourceAdapter):
 	kind = "File"
+	required = adapters.REQUIRED  # the CSV header names every file must have
 
 	def __init__(self, config=None):
 		super().__init__(config)
@@ -69,11 +70,11 @@ class FileAdapter(SourceAdapter):
 			raise SourceError("The JSON file must be a list of records, or an object with a records list.")
 		return data
 
-	@staticmethod
-	def _from_csv(text):
+	@classmethod
+	def _from_csv(cls, text):
 		reader = csv.DictReader(io.StringIO(text))
 		names = set(reader.fieldnames or [])
-		missing = [name for name in adapters.REQUIRED if name not in names]
+		missing = [name for name in cls.required if name not in names]
 		if missing:
 			raise SourceError("The CSV header is missing: " + ", ".join(missing))
 		return list(reader)

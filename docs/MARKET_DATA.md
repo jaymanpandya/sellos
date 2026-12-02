@@ -145,3 +145,32 @@ outlier check cleared count; every other record keeps its rate and says why it w
 `sellos.intel.rates`. A run is a Market Job Run. It is repeatable (a second run for the same date changes
 nothing), and it fails, and alerts every enabled Platform Admin (event "Market job failed"), on an error or when it
 takes longer than the 2 hour window.
+
+## Comparables and profiles (SOS-P3-08)
+
+`sellos.intel.comparables_api.get_comparables` and `get_market_profile` (Company Admin, Sales Manager, Agent) answer for a
+building, a project or a micro market; the screens are the building profile (`/inventory/buildings/<name>/market`, from the row
+menu of the Buildings screen) and the project profile (`/inventory/projects/<name>/market`, from the project page).
+
+* **Comparables.** A registration the matcher tied to a platform building and the outlier check cleared, with its rate per
+  square foot (SOS-P3-07), where the document type is a sale. `intel/fixtures/sale_kinds.json` says which are: an agreement
+  for sale is Primary, a sale deed is Resale; a gift, mortgage or lease is not a comparable. Filters: carpet area
+  (`min_area`, `max_area`), floor (`min_floor`, `max_floor`, read from the property description; a record with no readable
+  floor is left out when a floor filter is given), date (`from_date`, `to_date`) and type (`sale_kind`, `document_type`).
+  Unknown filters are refused. A page is at most 100 rows. No party's name is read or returned.
+* **Profile.** Five periods of twelve months ending today: sale count, median rate, total consideration and the change on the
+  older period; the five year change; resale against primary (median rates, five years); the market rate (median of the last
+  twelve months, or of five years when there is no sale in twelve) against the ready reckoner rate for the locality of the
+  platform building (`area_name`), as a percent. The maths is in `sellos/intel/profiles.py`.
+* **Every figure links to its records.** Each figure carries `link`, the filters that return exactly the sales behind it
+  (the screen shows them in the comparables list), and the reckoner figure names its rate record and the file it came from.
+* **Ready reckoner.** `sellos.intel.reckoner.load_ready_reckoner(file_name)` (Platform Admin, control site only, POST) reads a
+  CSV or JSON file from the control site's private files folder through the file adapter (`ReckonerFileAdapter` is a
+  `FileAdapter` with its own columns: `locality`, `property_type`, `rate`, `unit` sqft or sqm, `effective_from`). A rate per
+  square metre is stored per square foot. Each row is a Ready Reckoner Rate; loading a file again changes nothing, a new
+  year's rate is a new row, and the rate in force on a date is the latest one on or before it. `intel/fixtures/ready_reckoner_sample.csv`
+  is the sample the tests use; the real file is Jayman's.
+* **Where the rows are read.** `comparables.read_sales` reads the market data tables of the site it runs on, and is the only
+  place that does. The feed that carries the control site's building level figures to a company site (a role checked API,
+  SOS-SETUP-34 question 8) is not built by this task, so on a company site the tables are empty until it is, and every profile
+  says "No market data yet" or "No registered sales yet". When the feed arrives, only `read_sales` changes.
