@@ -2211,7 +2211,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 8
 - **Dependencies:** SOS-P3-14, SOS-P3-02, SOS-P3-03
-- **Status:** Not Started
+- **Status:** In Progress
 
 ### SOS-P3-16: Build the LegiScore adapter for Maharashtra RERA projects and sold inventory snapshots
 - **Epic:** Market intelligence
