@@ -1,0 +1,147 @@
+{
+ "actions": [],
+ "autoname": "format:BRS-{#####}",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "platform_building",
+  "window",
+  "as_of",
+  "sale_count",
+  "median_rate",
+  "mean_rate",
+  "min_rate",
+  "max_rate",
+  "prior_sale_count",
+  "prior_median_rate",
+  "has_trend",
+  "trend_pct",
+  "latest_sale",
+  "computed_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "platform_building",
+   "fieldtype": "Link",
+   "label": "Building",
+   "read_only": 1,
+   "options": "Platform Building",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "window",
+   "fieldtype": "Select",
+   "label": "Window (months)",
+   "read_only": 1,
+   "options": "3\n6\n12\nAll",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "as_of",
+   "fieldtype": "Date",
+   "label": "As of",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "sale_count",
+   "fieldtype": "Int",
+   "label": "Sales",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "median_rate",
+   "fieldtype": "Float",
+   "label": "Median rate per sq ft (Rs)",
+   "read_only": 1,
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "mean_rate",
+   "fieldtype": "Float",
+   "label": "Mean rate per sq ft (Rs)",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "min_rate",
+   "fieldtype": "Float",
+   "label": "Lowest rate (Rs)",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "max_rate",
+   "fieldtype": "Float",
+   "label": "Highest rate (Rs)",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "prior_sale_count",
+   "fieldtype": "Int",
+   "label": "Sales in the previous window",
+   "read_only": 1
+  },
+  {
+   "fieldname": "prior_median_rate",
+   "fieldtype": "Float",
+   "label": "Previous window median (Rs)",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "has_trend",
+   "fieldtype": "Check",
+   "label": "Has a trend",
+   "read_only": 1
+  },
+  {
+   "fieldname": "trend_pct",
+   "fieldtype": "Float",
+   "label": "Trend (%)",
+   "read_only": 1,
+   "precision": "2",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "latest_sale",
+   "fieldtype": "Date",
+   "label": "Latest sale",
+   "read_only": 1
+  },
+  {
+   "fieldname": "computed_at",
+   "fieldtype": "Datetime",
+   "label": "Computed at",
+   "read_only": 1,
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Building Rate Stat",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Platform Admin",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

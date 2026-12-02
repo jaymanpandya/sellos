@@ -134,3 +134,14 @@ Australia (only India's data adapter is built for 1 January).
 * **Review.** The Buildings screen lists the buildings with name, CTS, RERA and micro market. A Company Admin or Agent corrects
   a field (a Building Correction keeps the field, old and new value, who and when) or confirms the building. Only Confirmed
   buildings are returned by `buildings.confirmed_buildings`, which is what the Property Matcher and the roll ups use.
+
+## Nightly figures (SOS-P3-07)
+
+`sellos.intel.nightly.run_nightly`, hooked to the daily scheduler on the control site, computes the rate per
+square foot of every normalised record (Transaction Rate), then for each platform building the median, mean, lowest
+and highest rate of its sales over rolling 3, 6 and 12 months and over all time, with the trend against the
+previous window of the same length (Building Rate Stat). Only records the matcher matched to a building and the
+outlier check cleared count; every other record keeps its rate and says why it was left out. The maths is in
+`sellos.intel.rates`. A run is a Market Job Run. It is repeatable (a second run for the same date changes
+nothing), and it fails, and alerts every enabled Platform Admin (event "Market job failed"), on an error or when it
+takes longer than the 2 hour window.

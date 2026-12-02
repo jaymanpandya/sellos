@@ -1,0 +1,110 @@
+{
+ "actions": [],
+ "autoname": "field:raw_transaction",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "raw_transaction",
+  "platform_building",
+  "registration_date",
+  "carpet_area_sqft",
+  "consideration_amount",
+  "rate_psf",
+  "included",
+  "excluded_because",
+  "computed_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "raw_transaction",
+   "fieldtype": "Link",
+   "label": "Raw transaction",
+   "read_only": 1,
+   "options": "Raw Transaction",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "platform_building",
+   "fieldtype": "Link",
+   "label": "Building",
+   "read_only": 1,
+   "options": "Platform Building",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "registration_date",
+   "fieldtype": "Date",
+   "label": "Registration date",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "carpet_area_sqft",
+   "fieldtype": "Float",
+   "label": "Carpet area (sq ft)",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "consideration_amount",
+   "fieldtype": "Float",
+   "label": "Consideration (Rs)",
+   "read_only": 1,
+   "precision": "2"
+  },
+  {
+   "fieldname": "rate_psf",
+   "fieldtype": "Float",
+   "label": "Rate per sq ft (Rs)",
+   "read_only": 1,
+   "precision": "2",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "included",
+   "fieldtype": "Check",
+   "label": "In statistics",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "excluded_because",
+   "fieldtype": "Data",
+   "label": "Left out because",
+   "read_only": 1
+  },
+  {
+   "fieldname": "computed_at",
+   "fieldtype": "Datetime",
+   "label": "Computed at",
+   "read_only": 1,
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Transaction Rate",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Platform Admin",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
