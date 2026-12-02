@@ -561,6 +561,8 @@ SAMPLE_CALLS = {
 	# as a validation error, which the suite accepts).
 	"sellos.intel.match_api.list_match_review": {},
 	"sellos.intel.match_api.decide_match": {"raw_transaction": "P305 No Such Match"},
+	# SOS-P3-06: the comparable transactions with their outlier flags.
+	"sellos.intel.outlier_api.list_comparable_transactions": {},
 	# SOS-P3-04: micro markets and buildings, on spare ones the setUp makes. The split, the merge and the archive
 	# each use their own spare markets, so one call never takes another's away.
 	"sellos.intel.buildings_api.list_micro_markets": {},

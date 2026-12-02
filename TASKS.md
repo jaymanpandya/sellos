@@ -2010,7 +2010,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 5
 - **Dependencies:** SOS-P3-05
-- **Status:** In Progress
+- **Status:** Complete
 
 ### SOS-P3-07: Build the nightly jobs
 - **Epic:** Market intelligence
