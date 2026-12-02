@@ -1,0 +1,41 @@
+{
+ "actions": [],
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "asked_by",
+  "asked_on",
+  "question",
+  "answer",
+  "refused",
+  "refusal_reason",
+  "tools_used",
+  "records",
+  "model"
+ ],
+ "fields": [
+  {"fieldname": "asked_by", "fieldtype": "Data", "label": "Asked by", "read_only": 1, "reqd": 1},
+  {"fieldname": "asked_on", "fieldtype": "Datetime", "label": "Asked on", "read_only": 1, "reqd": 1},
+  {"fieldname": "question", "fieldtype": "Small Text", "label": "Question", "read_only": 1},
+  {"fieldname": "answer", "fieldtype": "Long Text", "label": "Answer", "read_only": 1},
+  {"default": "0", "fieldname": "refused", "fieldtype": "Check", "label": "Refused", "read_only": 1},
+  {"fieldname": "refusal_reason", "fieldtype": "Data", "label": "Refusal reason", "read_only": 1},
+  {"fieldname": "tools_used", "fieldtype": "Long Text", "label": "Tools used", "read_only": 1, "description": "JSON: each tool the model called and what it asked for."},
+  {"fieldname": "records", "fieldtype": "Long Text", "label": "Records cited", "read_only": 1, "description": "JSON: the records behind the answer. Never a party name."},
+  {"fieldname": "model", "fieldtype": "Data", "label": "Model", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Assistant Question",
+ "owner": "Administrator",
+ "permissions": [
+  {"read": 1, "role": "SellOS Company Admin"}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

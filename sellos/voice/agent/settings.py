@@ -26,6 +26,7 @@ def _state() -> dict:
 		"tts_provider": settings.tts_provider,
 		"llm_provider": settings.llm_provider,
 		"voice_agent_model": settings.model,
+		"assistant_model": doc.assistant_model or "",  # SOS-P3-10
 		"tts_voice": settings.voice,
 		"disclosure_line": settings.disclosure_raw,  # raw: saving never bakes the name in
 		"keyterms": settings.keyterms,
@@ -48,6 +49,7 @@ def save_voice_agent_settings(
 	tts_provider=None,
 	llm_provider=None,
 	voice_agent_model=None,
+	assistant_model=None,
 	tts_voice=None,
 	disclosure_line=None,
 	keyterms=None,
@@ -70,6 +72,8 @@ def save_voice_agent_settings(
 		doc.set(field, name)
 	if voice_agent_model is not None:
 		doc.voice_agent_model = str(voice_agent_model).strip()
+	if assistant_model is not None:
+		doc.assistant_model = str(assistant_model).strip()
 	if tts_voice is not None:
 		doc.tts_voice = str(tts_voice).strip()
 	if disclosure_line is not None:

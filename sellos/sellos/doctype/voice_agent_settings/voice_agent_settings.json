@@ -8,6 +8,7 @@
   "tts_provider",
   "llm_provider",
   "voice_agent_model",
+  "assistant_model",
   "tts_voice",
   "disclosure_line",
   "keyterms",
@@ -41,6 +42,12 @@
    "fieldtype": "Data",
    "label": "Voice agent model",
    "description": "The model the voice agent speaks with: a fast Anthropic model, or the Sarvam chat model name when the provider is sarvam. SOS-N21 chooses."
+  },
+  {
+   "fieldname": "assistant_model",
+   "fieldtype": "Data",
+   "label": "Assistant model",
+   "description": "The Anthropic model the agent assistant answers with (SOS-P3-10): the stronger one SOS-N21 chooses. It uses the Anthropic key below. Empty means the assistant is off."
   },
   {
    "fieldname": "tts_voice",

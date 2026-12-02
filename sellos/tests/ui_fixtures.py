@@ -5052,8 +5052,19 @@ def _link_market_data(building, label, locality, source_name, sales=MARKET_SALES
 		buildings_api.correct_building(building, {"platform_building": platform.name})
 
 
+def _seed_assistant(admin):
+	"""The market assistant answers with the planned fake model on this site (SOS-P3-10): the Company Admin
+	saves the Assistant model "fake" through the settings API, which only a site that allows tests honours.
+	Safe to run again."""
+	from sellos.voice.agent import settings
+
+	with _as_user(admin):
+		settings.save_voice_agent_settings(assistant_model="fake")
+
+
 def _seed_market_profile(admin):
 	"""Regression Tower Confirmed gets market data (SOS-P3-08). Safe to run again."""
+	_seed_assistant(admin)
 	if frappe.db.exists("Market Source", "Regression Market Source"):
 		return
 	building = frappe.db.get_value("Building", {"building_name": "Regression Tower Confirmed"})
@@ -5182,6 +5193,23 @@ def seed_attached_comparables():
 		"lead_title": lead["lead_title"],
 		"mandate": mandate,
 	}
+
+
+def set_assistant_model(value="fake"):
+	"""Set the Assistant model (tests only, SOS-P3-10) and say what it was. The spec sets "fake" and puts back."""
+	old = frappe.db.get_single_value("Voice Agent Settings", "assistant_model") or ""
+	frappe.db.set_single_value("Voice Agent Settings", "assistant_model", value or "")
+	frappe.db.commit()  # nosemgrep
+	return {"previous": old}
+
+
+def remove_assistant_questions():
+	"""Remove the questions the assistant spec logged (tests only, SOS-P3-10). A logged question is never deleted
+	through the app, so this goes to the table."""
+	for text in ("%Gate Tower %", "%Gate Nowhere %", "%Regression Tower%", "%Regression Nowhere %"):
+		frappe.db.delete("Assistant Question", {"question": ["like", text]})
+	frappe.db.commit()  # nosemgrep
+	return {"removed": 1}
 
 
 def set_comparables_licence(on=1):

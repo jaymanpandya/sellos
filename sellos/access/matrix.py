@@ -373,6 +373,8 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.comparables_api.get_valuation": frozenset({COMPANY_ADMIN, AGENT, SALES_MANAGER}),
 	# SOS-P4-07: comparables and the valuation range on a listing and a mandate.
 	"sellos.intel.comparables_api.get_attached_comparables": frozenset({COMPANY_ADMIN, AGENT, SALES_MANAGER}),
+	# SOS-P3-10: the agent assistant.
+	"sellos.intel.assistant.ask_assistant": frozenset({COMPANY_ADMIN, AGENT, SALES_MANAGER}),
 	"sellos.intel.comparables_api.load_ready_reckoner": frozenset({PLATFORM_ADMIN}),
 	"sellos.telephony.settings.get_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.save_telephony_settings": _ADMIN_ONLY,

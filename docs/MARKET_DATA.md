@@ -207,3 +207,26 @@ action of the Listings screen (a drawer) and the card of the same name on the Ov
   Off, and only the Platform Admin may change it. When Off, `get_attached_comparables` answers only `{"licensed": 0}`, the Listings
   overview says `comparables_licensed: 0` so the row action is not drawn, the mandate card is not drawn, and `get_comparables`,
   `get_market_profile` and `get_valuation` are refused. Nothing else is stored or changed.
+
+## The agent assistant (SOS-P3-10, `sellos/intel/assistant.py`, `assistant_tools.py`, `assistant_model.py`)
+
+`sellos.intel.assistant.ask_assistant(question)` (Company Admin, Sales Manager, Agent) answers a market question in plain language. The
+screen is **Market assistant** at `/inventory/assistant`, opened from the Buildings screen ("Ask the assistant").
+
+* **Only through query tools.** The model may call `find_building`, `building_profile`, `recent_sales` and `valuation_range`, which read
+  the same market data, under the same role and record checks, as the comparables API. A model that answers without calling a tool is
+  overruled with a fixed refusal.
+* **Every answer cites records.** The records are those the tools returned (the building, with the link to its market profile, and the
+  Transaction Rate of each sale named), not the model's own words.
+* **No guessing.** When no tool read a figure (an unknown building, a building not linked to market data, too few sales for a range, or only
+  `find_building` ran) the answer is the tools' own refusal and the model's text is dropped, so a figure it invented never reaches the screen.
+* **Party names.** The `party_names` tool is offered to a Company Admin only and goes through `get_party_names` (SOS-P3-12), which logs the
+  view. No other tool returns a name. The logged answer of a question that showed names is withheld.
+* **Logged.** Every question writes an Assistant Question row (who, when, the question, the answer, whether it was refused and why, the tools
+  run, the records cited, the model). A Company Admin may read the rows; nobody deletes one.
+* **The model.** One adapter (`assistant_model.py`): `AnthropicModel` for the live run, `FakeModel` (scripted tool calls) for the tests, and
+  `PlannedFakeModel` for the browser specs on a site that allows tests (Assistant model "fake"). The model is the setting **Assistant model**
+  (Voice Agent Settings, saved with `save_voice_agent_settings(assistant_model=...)`) and the key is the encrypted Anthropic key of the
+  same settings, or the environment variable `ANTHROPIC_API_KEY`: one Anthropic account for the assistant and the voice agent. The real
+  adapter refuses to build under the test runner. The run with the real model is SOS-P3-10L.
+* **The data licence.** When the switch of SOS-P4-07 is Off, the assistant is refused.

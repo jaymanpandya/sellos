@@ -48,6 +48,7 @@ const ListingsPage = () => import("./pages/ListingsPage.vue");
 const ImportInventoryPage = () => import("./pages/ImportInventoryPage.vue");
 const ProjectPage = () => import("./pages/ProjectPage.vue");
 const MarketProfilePage = () => import("./pages/MarketProfilePage.vue");
+const AssistantPage = () => import("./pages/AssistantPage.vue");
 const CostSheetPage = () => import("./pages/CostSheetPage.vue");
 const TenantsPage = () => import("./pages/TenantsPage.vue");
 const PartnerReportsPage = () => import("./pages/PartnerReportsPage.vue");
@@ -276,6 +277,13 @@ export function createAppRouter() {
 					crumb: "Inventory",
 					kind: "building",
 				},
+			},
+			// SOS-P3-10: the market assistant.
+			{
+				path: "/inventory/assistant",
+				name: "assistant",
+				component: AssistantPage,
+				meta: { area: "inventory", title: "Market assistant", crumb: "Inventory" },
 			},
 			{
 				path: "/inventory/projects/:name/market",

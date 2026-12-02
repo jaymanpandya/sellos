@@ -610,6 +610,8 @@ SAMPLE_CALLS = {
 		"doctype": "Listing",
 		"name": "{spare_listing}",
 	},
+	# SOS-P3-10: under the test runner no real model is built, so an allowed role gets a logged refusal.
+	"sellos.intel.assistant.ask_assistant": {"question": "Matrix check"},
 	"sellos.intel.comparables_api.load_ready_reckoner": {"file_name": "p308-matrix-none.csv"},
 	# SOS-P3-12: the Index II names of one registration record, a Company Admin only.
 	"sellos.intel.party_names.get_party_names": {"source_record_id": "P105-none"},

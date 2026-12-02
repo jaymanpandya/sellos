@@ -7,6 +7,13 @@
 				icon="lucide-building-2"
 			>
 				<AppButton
+					type="button"
+					data-testid="sellos-buildings-assistant"
+					@click="router.push('/inventory/assistant')"
+				>
+					Ask the assistant
+				</AppButton>
+				<AppButton
 					v-if="isAdmin"
 					type="button"
 					data-testid="sellos-buildings-load"
