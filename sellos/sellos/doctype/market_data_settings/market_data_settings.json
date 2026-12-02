@@ -1,0 +1,37 @@
+{
+ "actions": [],
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "comparables_allowed"
+ ],
+ "fields": [
+  {
+   "default": "1",
+   "description": "The data licence switch. On by default for data SellOS owns. When Off, comparables and valuation ranges are hidden everywhere.",
+   "fieldname": "comparables_allowed",
+   "fieldtype": "Check",
+   "label": "Show comparables"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Market Data Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "SellOS Platform Admin",
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

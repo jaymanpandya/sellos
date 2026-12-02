@@ -91,6 +91,9 @@
 					</dl>
 				</SectionCard>
 
+				<!-- SOS-P4-07: the comparables and the valuation range of the seller's property. -->
+				<AttachedComparables doctype="Mandate" :name="mandate.name" />
+
 				<SectionCard v-if="mandate.renewals.length" title="Renewals">
 					<ul class="space-y-1" data-testid="sellos-mandate-renewals">
 						<li
@@ -311,6 +314,7 @@ import StatusBadge from "../components/StatusBadge.vue";
 import { readFileBase64 } from "../company/partnersApi";
 import { serverMessage } from "../crm/crmApi";
 import { mandateApi } from "../crm/mandatesApi";
+import AttachedComparables from "../intel/AttachedComparables.vue";
 import { formatDate, formatWhen } from "../format";
 
 // One mandate (SOS-P4-05). There is no call that returns a single mandate, so the page loads the list the Mandates

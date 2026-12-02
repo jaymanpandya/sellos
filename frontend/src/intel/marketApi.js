@@ -13,6 +13,9 @@ export const marketApi = {
 	// SOS-P3-09: the valuation range of a carpet area.
 	valuation: (kind, name, areaSqft, saleKind = "") =>
 		call("get_valuation", { kind, name, area_sqft: areaSqft, sale_kind: saleKind }),
+	// SOS-P4-07: the comparables and the valuation range of a Listing or a Mandate (only `licensed: 0` when the
+	// data licence switch is Off).
+	attached: (doctype, name) => call("get_attached_comparables", { doctype, name }),
 	profile: (kind, name) => call("get_market_profile", { kind, name }),
 	comparables: (kind, name, filters = {}, start = 0, pageLength = 25) =>
 		call("get_comparables", {

@@ -963,6 +963,9 @@ def seed_regression_data():
 	  which the Company Admin confirmed. The Agent watches Regression Tower Confirmed (SOS-P3-11, through the watch API).
 	  Regression Tower Confirmed is linked to market data (SOS-P3-08): a platform building in Regression Locality with
 	  three registered sales, 40, 200 and 500 days old, and a ready reckoner rate, so its market profile has figures.
+	  Comparables on a listing and a mandate (SOS-P4-07): the property Regression Seller One Flat (780 sq ft) is in
+	  Regression Tower Confirmed, so the Draft mandate of Regression Seller One and the new Direct draft listing
+	  Regression Market Listing (that property) show its three sales and "Only 3 comparable sales found".
 	  Three sales are too few for a valuation range (SOS-P3-09), so its valuation shows the refusal.
 
 	Each task that adds data to the product adds its data here and updates this list.
@@ -5057,7 +5060,25 @@ def _seed_market_profile(admin):
 	if not building:
 		return
 	_link_market_data(building, "Regression", "Regression Locality", "Regression Market Source")
+	_seed_attached_comparables(admin)
 	frappe.db.commit()  # nosemgrep
+
+
+def _seed_attached_comparables(admin):
+	"""Comparables on a listing and a mandate (SOS-P4-07): the property Regression Seller One Flat (the Draft
+	mandate's property, 780 sq ft) is in Regression Tower Confirmed, and the Direct listing Regression Market
+	Listing offers it. Made through the inventory and listing APIs. Safe to run again."""
+	from sellos.inventory import api as inventory
+	from sellos.inventory import listings
+
+	prop = frappe.db.get_value("Property", {"title": f"{REGRESSION_PREFIX}Seller One Flat"}, "name")
+	if not prop or frappe.db.exists("Listing", {"title": "Regression Market Listing"}):
+		return
+	with _as_user(admin):
+		inventory.save_property({"building_name": "Regression Tower Confirmed"}, prop)
+		listings.save_listing(
+			{"title": "Regression Market Listing", "listing_type": "Direct", "property": prop}
+		)
 
 
 def seed_market_profile():
@@ -5108,6 +5129,82 @@ def seed_market_valuation():
 	)
 	frappe.db.commit()  # nosemgrep
 	return {"building": building, "name": name}
+
+
+def seed_attached_comparables():
+	"""A known building with its three sales, a property in it (800 sq ft), a Direct listing of the property and
+	a seller whose property it is with a Draft mandate, for the comparables on listings and mandates spec (tests
+	only, SOS-P4-07), made through the production APIs. remove_gate_attached takes it away. Returns the names."""
+	from sellos.crm import api as crm
+	from sellos.inventory import api as inventory
+	from sellos.inventory import listings, mandates
+
+	made = seed_market_profile()
+	tag = made["name"].split(" ")[-2]
+	agent = TEST_USERS["agent"]["email"]
+	with _as_user(agent):
+		prop = inventory.save_property(
+			{
+				"title": f"Gate Property {tag}",
+				"property_type": "Apartment",
+				"city": "Mumbai",
+				"building_name": made["name"],
+				"carpet_area": 800,
+			}
+		)["name"]
+		listings.save_listing(
+			{"title": f"Gate Market Listing {tag}", "listing_type": "Direct", "property": prop}
+		)["name"]
+		client = crm.save_client(
+			values={
+				"client_name": f"Gate Seller Market {tag}",
+				"client_type": "Seller",
+				"phone": phones.in_mobile(145),
+			}
+		)
+		lead = crm.save_lead(
+			values={
+				"client": client["name"],
+				"source": "Referral",
+				"pipeline": "Seller",
+				"assigned_to": agent,
+				"property": prop,
+			}
+		)["lead"]
+		mandate = mandates.save_mandate(
+			{"lead": lead["name"], "mandate_type": "Exclusive", "term_months": 6, "fee_percent": 1.5}
+		)["name"]
+	frappe.db.commit()  # nosemgrep
+	return {
+		**made,
+		"property": prop,
+		"listing": f"Gate Market Listing {tag}",
+		"lead_title": lead["lead_title"],
+		"mandate": mandate,
+	}
+
+
+def set_comparables_licence(on=1):
+	"""Turn the data licence switch On or Off (tests only, SOS-P4-07). The spec turns it Off and restores On."""
+	frappe.db.set_single_value("Market Data Settings", "comparables_allowed", 1 if int(on) else 0)
+	frappe.db.commit()  # nosemgrep
+	return {"on": 1 if int(on) else 0}
+
+
+def remove_gate_attached():
+	"""Remove what the comparables spec committed (tests only, SOS-P4-07): the gate mandate, listing and
+	property, then the market data and the seller through their own removers."""
+	names = frappe.get_all("Property", filters={"title": ["like", "Gate Property %"]}, pluck="name")
+	leads = frappe.get_all("Lead", filters={"property": ["in", names or [""]]}, pluck="name")
+	_remove_mandates(leads)
+	listings = frappe.get_all("Listing", filters={"title": ["like", "Gate Market Listing %"]}, pluck="name")
+	for doctype, group in (("Listing", listings), ("Property", names)):
+		frappe.db.delete("Version", {"ref_doctype": doctype, "docname": ["in", group or [""]]})
+		frappe.db.delete("Inventory Status Change", {"parent": ["in", group or [""]]})
+		frappe.db.delete(doctype, {"name": ["in", group or [""]]})
+	frappe.db.commit()  # nosemgrep
+	remove_seeded_leads()
+	return remove_gate_market()
 
 
 def remove_gate_market():

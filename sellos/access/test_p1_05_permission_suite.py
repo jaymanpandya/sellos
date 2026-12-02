@@ -605,6 +605,11 @@ SAMPLE_CALLS = {
 		"name": "{spare_building}",
 		"area_sqft": 800,
 	},
+	# SOS-P4-07: comparables on a listing.
+	"sellos.intel.comparables_api.get_attached_comparables": {
+		"doctype": "Listing",
+		"name": "{spare_listing}",
+	},
 	"sellos.intel.comparables_api.load_ready_reckoner": {"file_name": "p308-matrix-none.csv"},
 	# SOS-P3-12: the Index II names of one registration record, a Company Admin only.
 	"sellos.intel.party_names.get_party_names": {"source_record_id": "P105-none"},

@@ -190,3 +190,20 @@ middle and high price for a property of that carpet area in a building, project 
   two buildings, written for this check) from the earlier sales of its own building, with the same `estimate` function, and reports the
   error of the middle figure against the price. A sale with fewer than 5 earlier comparables is refused and not scored. The limit is a
   median error of 10 percent (SOS-SETUP-34, question 9); the synthetic file gives about 4 percent. The check on real data is SOS-P3-13.
+
+## Comparables on listings and mandates, and the data licence switch (SOS-P4-07)
+
+`sellos.intel.comparables_api.get_attached_comparables(doctype, name)` (Company Admin, Sales Manager, Agent) answers for a Listing or a
+Mandate the signed in user may read, and `sellos/intel/attached.py` does the work. The screens are the "Comparables and valuation" row
+action of the Listings screen (a drawer) and the card of the same name on the Overview tab of the mandate page.
+
+* **Where the data is read.** A listing of a unit reads its project (the project's buildings) with the unit's carpet area; a listing of a
+  property reads the company building of the same name as the property's `building_name`, with its carpet area. A mandate reads the
+  property of its seller lead the same way. When neither names a building or project on this site the answer says so and shows nothing.
+* **What comes back.** The comparables (the first 10, with `total`), each with its record id (`record`, the Transaction Rate), the
+  registration document number and `building_link`, the building the screen opens (its market profile, where each figure links to its
+  records); and the valuation range of SOS-P3-09 for the property's area, with its method, or its refusal when fewer than 5 sales exist.
+* **The licence switch.** `Market Data Settings.comparables_allowed` (a single record, field "Show comparables") is On unless it is saved
+  Off, and only the Platform Admin may change it. When Off, `get_attached_comparables` answers only `{"licensed": 0}`, the Listings
+  overview says `comparables_licensed: 0` so the row action is not drawn, the mandate card is not drawn, and `get_comparables`,
+  `get_market_profile` and `get_valuation` are refused. Nothing else is stored or changed.

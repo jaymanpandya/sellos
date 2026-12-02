@@ -12,6 +12,7 @@ from frappe import _
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN, SALES_MANAGER
+from sellos.intel.attached import licence_allows
 from sellos.inventory.base import AVAILABLE, HELD
 from sellos.sellos.doctype.listing.listing import LISTING_TYPES
 
@@ -94,6 +95,7 @@ def _overview(include_archived=False) -> dict:
 		"can_edit": any(role in frappe.get_roles() for role in EDITORS),
 		"can_archive": COMPANY_ADMIN in frappe.get_roles(),
 		"listing_types": list(LISTING_TYPES),
+		"comparables_licensed": 1 if licence_allows() else 0,  # SOS-P4-07: the data licence switch
 		"units": _offerable("Unit"),
 		"properties": _offerable("Property"),
 	}

@@ -124,6 +124,19 @@
 			</ul>
 		</FormDrawer>
 
+		<!-- The comparables and the valuation range of a listing, from the row menu (SOS-P4-07). -->
+		<FormDrawer
+			:open="Boolean(compared)"
+			:title="compared ? `Comparables: ${compared.title}` : 'Comparables'"
+			submit-label="Done"
+			testid="sellos-listing-comparables-drawer"
+			submit-testid="sellos-listing-comparables-done"
+			@close="compared = null"
+			@submit="compared = null"
+		>
+			<AttachedComparables v-if="compared" doctype="Listing" :name="compared.name" />
+		</FormDrawer>
+
 		<!-- The leads a published listing suits, from the row menu. -->
 		<FormDrawer
 			:open="Boolean(suited)"
@@ -223,6 +236,7 @@ import { formatBudget, formatWhen } from "../format";
 import ListCard from "../components/ListCard.vue";
 import ListingMedia from "../inventory/ListingMedia.vue";
 import SuitedLeads from "../inventory/SuitedLeads.vue";
+import AttachedComparables from "../intel/AttachedComparables.vue";
 import { listingApi } from "../inventory/inventoryApi";
 
 // Listings (SOS-P4-02). Every change is made on the server and the list read back, so what is shown is what
@@ -233,6 +247,7 @@ const properties = ref([]);
 const listingTypes = ref([]);
 const canEdit = ref(false);
 const canArchive = ref(false);
+const comparablesLicensed = ref(false);
 const error = ref("");
 const notice = ref("");
 const loadError = ref("");
@@ -281,6 +296,7 @@ const columns = [
 // Every listing action is in the row menu (docs/DESIGN_SYSTEM.md, "Lists", rule c).
 const history = ref(null);
 const suited = ref(null);
+const compared = ref(null);
 const listingActions = (row) => [
 	{
 		label: `Photos and videos (${row.media_count})`,
@@ -309,6 +325,9 @@ const listingActions = (row) => [
 		  ]
 		: []),
 	...(row.published ? [{ label: "Leads this suits", onClick: () => (suited.value = row) }] : []),
+	...(comparablesLicensed.value
+		? [{ label: "Comparables and valuation", onClick: () => (compared.value = row) }]
+		: []),
 	{ label: "Change history", onClick: () => (history.value = row) },
 	...(canEdit.value && canArchive.value
 		? [
@@ -375,6 +394,7 @@ function show(data) {
 	listingTypes.value = data.listing_types;
 	canEdit.value = data.can_edit;
 	canArchive.value = data.can_archive;
+	comparablesLicensed.value = Boolean(data.comparables_licensed);
 }
 
 async function load() {
