@@ -9,6 +9,7 @@ export const ICONS = {
 	sellers: "lucide-user-round-check",
 	mandates: "lucide-file-signature",
 	"mandates-ending": "lucide-calendar-clock",
+	"whats-new": "lucide-sparkles",
 	deals: "lucide-handshake",
 	inventory: "lucide-building",
 	"inventory-import": "lucide-package-plus",

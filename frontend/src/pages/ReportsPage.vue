@@ -550,7 +550,15 @@ const groupColumns = computed(() => [
 		: []),
 ]);
 // Every row action is in the row menu (docs/DESIGN_SYSTEM.md, "Lists", rule c).
-const groupActions = (row) => [{ label: "Records", onClick: () => open(row.label, row.group) }];
+// Choosing Records drops the records of the previous row at once, because the new ones load after the menu
+// has closed; until then no stale row can be read or clicked.
+const groupActions = (row) => [
+	{
+		label: "Records",
+		onSelect: () => (drill.value = null),
+		onClick: () => open(row.label, row.group),
+	},
+];
 const recordActions = (row) =>
 	row.lead ? [{ label: "Open lead", onClick: () => router.push(`/crm/leads/${row.lead}`) }] : [];
 const scheduleActions = (row) => [

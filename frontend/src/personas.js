@@ -112,6 +112,8 @@ export const PERSONAS = [
 				area: "company",
 			},
 			{ key: "assignment", label: "Assignment", to: "/company/assignment", area: "company" },
+			// SOS-LOOP: the finished tasks and where to see each.
+			{ key: "whats-new", label: "What's new", to: "/company/whats-new", area: "company" },
 			// SOS-P4-11: a form per campaign, to copy onto the company's website.
 			{
 				key: "campaign-forms",

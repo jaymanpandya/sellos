@@ -29,6 +29,7 @@ const WhatsAppSetupPage = () => import("./pages/WhatsAppSetupPage.vue");
 const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
+const WhatsNewPage = () => import("./pages/WhatsNewPage.vue");
 const CampaignFormsPage = () => import("./pages/CampaignFormsPage.vue");
 const AssignmentRulesPage = () => import("./pages/AssignmentRulesPage.vue");
 const TeamReportPage = () => import("./pages/TeamReportPage.vue");
@@ -310,6 +311,13 @@ export function createAppRouter() {
 				name: "partner-firm",
 				component: PartnerFirmPage,
 				meta: { area: "partner", title: "Your firm" },
+			},
+			{
+				// SOS-LOOP: the finished tasks and where to see each.
+				path: "/company/whats-new",
+				name: "whats-new",
+				component: WhatsNewPage,
+				meta: { area: "company", title: "What's new" },
 			},
 			{
 				// SOS-P4-11: the Company Admin builds a form per campaign and copies it onto the website.

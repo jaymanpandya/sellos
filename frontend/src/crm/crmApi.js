@@ -23,6 +23,12 @@ export const campaignFormsApi = {
 	rotateKey: () => callForms("rotate_campaign_key"),
 };
 
+// SOS-LOOP: what is new, for the Company Admin.
+export const whatsNewApi = {
+	list: () =>
+		apiRequest({ url: "/api/method/sellos.crm.whats_new.list_whats_new", method: "POST" }),
+};
+
 export const crmApi = {
 	listLeads: (search = "", includeArchived = 0, filters = {}) =>
 		call("list_leads", { search, include_archived: includeArchived, ...filters }),

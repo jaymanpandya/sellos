@@ -301,6 +301,7 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.crm.campaign_forms.restore_campaign_form": _ADMIN_ONLY,
 	"sellos.crm.campaign_forms.campaign_form_snippets": _ADMIN_ONLY,
 	"sellos.crm.campaign_forms.rotate_campaign_key": _ADMIN_ONLY,
+	"sellos.crm.whats_new.list_whats_new": _ADMIN_ONLY,  # SOS-LOOP
 	"sellos.inventory.listings_feed.get_listings_feed_settings": _ADMIN_ONLY,  # SOS-P4-08
 	"sellos.inventory.listings_feed.rotate_listings_key": _ADMIN_ONLY,
 	"sellos.inventory.listings_feed.save_listings_webhook": _ADMIN_ONLY,

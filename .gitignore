@@ -60,3 +60,6 @@ frontend/components.d.ts
 
 # Cypress failure screenshots (screenshotOnRunFailure), made by every failing run
 cypress/screenshots/
+
+# built by scripts/lib/whats_new.py (scripts/refresh-demo.sh)
+sellos/whats_new.json

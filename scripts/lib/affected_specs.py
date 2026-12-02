@@ -97,6 +97,11 @@ def changed_functions(app, base, path):
 	return changed
 
 
+def import_stem(path):
+	"""frontend/src/personas.js -> personas, the way a spec writes the import (no extension)."""
+	return re.sub(r"\.(vue|js|ts)$", "", path[len("frontend/src/") :])
+
+
 def module_of(path):
 	return path[: -len(".py")].replace("/", ".")
 
@@ -121,7 +126,15 @@ def affected(app, base, changed):
 		text = spec.read_text(encoding="utf-8")
 		used = (set(TESTID_BY_HELPER.findall(text)) | set(TESTID_IN_SPEC.findall(text))) & ids
 		called = {m for m in methods if re.search(re.escape(m) + r"(?![A-Za-z0-9_])", text)}
-		if not used and not called:
+		# SOS-LOOP: a spec that imports a changed frontend module (shell_navigation.cy.js imports
+		# frontend/src/personas) is affected, since it reads that file's data, not a test id in it.
+		imported = {
+			path
+			for path in changed
+			if FRONTEND.match(path)
+			and re.search(r"frontend/src/" + re.escape(import_stem(path)) + r"[\"']", text)
+		}
+		if not used and not called and not imported:
 			continue
 		why = []
 		if used:
@@ -131,6 +144,8 @@ def affected(app, base, changed):
 			)
 		if called:
 			why.append("calls " + ", ".join(sorted(called)[:3]))
+		if imported:
+			why.append("imports " + ", ".join(sorted(imported)[:3]))
 		results.append((rel[len("cypress/integration/") :], "; ".join(why)))
 	return results
 

@@ -16,7 +16,9 @@
 
 <script setup>
 // The row action menu of a DataTable: a kebab button that opens frappe-ui's Dropdown (one radius, the
-// shared shadow). `options` is [{ label, icon, onClick }].
+// shared shadow). `options` is [{ label, icon, onClick, onSelect }]. `onSelect` is optional and runs at once,
+// when the item is chosen, for state that must change before the deferred `onClick` runs (a page clears the
+// records it showed for another row, so nothing stale is on screen, or clickable, while the next load starts).
 import { computed } from "vue";
 import { Dropdown } from "frappe-ui";
 
@@ -30,7 +32,9 @@ const props = defineProps({
 // opened from there can be left under that lock, and nothing in it can be clicked. So wait for the real
 // condition, the body released, and give up after a second so an action can never be lost.
 const BODY_RELEASE_LIMIT_MS = 1000;
-function afterMenuCloses(action, ...args) {
+function afterMenuCloses(option, ...args) {
+	if (typeof option.onSelect === "function") option.onSelect(...args);
+	const action = option.onClick;
 	const started = performance.now();
 	const tick = () => {
 		const locked = document.body.style.pointerEvents === "none";
@@ -45,7 +49,7 @@ function afterMenuCloses(action, ...args) {
 const menuOptions = computed(() =>
 	props.options.map((option) =>
 		typeof option.onClick === "function"
-			? { ...option, onClick: (...args) => afterMenuCloses(option.onClick, ...args) }
+			? { ...option, onClick: (...args) => afterMenuCloses(option, ...args) }
 			: option
 	)
 );

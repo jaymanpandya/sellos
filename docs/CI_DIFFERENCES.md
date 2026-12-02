@@ -48,6 +48,21 @@ not run the Server and UI test runs (difference 1).
 | 11 | The flaky log | `~/iespl-baseline/sellos-flaky.log` | the Actions cache, keys `sellos-flaky-*` | Each machine keeps its own count. The policy and its limits are the same script and values |
 | 12 | Database server tuning | the bench's MariaDB as configured | the UI job's MariaDB on tmpfs with `innodb_flush_log_at_trx_commit = 0` | Speed only. No test may depend on durability timing (Test rules: wait on conditions) |
 
+## Why a task passes the gate and fails CI (SOS-LOOP, 2 December 2026)
+
+The gate stopped the loop three times with a green gate and a red CI: SOS-P3-04, SOS-P4-12 and
+SOS-P7-11. In each, a spec the task did not change failed in CI's full Cypress run. Rows 1 to 12 above
+are the environment. The causes are in the rows below, and they are the scope of the run.
+
+| # | Difference | Gate | CI | Status |
+| --- | --- | --- | --- | --- |
+| 13 | Which Cypress specs run | the task's changed specs (repeated), the specs that use a test id or API method the task changed, and the three smoke specs | all 78 specs, 436 tests | Narrowed. A spec that **imports** a changed frontend file (`shell_navigation.cy.js` imports `personas.js`) is now an affected spec (`scripts/lib/affected_specs.py`). Before, only a test id counted, and SOS-P7-11's sidebar link changed no test id. The rest stays: running every spec in the gate is about 35 minutes |
+| 14 | Which backend modules run | the changed test modules and the smoke modules | every module | Stays. A full backend run takes about 14 minutes in CI, and the affected rule already covers a changed API method named in a spec |
+| 15 | The browser | Cypress's Electron | Google Chrome 157 | Stays (rows above). Electron has overlay scrollbars and a different timing, so a race can show only in CI. The build loop's repair step handles it |
+| 16 | Timing of a menu or drawer | not different, but a change to a shared component (`RowMenu`, `DataTable`) touches no test id of its own | every spec that opens one | Stays, and is the largest remaining gap. A change under `frontend/src/components` is the most likely to break a spec in a page the task never opened. Check the specs that open a row menu (`grep -l sellos-row-menu-button cypress`) when a shared component changes |
+| 17 | The sidebar list | the agent's list in `shell_navigation.cy.js` is a plain list, outside the smoke set | run | Rule added to the agent prompt in `scripts/build-loop.sh`: a task that adds, removes or renames a sidebar link updates `cypress/integration/frontend/shell_navigation.cy.js` in the same commit |
+| 18 | A server started before the code landed | the gate starts nothing old | not applicable | The demo server on 8006 kept answering for old code (a method missing from its list gave 403 on the Campaign forms page). `scripts/refresh-demo.sh` restarts it after every pushed task |
+
 ## Chrome is pinned to 157 in CI (SOS-LOOP, 28 November 2026)
 
 The UI job installs Google's own Chrome 157.0.8103.78 (`.deb`) and gives it to Cypress by path

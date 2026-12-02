@@ -435,6 +435,22 @@ ci_rerun_failed() {
 
 ci_notify() { "$SCRIPT_DIR/notify-telegram.sh" "SellOS loop: $1" || true; }
 
+# SOS-LOOP: after a task is pushed, the demo sites are migrated and the demo server restarted on the new
+# code (scripts/refresh-demo.sh), so what was built can be seen. A failure is logged and sent to Telegram
+# and never stops the loop.
+refresh_demo_after_push() {
+  local task="$1" demo_log="$LOG_DIR/refresh-demo.log"
+  [[ "${SELLOS_SKIP_DEMO_REFRESH:-0}" == "1" ]] && return 0
+  [[ -x "$SCRIPT_DIR/refresh-demo.sh" ]] || return 0
+  echo "--- refreshing the demo after $task (log: $demo_log) ---"
+  if ! "$SCRIPT_DIR/refresh-demo.sh" >>"$demo_log" 2>&1; then
+    echo "The demo refresh failed after $task. The loop goes on."
+    "$SCRIPT_DIR/notify-telegram.sh" "SellOS loop: the demo refresh failed after $task. The loop goes on. See $demo_log. Last lines:
+$(tail -n 8 "$demo_log" 2>/dev/null | head -c 1500)" >/dev/null 2>&1 || true
+  fi
+  return 0
+}
+
 # The flake counter alone is red (CI runs 44557395802, 44561474025, 44566130220 on SOS-P2-05: no test
 # failed on its own, the counter said "FLAKY too often"). Editing the specs by guesswork twice fixed
 # nothing, so this never costs a repair attempt: rerun the failed jobs once; if the counter is still
@@ -841,7 +857,7 @@ $WAITING_LINES"
   export SELLOS_TASK_STARTED="$(date +%s)"
 
   PROMPT="You are implementing one task from SellOS's TASKS.md inside the
-sellos Frappe v16 app. Never run the full test suite or the whole browser suite, and never run anything in the background. Never start, stop or touch the servers on port 8000 (BuildOS) or 8002 (Pamaa); SellOS runs only on port 8004, on the server Jayman starts with cd ~/iespl-bench && bench --site sellos_test.localhost serve --port 8004. You may, and should, run the single backend test module and the single browser spec that you add or change, one at a time and in the foreground: for a module, from ~/iespl-bench, bench --site sellos_test.localhost run-tests --app sellos --module <dotted.module.path>; for a spec, from ~/iespl-bench, bench --site sellos_test.localhost run-ui-tests sellos --headless --spec cypress/integration/<path>. Fix whatever fails before you reply. When you change a control or a test id (data-testid), or what a form needs before it saves, grep cypress/ for it and update every spec that uses it, not only your own; where several specs do the same thing, change them through one shared helper in cypress/support/commands.js. The gate runs every spec that uses a test id in a screen you changed, or an API method you changed, before anything else (SOS-SETUP-37). The loop then runs scripts/run-tests.sh separately and blocks on its real result. Never run git commit, git push, git reset, git stash, git rebase, git merge, git checkout of another branch or set-task-status.sh, and never change a task's status: the loop does all of that after the gate passes. Leave your work uncommitted in the working tree. Never run seed_regression_data, any ui_fixtures.seed_* function or scripts/prepare-regression.sh, with bench execute or any other way: only prepare-regression.sh, run by a person, seeds the regression data. Check a seed change with a backend test that calls it and reads it back. A task whose block says Browser spec: required also adds its flows to docs/regression/flows.md, one line each in the form FLOW <task id>-<n> | role | start path | steps | expected result (see that file). Add flows, never remove or change one, and if the task adds data a person sees, add it to seed_regression_data in sellos/tests/ui_fixtures.py through the production API and update its docstring.
+sellos Frappe v16 app. Never run the full test suite or the whole browser suite, and never run anything in the background. Never start, stop or touch the servers on port 8000 (BuildOS) or 8002 (Pamaa); SellOS runs only on port 8004, on the server Jayman starts with cd ~/iespl-bench && bench --site sellos_test.localhost serve --port 8004. You may, and should, run the single backend test module and the single browser spec that you add or change, one at a time and in the foreground: for a module, from ~/iespl-bench, bench --site sellos_test.localhost run-tests --app sellos --module <dotted.module.path>; for a spec, from ~/iespl-bench, bench --site sellos_test.localhost run-ui-tests sellos --headless --spec cypress/integration/<path>. Fix whatever fails before you reply. When you change a control or a test id (data-testid), or what a form needs before it saves, grep cypress/ for it and update every spec that uses it, not only your own; where several specs do the same thing, change them through one shared helper in cypress/support/commands.js. The gate runs every spec that uses a test id in a screen you changed, or an API method you changed, before anything else (SOS-SETUP-37). A task that adds, removes or renames a sidebar link (an entry in nav in frontend/src/personas.js) updates the list in cypress/integration/frontend/shell_navigation.cy.js in the same commit, because CI runs that spec and the gate's smoke set does not (SOS-LOOP). The loop then runs scripts/run-tests.sh separately and blocks on its real result. Never run git commit, git push, git reset, git stash, git rebase, git merge, git checkout of another branch or set-task-status.sh, and never change a task's status: the loop does all of that after the gate passes. Leave your work uncommitted in the working tree. Never run seed_regression_data, any ui_fixtures.seed_* function or scripts/prepare-regression.sh, with bench execute or any other way: only prepare-regression.sh, run by a person, seeds the regression data. Check a seed change with a backend test that calls it and reads it back. A task whose block says Browser spec: required also adds its flows to docs/regression/flows.md, one line each in the form FLOW <task id>-<n> | role | start path | steps | expected result (see that file). Add flows, never remove or change one, and if the task adds data a person sees, add it to seed_regression_data in sellos/tests/ui_fixtures.py through the production API and update its docstring.
 Follow SellOS's locked architecture: no ERPNext. The web app never uses
 the Frappe desk, and every customer feature is built in the SellOS web
 app. There are five roles: Platform Admin, Company Admin, Agent, Client
@@ -1071,6 +1087,7 @@ $(printf '%s' "$PUSH_ERROR" | head -c 3000)" || true
     echo "$RUN_SUMMARY"
     "$SCRIPT_DIR/notify-telegram.sh" "SellOS loop: $TASK_ID complete: $TASK_TITLE
 $RUN_SUMMARY"
+    refresh_demo_after_push "$TASK_ID"
     if ! ci_until_green "the commit for $TASK_ID" "$TASK_ID"; then
       stop_note "$CI_STOP_CATEGORY" "$CI_STOP_CAUSE"
       ci_notify "$CI_STOP_NOTICE"
