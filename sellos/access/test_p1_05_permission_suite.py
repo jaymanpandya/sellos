@@ -489,6 +489,7 @@ SAMPLE_CALLS = {
 	"sellos.crm.enquiry.rotate_enquiry_key": {},
 	"sellos.crm.website_form.get_website_settings": {},  # SOS-P1-09
 	"sellos.crm.website_form.rotate_website_key": {},
+	"sellos.crm.whats_new.list_whats_new": {},  # SOS-LOOP
 	"sellos.crm.campaign_forms.list_campaign_forms": {},  # SOS-P4-11
 	"sellos.crm.campaign_forms.save_campaign_form": {
 		"name": "{spare_campaign_form}",
