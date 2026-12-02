@@ -592,6 +592,10 @@ SAMPLE_CALLS = {
 	"sellos.intel.buildings_api.confirm_building": {"name": "{spare_building}"},
 	"sellos.intel.buildings_api.load_building_seed_list": {"text": "P304 Matrix Seed"},
 	"sellos.intel.buildings_api.load_platform_master": {},
+	# SOS-P3-11: an Agent watches and unwatches a building and lists the ones watched.
+	"sellos.intel.watch_api.list_watched_buildings": {},
+	"sellos.intel.watch_api.watch_building": {"building": "{spare_building}"},
+	"sellos.intel.watch_api.unwatch_building": {"building": "{spare_building}"},
 	# SOS-P3-12: the Index II names of one registration record, a Company Admin only.
 	"sellos.intel.party_names.get_party_names": {"source_record_id": "P105-none"},
 	"sellos.access.field_history.getdoc": {"doctype": "Client", "name": "{client}"},
