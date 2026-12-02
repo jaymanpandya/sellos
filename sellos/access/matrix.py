@@ -362,6 +362,12 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.buildings_api.load_platform_master": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-12: Index II party names, for a Company Admin only, every view logged.
 	"sellos.intel.party_names.get_party_names": _ADMIN_ONLY,
+	"sellos.intel.legiscore.api.get_market_data_panel": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.save_market_data_settings": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.refresh_market_credits": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.lookup_market_place": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.estimate_market_run": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.start_market_run": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-11: an Agent watches buildings.
 	"sellos.intel.watch_api.list_watched_buildings": frozenset({AGENT}),
 	"sellos.intel.watch_api.watch_building": frozenset({AGENT}),

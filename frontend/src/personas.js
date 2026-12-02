@@ -15,6 +15,13 @@ export const PERSONAS = [
 				to: "/control/reports",
 				area: "platform",
 			},
+			// SOS-P3-14: the market data source's key, credits and runs.
+			{
+				key: "market-data",
+				label: "Market data",
+				to: "/control/market-data",
+				area: "platform",
+			},
 		],
 	},
 	{

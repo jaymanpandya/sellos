@@ -56,6 +56,7 @@ const CommissionPage = () => import("./pages/CommissionPage.vue");
 const PartnerCommissionPage = () => import("./pages/PartnerCommissionPage.vue");
 const PartnerEarningsPage = () => import("./pages/PartnerEarningsPage.vue");
 const PlatformReportsPage = () => import("./pages/PlatformReportsPage.vue");
+const MarketDataPage = () => import("./pages/MarketDataPage.vue");
 const SetupWizardPage = () => import("./pages/SetupWizardPage.vue");
 const ClientOverviewPage = () => import("./pages/ClientOverviewPage.vue");
 const ClientShortlistsPage = () => import("./pages/ClientShortlistsPage.vue");
@@ -408,6 +409,13 @@ export function createAppRouter() {
 				name: "platform-reports",
 				component: PlatformReportsPage,
 				meta: { area: "platform", title: "Platform reports" },
+			},
+			{
+				// SOS-P3-14: the Market data source panel, on the control site.
+				path: "/control/market-data",
+				name: "market-data",
+				component: MarketDataPage,
+				meta: { area: "platform", title: "Market data source" },
 			},
 			{
 				// SOS-P5-03: a partner's own leads, deals and commission statements.

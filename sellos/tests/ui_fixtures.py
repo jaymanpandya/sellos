@@ -5298,3 +5298,28 @@ def remove_gate_buildings():
 		frappe.db.delete("Micro Market", {"name": ["in", markets]})
 	frappe.db.commit()  # nosemgrep
 	return {"buildings": len(names), "markets": len(markets)}
+
+
+def use_legiscore_fixture():
+	"""SOS-P3-14: switch the market data source to its saved responses (the fixture transport) for the browser
+	spec, with no key, no limits and no searches. The browser spec enters the key and the limits itself.
+	remove_legiscore_fixture undoes it. Never calls LegiScore."""
+	from sellos.intel.legiscore.client import FIXTURE_SWITCH
+
+	remove_legiscore_fixture()
+	frappe.cache.set_value(FIXTURE_SWITCH, 1)
+	return {"fixture": True}
+
+
+def remove_legiscore_fixture():
+	"""Undo use_legiscore_fixture (tests only): the switch, the key, the limits and the searches."""
+	from sellos.intel.legiscore.client import FIXTURE_SWITCH
+
+	frappe.cache.delete_value(FIXTURE_SWITCH)
+	frappe.db.delete("__Auth", {"doctype": "Market Data Settings", "fieldname": "legiscore_api_key"})
+	for field in ("monthly_credit_budget", "per_run_cap", "credit_balance", "credit_spendable"):
+		frappe.db.set_single_value("Market Data Settings", field, 0)
+	frappe.db.set_single_value("Market Data Settings", "balance_read_at", None)
+	frappe.db.delete("Market Search")
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {"fixture": False}

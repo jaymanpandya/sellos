@@ -4,7 +4,15 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "comparables_allowed"
+  "comparables_allowed",
+  "legiscore_section",
+  "legiscore_api_key",
+  "monthly_credit_budget",
+  "per_run_cap",
+  "credits_per_search",
+  "credit_balance",
+  "credit_spendable",
+  "balance_read_at"
  ],
  "fields": [
   {
@@ -13,6 +21,56 @@
    "fieldname": "comparables_allowed",
    "fieldtype": "Check",
    "label": "Show comparables"
+  },
+  {
+   "fieldname": "legiscore_section",
+   "fieldtype": "Section Break",
+   "label": "Market data source (LegiScore)"
+  },
+  {
+   "fieldname": "legiscore_api_key",
+   "fieldtype": "Password",
+   "label": "LegiScore API key",
+   "description": "Stored encrypted. Never returned by any method."
+  },
+  {
+   "fieldname": "monthly_credit_budget",
+   "fieldtype": "Int",
+   "label": "Monthly credit budget",
+   "default": "0",
+   "description": "A run that would take the month's spend over this is refused."
+  },
+  {
+   "fieldname": "per_run_cap",
+   "fieldtype": "Int",
+   "label": "Per run cap",
+   "default": "0",
+   "description": "A run that would spend more than this is refused."
+  },
+  {
+   "fieldname": "credits_per_search",
+   "fieldtype": "Int",
+   "label": "Credits per search",
+   "default": "1",
+   "description": "Used for the estimate shown before a run."
+  },
+  {
+   "fieldname": "credit_balance",
+   "fieldtype": "Int",
+   "label": "Credit balance",
+   "read_only": 1
+  },
+  {
+   "fieldname": "credit_spendable",
+   "fieldtype": "Int",
+   "label": "Spendable credits",
+   "read_only": 1
+  },
+  {
+   "fieldname": "balance_read_at",
+   "fieldtype": "Datetime",
+   "label": "Balance read at",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
