@@ -362,6 +362,10 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.buildings_api.load_platform_master": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-12: Index II party names, for a Company Admin only, every view logged.
 	"sellos.intel.party_names.get_party_names": _ADMIN_ONLY,
+	# SOS-P3-11: an Agent watches buildings.
+	"sellos.intel.watch_api.list_watched_buildings": frozenset({AGENT}),
+	"sellos.intel.watch_api.watch_building": frozenset({AGENT}),
+	"sellos.intel.watch_api.unwatch_building": frozenset({AGENT}),
 	"sellos.telephony.settings.get_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.save_telephony_settings": _ADMIN_ONLY,
 	"sellos.telephony.settings.check_connection": _ADMIN_ONLY,

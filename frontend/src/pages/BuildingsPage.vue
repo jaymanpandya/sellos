@@ -90,6 +90,14 @@
 					data-testid="sellos-building-status"
 				/>
 			</template>
+			<template #cell-watching="{ row }">
+				<StatusBadge
+					v-if="isWatched(row.name)"
+					tone="info"
+					label="Watching"
+					data-testid="sellos-building-watching"
+				/>
+			</template>
 		</DataTable>
 
 		<DataTable
@@ -180,8 +188,9 @@
 			<p v-if="error" role="alert" class="ui-text-error" data-testid="sellos-building-error">
 				{{ error }}
 			</p>
-			<template v-if="form.name && form.status !== 'Confirmed'" #footer-start>
+			<template v-if="form.name && (form.status !== 'Confirmed' || isAgent)" #footer-start>
 				<AppButton
+					v-if="form.status !== 'Confirmed'"
 					type="button"
 					variant="primary"
 					:disabled="saving"
@@ -189,6 +198,15 @@
 					@click="confirm"
 				>
 					Confirm building
+				</AppButton>
+				<AppButton
+					v-if="isAgent"
+					type="button"
+					:disabled="saving"
+					data-testid="sellos-building-watch"
+					@click="toggleWatch"
+				>
+					{{ isWatched(form.name) ? "Stop watching" : "Watch this building" }}
 				</AppButton>
 			</template>
 		</FormDrawer>
@@ -322,6 +340,9 @@ const identifierLabels = {
 const identifiers = Object.keys(identifierLabels);
 
 const isAdmin = computed(() => session.roles.includes("SellOS Company Admin"));
+const isAgent = computed(() => session.roles.includes("SellOS Agent"));
+const watched = ref([]);
+const isWatched = (name) => watched.value.includes(name);
 const canReview = computed(() => isAdmin.value || session.roles.includes("SellOS Agent"));
 
 const tab = ref("Needs review");
@@ -410,7 +431,7 @@ const kpis = computed(() => [
 		icon: "lucide-map",
 	},
 ]);
-const columns = [
+const columns = computed(() => [
 	{ key: "building_name", label: "Building", primary: true, sortable: true },
 	{
 		key: "cts",
@@ -425,7 +446,8 @@ const columns = [
 		sortValue: (b) => marketName(b.micro_market),
 	},
 	{ key: "status", label: "Status", sortable: true },
-];
+	...(isAgent.value ? [{ key: "watching", label: "Watching" }] : []),
+]);
 const marketColumns = [
 	{ key: "market_name", label: "Micro market", primary: true, sortable: true },
 	{ key: "country", label: "Country", sortable: true },
@@ -455,6 +477,7 @@ async function load() {
 		all.value = list.rows;
 		profiles.value = list.identifier_profiles;
 		markets.value = marketData.markets;
+		if (isAgent.value) watched.value = (await buildingsApi.listWatched()).buildings;
 	} catch (e) {
 		error.value = serverMessage(e, "The buildings could not be loaded.");
 	} finally {
@@ -519,6 +542,22 @@ async function saveBuilding() {
 		editing.value = false;
 		notice.value = form.name ? "Corrections saved." : "Building added.";
 		await load();
+	}
+}
+
+// Watching a building (SOS-P3-11): an Agent hears of new registrations in it, at most once a day.
+async function toggleWatch() {
+	const name = form.name;
+	const stop = isWatched(name);
+	const done = await run(
+		() => (stop ? buildingsApi.unwatch(name) : buildingsApi.watch(name)),
+		"The watch could not be changed."
+	);
+	if (done) {
+		watched.value = (await buildingsApi.listWatched()).buildings;
+		notice.value = stop
+			? "You stopped watching the building."
+			: "You are watching the building.";
 	}
 }
 

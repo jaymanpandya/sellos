@@ -245,6 +245,7 @@ scheduler_events = {
 		"sellos.crm.notifications.notify_site_visits",  # SOS-P1-23
 		"sellos.access.partner_registrations.expire_registrations",  # SOS-P7-02
 		"sellos.inventory.mandate_expiry.send_expiry_alerts",  # SOS-P7-11
+		"sellos.intel.watches.run_scheduled",  # SOS-P3-11
 	],
 }
 # scheduler_events = {

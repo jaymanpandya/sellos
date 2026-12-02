@@ -960,7 +960,7 @@ def seed_regression_data():
 	* Buildings (SOS-P3-04): the micro market Regression Market (Regression City), made by the Company Admin through
 	  the buildings API, with a seed list of Regression Tower One and Regression Tower Two (both Needs review, with
 	  Regression Tower One carrying a CTS number and a RERA number to correct) and Regression Tower Confirmed,
-	  which the Company Admin confirmed.
+	  which the Company Admin confirmed. The Agent watches Regression Tower Confirmed (SOS-P3-11, through the watch API).
 
 	Each task that adds data to the product adds its data here and updates this list.
 	Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
@@ -4922,7 +4922,7 @@ GATE_MARKET_PREFIX = "Gate Market "
 
 def _seed_buildings(admin):
 	"""The regression micro market and three buildings, through the buildings API. Safe to run again."""
-	from sellos.intel import buildings_api
+	from sellos.intel import buildings_api, watch_api
 
 	with _as_user(admin):
 		market = frappe.db.get_value("Micro Market", {"market_name": "Regression Market"}, "name")
@@ -4948,6 +4948,8 @@ def _seed_buildings(admin):
 			}
 		)
 		buildings_api.confirm_building(done["name"])
+	with _as_user(TEST_USERS["agent"]["email"]):  # SOS-P3-11: the agent watches the confirmed building
+		watch_api.watch_building(done["name"])
 	frappe.db.commit()  # nosemgrep
 
 
@@ -4982,6 +4984,7 @@ def remove_gate_buildings():
 		"Micro Market", filters={"market_name": ["like", f"{GATE_MARKET_PREFIX}%"]}, pluck="name"
 	)
 	if names:
+		frappe.db.delete("Building Watch", {"building": ["in", names]})  # SOS-P3-11
 		frappe.db.delete("Building Correction", {"building": ["in", names]})
 		frappe.db.delete("Building CTS Number", {"parent": ["in", names]})
 		frappe.db.delete("Building Market History", {"parent": ["in", names]})

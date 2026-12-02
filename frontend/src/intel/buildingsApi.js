@@ -9,6 +9,13 @@ const call = (method, params = {}) =>
 		params,
 	});
 
+const watchCall = (method, params = {}) =>
+	apiRequest({
+		url: `/api/method/sellos.intel.watch_api.${method}`,
+		method: "POST",
+		params,
+	});
+
 export const buildingsApi = {
 	listMarkets: (includeArchived = 0) =>
 		call("list_micro_markets", { include_archived: includeArchived }),
@@ -22,4 +29,8 @@ export const buildingsApi = {
 	confirm: (name) => call("confirm_building", { name }),
 	loadSeedList: (text, microMarket = null, country = null) =>
 		call("load_building_seed_list", { text, micro_market: microMarket, country }),
+	// SOS-P3-11: an Agent's watched buildings.
+	listWatched: () => watchCall("list_watched_buildings"),
+	watch: (building) => watchCall("watch_building", { building }),
+	unwatch: (building) => watchCall("unwatch_building", { building }),
 };

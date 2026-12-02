@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "building",
+  "watching",
+  "watch_key",
+  "watched_on",
+  "last_checked",
+  "last_alerted_at",
+  "held_count"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "Agent",
+   "options": "User",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "label": "Building",
+   "options": "Building",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "watching",
+   "fieldtype": "Check",
+   "label": "Watching"
+  },
+  {
+   "fieldname": "watch_key",
+   "fieldtype": "Data",
+   "label": "Watch key",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "watched_on",
+   "fieldtype": "Datetime",
+   "label": "Watched on",
+   "read_only": 1
+  },
+  {
+   "description": "New registrations found up to this time have been looked at.",
+   "fieldname": "last_checked",
+   "fieldtype": "Datetime",
+   "label": "Last checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_alerted_at",
+   "fieldtype": "Datetime",
+   "label": "Last alerted",
+   "read_only": 1
+  },
+  {
+   "description": "Registrations found but held back by the frequency cap, told in the next alert.",
+   "fieldname": "held_count",
+   "fieldtype": "Int",
+   "label": "Held back",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Building Watch",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "permlevel": 0,
+   "read": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
