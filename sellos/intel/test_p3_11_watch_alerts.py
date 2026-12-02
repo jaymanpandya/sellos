@@ -148,7 +148,9 @@ class TestWatchAlerts(MatchCase):
 		self.ingest(5)
 		self.ingest(6)
 		soon = add_to_date(first, hours=2)
-		self.assertEqual(watches.run_alerts(soon), {"alerted": 0, "held": 1, "nothing": 0})
+		self.assertEqual(
+			watches.run_alerts(soon, building=self.building.name), {"alerted": 0, "held": 1, "nothing": 0}
+		)
 		self.assertEqual(watches.run_alerts(add_to_date(soon, hours=1))["alerted"], 0)  # still held
 		self.assertEqual(len(self.alerts()), 1)
 		self.assertEqual(len(self.sent), 1)

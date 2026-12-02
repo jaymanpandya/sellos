@@ -155,11 +155,15 @@ def alert_one(watch_name, now) -> str:
 	return "alerted"
 
 
-def run_alerts(now=None) -> dict:
-	"""Look at every active watch of an enabled user. Returns how many alerts were made and how many were held."""
+def run_alerts(now=None, building=None) -> dict:
+	"""Look at every active watch of an enabled user (of one building when `building` is given). Returns how many
+	alerts were made, held and found nothing."""
 	now = get_datetime(now) if now else now_datetime()
 	counts = {"alerted": 0, "held": 0, "nothing": 0}
-	for name in frappe.get_all(WATCH, filters={"watching": 1}, pluck="name", order_by="creation asc"):
+	filters = {"watching": 1}
+	if building:
+		filters["building"] = building
+	for name in frappe.get_all(WATCH, filters=filters, pluck="name", order_by="creation asc"):
 		if not frappe.db.get_value("User", frappe.db.get_value(WATCH, name, "user"), "enabled"):
 			continue
 		counts[alert_one(name, now)] += 1
