@@ -1,0 +1,2576 @@
+{
+ "about": "SOS-P3-05 synthetic golden file: 30 buildings and 200 records written from known truth. `building` is the building a person would say each record is for, or null when no building in the list is right. Kinds: rera, cts, name, cts_only (a number and no place), sibling (two wings on one CTS number), elsewhere (a number that is another place's) and unknown.",
+ "buildings": [
+  {
+   "id": "PB-00001",
+   "building_name": "Sea Pearl",
+   "cts_numbers": [
+    "847/2"
+   ],
+   "village": "Bandra",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Bandra",
+   "rera_number": "P51800010000"
+  },
+  {
+   "id": "PB-00002",
+   "building_name": "Lotus Wing A",
+   "cts_numbers": [
+    "1108/2"
+   ],
+   "village": "Khar",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Khar",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00003",
+   "building_name": "Lotus Wing B",
+   "cts_numbers": [
+    "1108/2"
+   ],
+   "village": "Khar",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Khar",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00004",
+   "building_name": "Ganesh Kunj",
+   "cts_numbers": [
+    "2685A"
+   ],
+   "village": "Vile Parle",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Vile Parle",
+   "rera_number": "P51800010111"
+  },
+  {
+   "id": "PB-00005",
+   "building_name": "Shanti Niwas",
+   "cts_numbers": [
+    "2625",
+    "2422"
+   ],
+   "village": "Andheri",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Andheri",
+   "rera_number": "P51800010148"
+  },
+  {
+   "id": "PB-00006",
+   "building_name": "Oberoi Crest",
+   "cts_numbers": [
+    "1347"
+   ],
+   "village": "Juhu",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Juhu",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00007",
+   "building_name": "Raheja Vista",
+   "cts_numbers": [
+    "343/1"
+   ],
+   "village": "Versova",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Versova",
+   "rera_number": "P51800010222"
+  },
+  {
+   "id": "PB-00008",
+   "building_name": "Kailash Darshan",
+   "cts_numbers": [
+    "2411/2"
+   ],
+   "village": "Malad",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Malad",
+   "rera_number": "P51800010259"
+  },
+  {
+   "id": "PB-00009",
+   "building_name": "Tulsi Heights",
+   "cts_numbers": [
+    "1194",
+    "635"
+   ],
+   "village": "Kandivali",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Kandivali",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00010",
+   "building_name": "Mayur Enclave",
+   "cts_numbers": [
+    "2411/2"
+   ],
+   "village": "Powai",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Powai",
+   "rera_number": "P51800010333"
+  },
+  {
+   "id": "PB-00011",
+   "building_name": "Silver Oak",
+   "cts_numbers": [
+    "240A"
+   ],
+   "village": "Bandra",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Bandra",
+   "rera_number": "P51800010370"
+  },
+  {
+   "id": "PB-00012",
+   "building_name": "Hari Om Residency",
+   "cts_numbers": [
+    "2625"
+   ],
+   "village": "Khar",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Khar",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00013",
+   "building_name": "Neelkanth Greens",
+   "cts_numbers": [
+    "738/2"
+   ],
+   "village": "Santacruz",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Santacruz",
+   "rera_number": "P51800010444"
+  },
+  {
+   "id": "PB-00014",
+   "building_name": "Sai Krupa",
+   "cts_numbers": [
+    "2389"
+   ],
+   "village": "Vile Parle",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Vile Parle",
+   "rera_number": "P51800010481"
+  },
+  {
+   "id": "PB-00015",
+   "building_name": "Ashoka Tower",
+   "cts_numbers": [
+    "949"
+   ],
+   "village": "Andheri",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Andheri",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00016",
+   "building_name": "Rosewood Arcade",
+   "cts_numbers": [
+    "2271A",
+    "2722"
+   ],
+   "village": "Juhu",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Juhu",
+   "rera_number": "P51800010555"
+  },
+  {
+   "id": "PB-00017",
+   "building_name": "Palm Court",
+   "cts_numbers": [
+    "2176/2",
+    "682"
+   ],
+   "village": "Versova",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Versova",
+   "rera_number": "P51800010592"
+  },
+  {
+   "id": "PB-00018",
+   "building_name": "Skyline Terrace",
+   "cts_numbers": [
+    "586/2",
+    "2078"
+   ],
+   "village": "Malad",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Malad",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00019",
+   "building_name": "Anand Bhuvan",
+   "cts_numbers": [
+    "2315",
+    "1225"
+   ],
+   "village": "Kandivali",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Kandivali",
+   "rera_number": "P51800010666"
+  },
+  {
+   "id": "PB-00020",
+   "building_name": "Gokul Dham",
+   "cts_numbers": [
+    "617/2"
+   ],
+   "village": "Powai",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Powai",
+   "rera_number": "P51800010703"
+  },
+  {
+   "id": "PB-00021",
+   "building_name": "Moonlight Manor",
+   "cts_numbers": [
+    "2540"
+   ],
+   "village": "Bandra",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Bandra",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00022",
+   "building_name": "Orchid Park",
+   "cts_numbers": [
+    "754/2"
+   ],
+   "village": "Khar",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Khar",
+   "rera_number": "P51800010777"
+  },
+  {
+   "id": "PB-00023",
+   "building_name": "Vasant Vihar",
+   "cts_numbers": [
+    "1415A",
+    "523"
+   ],
+   "village": "Santacruz",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Santacruz",
+   "rera_number": "P51800010814"
+  },
+  {
+   "id": "PB-00024",
+   "building_name": "Jai Hind Chambers",
+   "cts_numbers": [
+    "1142A"
+   ],
+   "village": "Vile Parle",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Vile Parle",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00025",
+   "building_name": "Seaview Pavilion",
+   "cts_numbers": [
+    "1547",
+    "667"
+   ],
+   "village": "Andheri",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Andheri",
+   "rera_number": "P51800010888"
+  },
+  {
+   "id": "PB-00026",
+   "building_name": "Pearl Castle",
+   "cts_numbers": [
+    "2931/2"
+   ],
+   "village": "Juhu",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Juhu",
+   "rera_number": "P51800010925"
+  },
+  {
+   "id": "PB-00027",
+   "building_name": "Krishna Kutir",
+   "cts_numbers": [
+    "1239/2"
+   ],
+   "village": "Versova",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Versova",
+   "rera_number": ""
+  },
+  {
+   "id": "PB-00028",
+   "building_name": "Sunrise Point",
+   "cts_numbers": [
+    "713"
+   ],
+   "village": "Malad",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Malad",
+   "rera_number": "P51800010999"
+  },
+  {
+   "id": "PB-00029",
+   "building_name": "Heritage Mansion",
+   "cts_numbers": [
+    "2846",
+    "2556"
+   ],
+   "village": "Kandivali",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Kandivali",
+   "rera_number": "P51800011036"
+  },
+  {
+   "id": "PB-00030",
+   "building_name": "Lakeview Gardens",
+   "cts_numbers": [
+    "336"
+   ],
+   "village": "Powai",
+   "tahsil": "Mumbai Suburban",
+   "district": "Mumbai Suburban",
+   "area_name": "Powai",
+   "rera_number": ""
+  }
+ ],
+ "records": [
+  {
+   "raw": {
+    "source_record_id": "M000",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1504, Silver Oak RERA P51800010370"
+   },
+   "kind": "rera",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M001",
+    "survey_number": "C.T.S. 754/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1601"
+   },
+   "kind": "cts_only",
+   "building": "PB-00022"
+  },
+  {
+   "raw": {
+    "source_record_id": "M002",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2306, Rosewood Arcade RERA P51800010555"
+   },
+   "kind": "rera",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M003",
+    "survey_number": "",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1904, Maple Court"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M004",
+    "survey_number": "1194",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1404, Tulsi Heights"
+   },
+   "kind": "cts",
+   "building": "PB-00009"
+  },
+  {
+   "raw": {
+    "source_record_id": "M005",
+    "survey_number": "713",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 304"
+   },
+   "kind": "cts",
+   "building": "PB-00028"
+  },
+  {
+   "raw": {
+    "source_record_id": "M006",
+    "survey_number": "336",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2402"
+   },
+   "kind": "cts",
+   "building": "PB-00030"
+  },
+  {
+   "raw": {
+    "source_record_id": "M007",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 906, Lakeview Gardens"
+   },
+   "kind": "name",
+   "building": "PB-00030"
+  },
+  {
+   "raw": {
+    "source_record_id": "M008",
+    "survey_number": "Survey No 2411/2",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 204, Blue Lagoon"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M009",
+    "survey_number": "C.T.S. 2411/2",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2504"
+   },
+   "kind": "cts",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M010",
+    "survey_number": "C.T.S. 336",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 701, Lakeview Gardens"
+   },
+   "kind": "cts",
+   "building": "PB-00030"
+  },
+  {
+   "raw": {
+    "source_record_id": "M011",
+    "survey_number": "4689",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1403, Sunshine Tower"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M012",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1401, Kailash Darshan RERA P51800010259"
+   },
+   "kind": "rera",
+   "building": "PB-00008"
+  },
+  {
+   "raw": {
+    "source_record_id": "M013",
+    "survey_number": "4405",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1901, Sunshine Tower"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M014",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 3003, Seaview Pavilion RERA P51800010888"
+   },
+   "kind": "rera",
+   "building": "PB-00025"
+  },
+  {
+   "raw": {
+    "source_record_id": "M015",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1603, Gokul Dham"
+   },
+   "kind": "name",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M016",
+    "survey_number": "C.T.S. 1347",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2701"
+   },
+   "kind": "cts",
+   "building": "PB-00006"
+  },
+  {
+   "raw": {
+    "source_record_id": "M017",
+    "survey_number": "",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2903, Seaview Pvilion"
+   },
+   "kind": "name",
+   "building": "PB-00025"
+  },
+  {
+   "raw": {
+    "source_record_id": "M018",
+    "survey_number": "",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2206, Anand Bhuvan"
+   },
+   "kind": "name",
+   "building": "PB-00019"
+  },
+  {
+   "raw": {
+    "source_record_id": "M019",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2905,  RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M020",
+    "survey_number": "",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2802,  RERA P51800010666"
+   },
+   "kind": "rera",
+   "building": "PB-00019"
+  },
+  {
+   "raw": {
+    "source_record_id": "M021",
+    "survey_number": "CTS No. 586/2",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 605, Sunshine Tower"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M022",
+    "survey_number": "Survey No 754/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1604,  RERA P51800010777"
+   },
+   "kind": "rera",
+   "building": "PB-00022"
+  },
+  {
+   "raw": {
+    "source_record_id": "M023",
+    "survey_number": "Survey No 2176/2",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2203, Palm Court"
+   },
+   "kind": "cts",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M024",
+    "survey_number": "2685A",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2001"
+   },
+   "kind": "cts",
+   "building": "PB-00004"
+  },
+  {
+   "raw": {
+    "source_record_id": "M025",
+    "survey_number": "C.T.S. 336",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 202"
+   },
+   "kind": "cts",
+   "building": "PB-00030"
+  },
+  {
+   "raw": {
+    "source_record_id": "M026",
+    "survey_number": "",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2603, Seaview Pavilin"
+   },
+   "kind": "name",
+   "building": "PB-00025"
+  },
+  {
+   "raw": {
+    "source_record_id": "M027",
+    "survey_number": "CTS No. 1194",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2704, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M028",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2002,  RERA P51800010814"
+   },
+   "kind": "rera",
+   "building": "PB-00023"
+  },
+  {
+   "raw": {
+    "source_record_id": "M029",
+    "survey_number": "",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1205, Anand Bhuvn"
+   },
+   "kind": "name",
+   "building": "PB-00019"
+  },
+  {
+   "raw": {
+    "source_record_id": "M030",
+    "survey_number": "C.T.S. 738/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1204"
+   },
+   "kind": "cts_only",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M031",
+    "survey_number": "C.T.S. 2625",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1701, Blue Lagoon"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M032",
+    "survey_number": "Survey No 2556",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1801,  RERA P51800011036"
+   },
+   "kind": "rera",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M033",
+    "survey_number": "2540",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2004"
+   },
+   "kind": "cts",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M034",
+    "survey_number": "Survey No 2685A",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2001,  RERA P51800010111"
+   },
+   "kind": "rera",
+   "building": "PB-00004"
+  },
+  {
+   "raw": {
+    "source_record_id": "M035",
+    "survey_number": "CTS No. 336",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 502, Sunshine Tower"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M036",
+    "survey_number": "2685A",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1903, Ganesh Kunj"
+   },
+   "kind": "cts",
+   "building": "PB-00004"
+  },
+  {
+   "raw": {
+    "source_record_id": "M037",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 303,  RERA P51800010555"
+   },
+   "kind": "rera",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M038",
+    "survey_number": "",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 206, Anand Bhuvan RERA P51800010666"
+   },
+   "kind": "rera",
+   "building": "PB-00019"
+  },
+  {
+   "raw": {
+    "source_record_id": "M039",
+    "survey_number": "240A",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2103, Silver Oak"
+   },
+   "kind": "cts",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M040",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1301, Mayr Enclave"
+   },
+   "kind": "name",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M041",
+    "survey_number": "Survey No 713",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 903, Sunrise Point RERA P51800010999"
+   },
+   "kind": "rera",
+   "building": "PB-00028"
+  },
+  {
+   "raw": {
+    "source_record_id": "M042",
+    "survey_number": "2931/2",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2105, Pearl Castle"
+   },
+   "kind": "cts",
+   "building": "PB-00026"
+  },
+  {
+   "raw": {
+    "source_record_id": "M043",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 604, Sea Pearl"
+   },
+   "kind": "name",
+   "building": "PB-00001"
+  },
+  {
+   "raw": {
+    "source_record_id": "M044",
+    "survey_number": "2556",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2002"
+   },
+   "kind": "cts",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M045",
+    "survey_number": "4720",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 102, Maple Court"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M046",
+    "survey_number": "CTS No. 2846",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 201, Heritage Mansion"
+   },
+   "kind": "cts",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M047",
+    "survey_number": "1239/2",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 103"
+   },
+   "kind": "cts",
+   "building": "PB-00027"
+  },
+  {
+   "raw": {
+    "source_record_id": "M048",
+    "survey_number": "2625",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2301, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M049",
+    "survey_number": "CTS No. 617/2",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2102, Blue Lagoon"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M050",
+    "survey_number": "Survey No 2422",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1206"
+   },
+   "kind": "cts_only",
+   "building": "PB-00005"
+  },
+  {
+   "raw": {
+    "source_record_id": "M051",
+    "survey_number": "",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2705, Shanti Niwas RERA P51800010148"
+   },
+   "kind": "rera",
+   "building": "PB-00005"
+  },
+  {
+   "raw": {
+    "source_record_id": "M052",
+    "survey_number": "2540",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1404, Moonlight Manor"
+   },
+   "kind": "cts",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M053",
+    "survey_number": "Survey No 682",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1806, Palm Court"
+   },
+   "kind": "cts",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M054",
+    "survey_number": "4626",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1803, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M055",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 902,  RERA P51800010814"
+   },
+   "kind": "rera",
+   "building": "PB-00023"
+  },
+  {
+   "raw": {
+    "source_record_id": "M056",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2403, Mayur Enclave"
+   },
+   "kind": "name",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M057",
+    "survey_number": "CTS No. 2078",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 3001"
+   },
+   "kind": "cts",
+   "building": "PB-00018"
+  },
+  {
+   "raw": {
+    "source_record_id": "M058",
+    "survey_number": "CTS No. 2411/2",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1602"
+   },
+   "kind": "cts",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M059",
+    "survey_number": "Survey No 240A",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 301, Silver Oak"
+   },
+   "kind": "cts",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M060",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 505, Oberoi Crest"
+   },
+   "kind": "name",
+   "building": "PB-00006"
+  },
+  {
+   "raw": {
+    "source_record_id": "M061",
+    "survey_number": "1108/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 602, Lotus Wing A"
+   },
+   "kind": "sibling",
+   "building": "PB-00002"
+  },
+  {
+   "raw": {
+    "source_record_id": "M062",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1505, Rosewood Arcade RERA P51800010555"
+   },
+   "kind": "rera",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M063",
+    "survey_number": "CTS No. 713",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 3006, Sunrise Point"
+   },
+   "kind": "cts",
+   "building": "PB-00028"
+  },
+  {
+   "raw": {
+    "source_record_id": "M064",
+    "survey_number": "",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1701,  RERA P51800011036"
+   },
+   "kind": "rera",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M065",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 401, Lakeview Gardens"
+   },
+   "kind": "name",
+   "building": "PB-00030"
+  },
+  {
+   "raw": {
+    "source_record_id": "M066",
+    "survey_number": "523",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 904"
+   },
+   "kind": "cts",
+   "building": "PB-00023"
+  },
+  {
+   "raw": {
+    "source_record_id": "M067",
+    "survey_number": "1108/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2103, Lotus Wing B"
+   },
+   "kind": "sibling",
+   "building": "PB-00003"
+  },
+  {
+   "raw": {
+    "source_record_id": "M068",
+    "survey_number": "Survey No 240A",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1702"
+   },
+   "kind": "cts",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M069",
+    "survey_number": "",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 702, Heritage Mansion"
+   },
+   "kind": "name",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M070",
+    "survey_number": "4379",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 706, Dream Heights"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M071",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1403, Ganesh Kunj RERA P51800010111"
+   },
+   "kind": "rera",
+   "building": "PB-00004"
+  },
+  {
+   "raw": {
+    "source_record_id": "M072",
+    "survey_number": "2540",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1203, Moonlight Manor"
+   },
+   "kind": "cts",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M073",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 801,  RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M074",
+    "survey_number": "2722",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 606, Rosewood Arcade RERA P51800010555"
+   },
+   "kind": "rera",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M075",
+    "survey_number": "Survey No 2411/2",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 404, Blue Lagoon"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M076",
+    "survey_number": "2540",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1604"
+   },
+   "kind": "cts_only",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M077",
+    "survey_number": "343/1",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 105"
+   },
+   "kind": "cts",
+   "building": "PB-00007"
+  },
+  {
+   "raw": {
+    "source_record_id": "M078",
+    "survey_number": "1108/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1101, Lotus Wing A"
+   },
+   "kind": "sibling",
+   "building": "PB-00002"
+  },
+  {
+   "raw": {
+    "source_record_id": "M079",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1705,  RERA P51800010259"
+   },
+   "kind": "rera",
+   "building": "PB-00008"
+  },
+  {
+   "raw": {
+    "source_record_id": "M080",
+    "survey_number": "",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2406, Sunshine Tower"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M081",
+    "survey_number": "C.T.S. 738/2",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1302, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M082",
+    "survey_number": "Survey No 949",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1404, Sunshine Tower"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M083",
+    "survey_number": "2556",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1205, Heritage Mansion"
+   },
+   "kind": "cts",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M084",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1902,  RERA P51800010555"
+   },
+   "kind": "rera",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M085",
+    "survey_number": "CTS No. 738/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2506, Neelkanth Greens RERA P51800010444"
+   },
+   "kind": "rera",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M086",
+    "survey_number": "682",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2705"
+   },
+   "kind": "cts",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M087",
+    "survey_number": "Survey No 1347",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1403"
+   },
+   "kind": "cts",
+   "building": "PB-00006"
+  },
+  {
+   "raw": {
+    "source_record_id": "M088",
+    "survey_number": "",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 801, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M089",
+    "survey_number": "",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1902, Palm Court RERA P51800010592"
+   },
+   "kind": "rera",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M090",
+    "survey_number": "C.T.S. 2846",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 906"
+   },
+   "kind": "cts_only",
+   "building": "PB-00029"
+  },
+  {
+   "raw": {
+    "source_record_id": "M091",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 803, Silver Oak"
+   },
+   "kind": "name",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M092",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1702, Rosewood Arcade"
+   },
+   "kind": "name",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M093",
+    "survey_number": "Survey No 343/1",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1403, Raheja Vista RERA P51800010222"
+   },
+   "kind": "rera",
+   "building": "PB-00007"
+  },
+  {
+   "raw": {
+    "source_record_id": "M094",
+    "survey_number": "2685A",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2404, Ganesh Kunj"
+   },
+   "kind": "cts",
+   "building": "PB-00004"
+  },
+  {
+   "raw": {
+    "source_record_id": "M095",
+    "survey_number": "CTS No. 2176/2",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2101, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M096",
+    "survey_number": "Survey No 2540",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2504, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M097",
+    "survey_number": "2846",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1604, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M098",
+    "survey_number": "343/1",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2405, Raheja Vista"
+   },
+   "kind": "cts",
+   "building": "PB-00007"
+  },
+  {
+   "raw": {
+    "source_record_id": "M099",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1605, Moonlight Maor"
+   },
+   "kind": "name",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M100",
+    "survey_number": "2176/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1002"
+   },
+   "kind": "cts_only",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M101",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 701,  RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M102",
+    "survey_number": "2389",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2104"
+   },
+   "kind": "cts",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M103",
+    "survey_number": "CTS No. 2625",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1804"
+   },
+   "kind": "cts",
+   "building": "PB-00005"
+  },
+  {
+   "raw": {
+    "source_record_id": "M104",
+    "survey_number": "4589",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2504, Dream Heights"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M105",
+    "survey_number": "667",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1101, Seaview Pavilion"
+   },
+   "kind": "cts",
+   "building": "PB-00025"
+  },
+  {
+   "raw": {
+    "source_record_id": "M106",
+    "survey_number": "1347",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2001, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M107",
+    "survey_number": "",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 404, Skylne Terrace"
+   },
+   "kind": "name",
+   "building": "PB-00018"
+  },
+  {
+   "raw": {
+    "source_record_id": "M108",
+    "survey_number": "1108/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1704, Lotus Wing B"
+   },
+   "kind": "sibling",
+   "building": "PB-00003"
+  },
+  {
+   "raw": {
+    "source_record_id": "M109",
+    "survey_number": "2685A",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 704, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M110",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1004, Neelkanth Greens RERA P51800010444"
+   },
+   "kind": "rera",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M111",
+    "survey_number": "Survey No 1194",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2904, Tulsi Heights"
+   },
+   "kind": "cts",
+   "building": "PB-00009"
+  },
+  {
+   "raw": {
+    "source_record_id": "M112",
+    "survey_number": "Survey No 949",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 806, Ashoka Tower"
+   },
+   "kind": "cts",
+   "building": "PB-00015"
+  },
+  {
+   "raw": {
+    "source_record_id": "M113",
+    "survey_number": "2722",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 403, Rosewood Arcade"
+   },
+   "kind": "cts",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M114",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1202, Silver Oak"
+   },
+   "kind": "name",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M115",
+    "survey_number": "",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 102,  RERA P51800010444"
+   },
+   "kind": "rera",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M116",
+    "survey_number": "523",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2306"
+   },
+   "kind": "cts",
+   "building": "PB-00023"
+  },
+  {
+   "raw": {
+    "source_record_id": "M117",
+    "survey_number": "",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 203, Shanti Niwas"
+   },
+   "kind": "name",
+   "building": "PB-00005"
+  },
+  {
+   "raw": {
+    "source_record_id": "M118",
+    "survey_number": "CTS No. 2389",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1105"
+   },
+   "kind": "cts_only",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M119",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1001, Sea Pearl RERA P51800010000"
+   },
+   "kind": "rera",
+   "building": "PB-00001"
+  },
+  {
+   "raw": {
+    "source_record_id": "M120",
+    "survey_number": "",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1306, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M121",
+    "survey_number": "847/2",
+    "locality_en": "Kandivali",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 503, Blue Lagoon"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M122",
+    "survey_number": "CTS No. 738/2",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2105, Neelkanth Greens RERA P51800010444"
+   },
+   "kind": "rera",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M123",
+    "survey_number": "CTS No. 617/2",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 204,  RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M124",
+    "survey_number": "2271A",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 506, Rosewood Arcade"
+   },
+   "kind": "cts",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M125",
+    "survey_number": "847/2",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 401, Sunshine Tower"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M126",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2901,  RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M127",
+    "survey_number": "Survey No 949",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1603"
+   },
+   "kind": "cts",
+   "building": "PB-00015"
+  },
+  {
+   "raw": {
+    "source_record_id": "M128",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1005, Gokul Dham RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M129",
+    "survey_number": "",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1806, Hari Om Residency"
+   },
+   "kind": "name",
+   "building": "PB-00012"
+  },
+  {
+   "raw": {
+    "source_record_id": "M130",
+    "survey_number": "2389",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2105"
+   },
+   "kind": "cts",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M131",
+    "survey_number": "C.T.S. 713",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 902"
+   },
+   "kind": "cts_only",
+   "building": "PB-00028"
+  },
+  {
+   "raw": {
+    "source_record_id": "M132",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2502, Pearl Casle"
+   },
+   "kind": "name",
+   "building": "PB-00026"
+  },
+  {
+   "raw": {
+    "source_record_id": "M133",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1802, Gokul Dham"
+   },
+   "kind": "name",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M134",
+    "survey_number": "",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1204,  RERA P51800010777"
+   },
+   "kind": "rera",
+   "building": "PB-00022"
+  },
+  {
+   "raw": {
+    "source_record_id": "M135",
+    "survey_number": "2389",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2706"
+   },
+   "kind": "cts",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M136",
+    "survey_number": "754/2",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2202, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M137",
+    "survey_number": "617/2",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 301, Gokul Dham"
+   },
+   "kind": "cts",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M138",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2506, Mayur Enclave RERA P51800010333"
+   },
+   "kind": "rera",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M139",
+    "survey_number": "2931/2",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2304, Pearl Castle RERA P51800010925"
+   },
+   "kind": "rera",
+   "building": "PB-00026"
+  },
+  {
+   "raw": {
+    "source_record_id": "M140",
+    "survey_number": "C.T.S. 2722",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 604, Rosewood Arcade RERA P51800010555"
+   },
+   "kind": "rera",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M141",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1702,  RERA P51800010259"
+   },
+   "kind": "rera",
+   "building": "PB-00008"
+  },
+  {
+   "raw": {
+    "source_record_id": "M142",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 504, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M143",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 506,  RERA P51800010481"
+   },
+   "kind": "rera",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M144",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 404,  RERA P51800010814"
+   },
+   "kind": "rera",
+   "building": "PB-00023"
+  },
+  {
+   "raw": {
+    "source_record_id": "M145",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1104,  RERA P51800010222"
+   },
+   "kind": "rera",
+   "building": "PB-00007"
+  },
+  {
+   "raw": {
+    "source_record_id": "M146",
+    "survey_number": "2722",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1802"
+   },
+   "kind": "cts",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M147",
+    "survey_number": "",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2701, Krishna Kutir"
+   },
+   "kind": "name",
+   "building": "PB-00027"
+  },
+  {
+   "raw": {
+    "source_record_id": "M148",
+    "survey_number": "4787",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2103, Dream Heights"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M149",
+    "survey_number": "2411/2",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2501, Mayur Enclave"
+   },
+   "kind": "cts",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M150",
+    "survey_number": "Survey No 738/2",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2401, Neelkanth Greens"
+   },
+   "kind": "cts",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M151",
+    "survey_number": "Survey No 343/1",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2106"
+   },
+   "kind": "cts",
+   "building": "PB-00007"
+  },
+  {
+   "raw": {
+    "source_record_id": "M152",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2004, Gokul Dham RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M153",
+    "survey_number": "1239/2",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1705"
+   },
+   "kind": "cts",
+   "building": "PB-00027"
+  },
+  {
+   "raw": {
+    "source_record_id": "M154",
+    "survey_number": "Survey No 2931/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2104"
+   },
+   "kind": "cts_only",
+   "building": "PB-00026"
+  },
+  {
+   "raw": {
+    "source_record_id": "M155",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 505, Mayur Enclave RERA P51800010333"
+   },
+   "kind": "rera",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M156",
+    "survey_number": "2540",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1501"
+   },
+   "kind": "cts",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M157",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1305, Oberoi Crest"
+   },
+   "kind": "name",
+   "building": "PB-00006"
+  },
+  {
+   "raw": {
+    "source_record_id": "M158",
+    "survey_number": "2176/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1304"
+   },
+   "kind": "cts_only",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M159",
+    "survey_number": "2389",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1203"
+   },
+   "kind": "cts",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M160",
+    "survey_number": "CTS No. 738/2",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2201, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M161",
+    "survey_number": "",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 906, Neelkanth Greens"
+   },
+   "kind": "name",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M162",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 502, Pearl Castle RERA P51800010925"
+   },
+   "kind": "rera",
+   "building": "PB-00026"
+  },
+  {
+   "raw": {
+    "source_record_id": "M163",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 402,  RERA P51800010000"
+   },
+   "kind": "rera",
+   "building": "PB-00001"
+  },
+  {
+   "raw": {
+    "source_record_id": "M164",
+    "survey_number": "847/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 2204,  RERA P51800010000"
+   },
+   "kind": "rera",
+   "building": "PB-00001"
+  },
+  {
+   "raw": {
+    "source_record_id": "M165",
+    "survey_number": "C.T.S. 1142 A",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2601"
+   },
+   "kind": "cts_only",
+   "building": "PB-00024"
+  },
+  {
+   "raw": {
+    "source_record_id": "M166",
+    "survey_number": "Survey No 2315",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2206, Blue Lagoon"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M167",
+    "survey_number": "",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 3006, Palm Court RERA P51800010592"
+   },
+   "kind": "rera",
+   "building": "PB-00017"
+  },
+  {
+   "raw": {
+    "source_record_id": "M168",
+    "survey_number": "",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 301, Raheja Vista"
+   },
+   "kind": "name",
+   "building": "PB-00007"
+  },
+  {
+   "raw": {
+    "source_record_id": "M169",
+    "survey_number": "",
+    "locality_en": "Andheri",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 1302,  RERA P51800010888"
+   },
+   "kind": "rera",
+   "building": "PB-00025"
+  },
+  {
+   "raw": {
+    "source_record_id": "M170",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2506, Oeroi Crest"
+   },
+   "kind": "name",
+   "building": "PB-00006"
+  },
+  {
+   "raw": {
+    "source_record_id": "M171",
+    "survey_number": "",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1905, Mayur Enclave"
+   },
+   "kind": "name",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M172",
+    "survey_number": "2540",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 3003, Sunshine Tower"
+   },
+   "kind": "elsewhere",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M173",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1602, Silver Oak"
+   },
+   "kind": "name",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M174",
+    "survey_number": "4236",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 606, Dream Heights"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M175",
+    "survey_number": "",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1806, Krishna Kutir"
+   },
+   "kind": "name",
+   "building": "PB-00027"
+  },
+  {
+   "raw": {
+    "source_record_id": "M176",
+    "survey_number": "4364",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1503, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M177",
+    "survey_number": "",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 603, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M178",
+    "survey_number": "CTS No. 2540",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2002, Moonlight Manor"
+   },
+   "kind": "cts",
+   "building": "PB-00021"
+  },
+  {
+   "raw": {
+    "source_record_id": "M179",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 102,  RERA P51800010481"
+   },
+   "kind": "rera",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M180",
+    "survey_number": "Survey No 2411/2",
+    "locality_en": "Powai",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 2906, Mayur Enclave"
+   },
+   "kind": "cts",
+   "building": "PB-00010"
+  },
+  {
+   "raw": {
+    "source_record_id": "M181",
+    "survey_number": "Survey No 2389",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 1302,  RERA P51800010481"
+   },
+   "kind": "rera",
+   "building": "PB-00014"
+  },
+  {
+   "raw": {
+    "source_record_id": "M182",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 303, Sunshine Tower"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M183",
+    "survey_number": "",
+    "locality_en": "Vile Parle",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 1204, Ganesh Kunj RERA P51800010111"
+   },
+   "kind": "rera",
+   "building": "PB-00004"
+  },
+  {
+   "raw": {
+    "source_record_id": "M184",
+    "survey_number": "CTS No. 617/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2106,  RERA P51800010703"
+   },
+   "kind": "rera",
+   "building": "PB-00020"
+  },
+  {
+   "raw": {
+    "source_record_id": "M185",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 1604,  RERA P51800010888"
+   },
+   "kind": "rera",
+   "building": "PB-00025"
+  },
+  {
+   "raw": {
+    "source_record_id": "M186",
+    "survey_number": "",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 303, Neelkanth Greens"
+   },
+   "kind": "name",
+   "building": "PB-00013"
+  },
+  {
+   "raw": {
+    "source_record_id": "M187",
+    "survey_number": "",
+    "locality_en": "Santacruz",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 105, Blue Lagoon"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M188",
+    "survey_number": "2625",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2605"
+   },
+   "kind": "cts",
+   "building": "PB-00012"
+  },
+  {
+   "raw": {
+    "source_record_id": "M189",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 103, Sea Pearl"
+   },
+   "kind": "name",
+   "building": "PB-00001"
+  },
+  {
+   "raw": {
+    "source_record_id": "M190",
+    "survey_number": "",
+    "locality_en": "Dahisar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1404, Maple Court"
+   },
+   "kind": "unknown",
+   "building": null
+  },
+  {
+   "raw": {
+    "source_record_id": "M191",
+    "survey_number": "",
+    "locality_en": "Bandra",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat No. 104,  RERA P51800010370"
+   },
+   "kind": "rera",
+   "building": "PB-00011"
+  },
+  {
+   "raw": {
+    "source_record_id": "M192",
+    "survey_number": "1108/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 1206, Lotus Wing A"
+   },
+   "kind": "sibling",
+   "building": "PB-00002"
+  },
+  {
+   "raw": {
+    "source_record_id": "M193",
+    "survey_number": "",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Flat 2404,  RERA P51800010666"
+   },
+   "kind": "rera",
+   "building": "PB-00019"
+  },
+  {
+   "raw": {
+    "source_record_id": "M194",
+    "survey_number": "1239/2",
+    "locality_en": "Versova",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 2004"
+   },
+   "kind": "cts",
+   "building": "PB-00027"
+  },
+  {
+   "raw": {
+    "source_record_id": "M195",
+    "survey_number": "2411/2",
+    "locality_en": "Malad",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2902"
+   },
+   "kind": "cts",
+   "building": "PB-00008"
+  },
+  {
+   "raw": {
+    "source_record_id": "M196",
+    "survey_number": "1108/2",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 601, Lotus Wing A"
+   },
+   "kind": "sibling",
+   "building": "PB-00002"
+  },
+  {
+   "raw": {
+    "source_record_id": "M197",
+    "survey_number": "",
+    "locality_en": "Juhu",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Unit 2605, Rosewod Arcade"
+   },
+   "kind": "name",
+   "building": "PB-00016"
+  },
+  {
+   "raw": {
+    "source_record_id": "M198",
+    "survey_number": "C.T.S. 2931/2",
+    "locality_en": "",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Office 402"
+   },
+   "kind": "cts_only",
+   "building": "PB-00026"
+  },
+  {
+   "raw": {
+    "source_record_id": "M199",
+    "survey_number": "Survey No 343/1",
+    "locality_en": "Khar",
+    "district_en": "Mumbai Suburban",
+    "property_description_en": "Shop 504, Dream Heights"
+   },
+   "kind": "elsewhere",
+   "building": null
+  }
+ ]
+}

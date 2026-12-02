@@ -340,6 +340,9 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.reports.platform.run_platform_report": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-02: the raw transaction table is on the control site and is read through this method only.
 	"sellos.intel.api.list_raw_transactions": frozenset({PLATFORM_ADMIN}),
+	# SOS-P3-05: the matcher's review queue is on the control site, the Platform Admin's.
+	"sellos.intel.match_api.list_match_review": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.match_api.decide_match": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-04: micro markets and buildings. A Company Admin edits both, a Company Admin or an Agent reviews and
 	# confirms a building, a Sales Manager reads. The platform master is the Platform Admin's, on the control site.
 	"sellos.intel.buildings_api.list_micro_markets": _INVENTORY_READERS,

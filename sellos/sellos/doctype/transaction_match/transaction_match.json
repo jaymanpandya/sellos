@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "autoname": "field:raw_transaction",
+ "creation": "2026-12-02 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "raw_transaction",
+  "status",
+  "platform_building",
+  "confidence",
+  "basis",
+  "runner_up",
+  "runner_up_confidence",
+  "decision_key",
+  "decided_by",
+  "decided_on",
+  "matcher_version",
+  "matched_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "raw_transaction",
+   "fieldtype": "Link",
+   "label": "Raw transaction",
+   "read_only": 1,
+   "options": "Raw Transaction",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "read_only": 1,
+   "options": "Matched\nReview\nNo building",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "default": "Review"
+  },
+  {
+   "fieldname": "platform_building",
+   "fieldtype": "Link",
+   "label": "Building",
+   "read_only": 1,
+   "options": "Platform Building",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Float",
+   "label": "Confidence",
+   "read_only": 1,
+   "precision": "3",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "basis",
+   "fieldtype": "Small Text",
+   "label": "Evidence",
+   "read_only": 1
+  },
+  {
+   "fieldname": "runner_up",
+   "fieldtype": "Link",
+   "label": "Runner up",
+   "read_only": 1,
+   "options": "Platform Building"
+  },
+  {
+   "fieldname": "runner_up_confidence",
+   "fieldtype": "Float",
+   "label": "Runner up confidence",
+   "read_only": 1,
+   "precision": "3"
+  },
+  {
+   "fieldname": "decision_key",
+   "fieldtype": "Data",
+   "label": "Decision key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "fieldtype": "Link",
+   "label": "Decided by",
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "decided_on",
+   "fieldtype": "Datetime",
+   "label": "Decided on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "matcher_version",
+   "fieldtype": "Data",
+   "label": "Matcher version",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "matched_at",
+   "fieldtype": "Datetime",
+   "label": "Matched at",
+   "read_only": 1,
+   "reqd": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-02 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Transaction Match",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Platform Admin",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
