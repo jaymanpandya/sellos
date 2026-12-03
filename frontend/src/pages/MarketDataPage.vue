@@ -157,6 +157,31 @@
 					>{{ doneText }}</Notice
 				>
 			</SectionCard>
+
+			<DataTable
+				title="Index II searches"
+				:columns="index2Columns"
+				:rows="index2Rows"
+				:loading="!index2Loaded"
+				:row-attrs="(r) => ({ 'data-coverage': r.coverage })"
+				empty-title="No Index II searches yet"
+				empty-text="Searches appear here once a run has been confirmed."
+				empty-icon="lucide-file-search"
+				testid="sellos-index2-list"
+				row-testid="sellos-index2-row"
+				empty-testid="sellos-index2-empty"
+			>
+				<template #cell-coverage="{ row: r }">
+					<StatusBadge
+						:tone="COVERAGE_TONE[r.coverage] || 'neutral'"
+						:label="r.coverage || r.status"
+						data-testid="sellos-index2-coverage"
+					/>
+				</template>
+				<template #cell-follow_up="{ row: r }">
+					<span class="ui-text-muted">{{ r.follow_up || "None" }}</span>
+				</template>
+			</DataTable>
 		</div>
 
 		<Dialog v-model="confirming" :options="{ title: 'Confirm the spend', size: 'md' }">
@@ -196,6 +221,7 @@ import { Dialog } from "frappe-ui";
 import { marketDataApi } from "../control/marketDataApi";
 import { serverMessage } from "../crm/crmApi";
 import AppButton from "../components/AppButton.vue";
+import DataTable from "../components/DataTable.vue";
 import FieldGrid from "../components/FieldGrid.vue";
 import FormField from "../components/FormField.vue";
 import LoadError from "../components/LoadError.vue";
@@ -205,6 +231,7 @@ import PageHeader from "../components/PageHeader.vue";
 import PageTemplate from "../components/PageTemplate.vue";
 import ReadField from "../components/ReadField.vue";
 import SectionCard from "../components/SectionCard.vue";
+import StatusBadge from "../components/StatusBadge.vue";
 
 const panel = ref(null);
 const loadError = ref("");
@@ -225,6 +252,36 @@ function show(state) {
 	limits.credits_per_search = String(state.credits_per_search);
 }
 
+// SOS-P3-15: how far each Index II search got. A year that timed out says Not searched, never zero, and a
+// search at the document cap says Truncated, never complete.
+const COVERAGE_TONE = {
+	Complete: "success",
+	"No documents": "neutral",
+	"Not searched": "warning",
+	Truncated: "warning",
+	"Awaiting OTP": "warning",
+	Failed: "danger",
+};
+const index2Columns = [
+	{ key: "building", label: "Building", primary: true, sortable: true },
+	{ key: "cts_number", label: "CTS number" },
+	{ key: "year", label: "Year", sortable: true },
+	{ key: "coverage", label: "Coverage", sortable: true },
+	{ key: "documents_found", label: "Documents" },
+	{ key: "follow_up", label: "Next step" },
+];
+const index2Rows = ref([]);
+const index2Loaded = ref(false);
+
+async function loadIndex2() {
+	try {
+		index2Rows.value = await marketDataApi.index2();
+	} catch (error) {
+		index2Rows.value = [];
+	}
+	index2Loaded.value = true;
+}
+
 async function load() {
 	loadError.value = "";
 	try {
@@ -232,6 +289,7 @@ async function load() {
 	} catch (error) {
 		loadError.value = serverMessage(error, "The market data panel could not be loaded.");
 	}
+	await loadIndex2();
 }
 
 // Run an action, showing the server's reason in the refusal notice when it fails.

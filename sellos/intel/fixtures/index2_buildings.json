@@ -1,0 +1,7 @@
+{
+	"_note": "SOS-P3-15 FIXTURE LIST. Buildings in the shape SOS-P3-04 defines (name, market, cts, village, tahsil, district, country), made up for the Index II adapter and its tests. Once SOS-P3-04A supplies the real list the adapter reads that instead.",
+	"buildings": [
+		{"name": "Fixture Tower Mumbai", "market": "Bandra West", "cts": ["FX-101"], "village": "Bandra", "tahsil": "Bandra", "district": "Mumbai Suburban", "country": "India"},
+		{"name": "Fixture Tower Pune", "market": "Wakad", "cts": ["FX-201", "FX-202"], "village": "Wakad", "tahsil": "Mulshi", "district": "Pune", "country": "India"}
+	]
+}

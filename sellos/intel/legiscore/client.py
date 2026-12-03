@@ -23,6 +23,7 @@ import json
 import re
 import time
 from pathlib import Path
+from urllib.parse import quote
 
 import frappe
 import requests
@@ -32,6 +33,9 @@ POLL_SECONDS = 7
 POLL_LIMIT_SECONDS = 20 * 60
 LOOKUP_KINDS = ("district", "tahsil", "village")
 LOOKUP_MAX = 10
+# awaiting_otp ends a poll too: SellOS never answers an OTP, so there is nothing to wait for.
+POLL_DONE = ("completed", "failed", "awaiting_otp")
+MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
 NAME_MIN = 2
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "legiscore"
 _KEY_CHARS = re.compile(r"^[\x21-\x7e]{1,255}$")
@@ -43,6 +47,10 @@ class LegiScoreError(Exception):
 
 class PollTimeout(LegiScoreError):
 	"""The search was still running after 20 minutes. It is not failed and not empty."""
+
+
+class DocumentWithheld(LegiScoreError):
+	"""LegiScore answered 410: the document failed its integrity check and is withheld."""
 
 
 class AmbiguousName(LegiScoreError):
@@ -86,6 +94,22 @@ class RequestsTransport:
 			payload = {"error": {"message": f"LegiScore answered {response.status_code}."}}
 		return response.status_code, payload
 
+	def download(self, path, headers):
+		"""`GET` a document: LegiScore answers 302 to a signed URL (valid one hour), which is read without the
+		key. Returns (status, bytes or None). Only an https address is followed, and at most MAX_DOCUMENT_BYTES."""
+		if frappe.flags.in_test:
+			raise LegiScoreError("The real LegiScore transport is refused under the test runner.")
+		response = requests.get(BASE_URL + path, headers=headers, timeout=30, allow_redirects=False)
+		if response.status_code in (301, 302, 303, 307, 308):
+			target = response.headers.get("Location", "")
+			if not target.startswith("https://"):
+				return 502, None
+			response = requests.get(target, timeout=60, allow_redirects=False, stream=True)
+		if response.status_code != 200:
+			return response.status_code, None
+		body = response.raw.read(MAX_DOCUMENT_BYTES + 1, decode_content=True)
+		return (200, body) if len(body) <= MAX_DOCUMENT_BYTES else (413, None)
+
 
 def _saved(name):
 	return json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
@@ -101,6 +125,18 @@ class FixtureTransport:
 		self._credits = credits
 		self._submit = submit
 		self._polls = 0
+
+	def download(self, path, headers):
+		"""A saved document: `withheld*` is 410, `missing*` is 404 and any other .pdf is the saved abstract."""
+		self.calls.append(
+			{"method": "GET", "path": path, "headers": dict(headers), "params": None, "body": None}
+		)
+		name = path.rsplit("/", 1)[-1]
+		if name.startswith("withheld"):
+			return 410, None
+		if name.startswith("missing") or not name.endswith(".pdf"):
+			return 404, None
+		return 200, (FIXTURES / "documents" / "abstract.pdf").read_bytes()
 
 	def request(self, method, path, headers, params=None, body=None):
 		self.calls.append(
@@ -176,6 +212,26 @@ class LegiScoreClient:
 		data = self._call("POST", "/search", body=body, extra={"Idempotency-Key": key})
 		return {"id": str(data["id"]), "status": data.get("status", "queued"), "idempotency_key": key}
 
+	def document(self, search_id, filename) -> bytes:
+		"""`GET /search/{id}/documents/{filename}`. A 410 is `DocumentWithheld`; any other failure is an error."""
+		if not self._key:
+			raise LegiScoreError("No LegiScore API key is saved.")
+		path = f"/search/{quote(str(search_id), safe='')}/documents/{quote(str(filename), safe='')}"
+		headers = {"Authorization": f"Bearer {self._key}"}
+		try:
+			status, body = self.transport.download(path, headers)
+		except LegiScoreError:
+			raise
+		except Exception as error:
+			raise LegiScoreError(
+				scrub(f"LegiScore could not be reached ({type(error).__name__}).", self._key)
+			)
+		if status == 410:
+			raise DocumentWithheld("The document is withheld.")
+		if status != 200 or body is None:
+			raise LegiScoreError(f"LegiScore answered {status} for a document.")
+		return body
+
 	def status(self, search_id) -> dict:
 		return self._call("GET", f"/search/{search_id}")
 
@@ -185,7 +241,7 @@ class LegiScoreClient:
 		started = self._clock()
 		while True:
 			data = self.status(search_id)
-			if str(data.get("status", "")).lower() in ("completed", "failed"):
+			if str(data.get("status", "")).lower() in POLL_DONE:
 				return data
 			if self._clock() - started >= limit:
 				raise PollTimeout("The search was still running after 20 minutes.")

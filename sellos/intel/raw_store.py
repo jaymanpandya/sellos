@@ -43,11 +43,18 @@ def dedupe_key(source_name, hash_value) -> str:
 	return hashlib.sha256(f"{source_name}\n{hash_value}".encode()).hexdigest()
 
 
+EXTRA_FIELDS = ("building", "cts_number", "year", "search_id", "abstract_status")
+
+
 def store(source_name, items) -> int:
-	"""Store `items`, a list of `(raw, mapped)` pairs from one batch. Returns how many were new."""
+	"""Store `items`, a list of `(raw, mapped)` pairs from one batch, or `(raw, mapped, extra)` where `extra`
+	names the building, CTS number, year, search and abstract of an Index II row (SOS-P3-15). The extra
+	columns sit beside the record and are not part of its hash. Returns how many were new."""
 	fetched = now_datetime()
 	added = 0
-	for raw, mapped in items:
+	for item in items:
+		raw, mapped = item[0], item[1]
+		extra = {k: v for k, v in (item[2] if len(item) > 2 else {}).items() if k in EXTRA_FIELDS}
 		record = received_record(raw)
 		digest = record_hash(record)
 		key = dedupe_key(source_name, digest)
@@ -62,6 +69,7 @@ def store(source_name, items) -> int:
 				"record_hash": digest,
 				"dedupe_key": key,
 				"raw_record": record_json(record),
+				**extra,
 			}
 		)
 		try:

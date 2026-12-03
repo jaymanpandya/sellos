@@ -14,29 +14,168 @@
   "finished_at",
   "params",
   "result",
-  "error"
+  "error",
+  "search_type",
+  "building",
+  "cts_number",
+  "year",
+  "coverage",
+  "documents_found",
+  "documents_stored",
+  "documents_withheld",
+  "follow_up",
+  "failure_kind"
  ],
  "fields": [
-  {"fieldname": "idempotency_key", "fieldtype": "Data", "label": "Idempotency key", "reqd": 1, "unique": 1, "read_only": 1, "in_list_view": 1},
-  {"fieldname": "provider_search_id", "fieldtype": "Data", "label": "LegiScore search", "read_only": 1},
-  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Submitted\nCompleted\nFailed\nTimed out", "reqd": 1, "read_only": 1, "in_list_view": 1, "in_standard_filter": 1},
-  {"fieldname": "credits", "fieldtype": "Int", "label": "Credits", "read_only": 1},
-  {"fieldname": "month", "fieldtype": "Date", "label": "Month", "read_only": 1, "in_standard_filter": 1},
-  {"fieldname": "submitted_at", "fieldtype": "Datetime", "label": "Submitted at", "read_only": 1},
-  {"fieldname": "finished_at", "fieldtype": "Datetime", "label": "Finished at", "read_only": 1},
-  {"fieldname": "params", "fieldtype": "Long Text", "label": "Search", "read_only": 1},
-  {"fieldname": "result", "fieldtype": "Long Text", "label": "Answer", "read_only": 1},
-  {"fieldname": "error", "fieldtype": "Small Text", "label": "Error", "read_only": 1}
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency key",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "provider_search_id",
+   "fieldtype": "Data",
+   "label": "LegiScore search",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Submitted\nCompleted\nFailed\nTimed out\nAwaiting OTP",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "credits",
+   "fieldtype": "Int",
+   "label": "Credits",
+   "read_only": 1
+  },
+  {
+   "fieldname": "month",
+   "fieldtype": "Date",
+   "label": "Month",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "submitted_at",
+   "fieldtype": "Datetime",
+   "label": "Submitted at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "finished_at",
+   "fieldtype": "Datetime",
+   "label": "Finished at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "params",
+   "fieldtype": "Long Text",
+   "label": "Search",
+   "read_only": 1
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Long Text",
+   "label": "Answer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "search_type",
+   "fieldtype": "Data",
+   "label": "Search type",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Data",
+   "label": "Building",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cts_number",
+   "fieldtype": "Data",
+   "label": "CTS number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "label": "Year",
+   "read_only": 1
+  },
+  {
+   "fieldname": "coverage",
+   "fieldtype": "Select",
+   "label": "Coverage",
+   "options": "\nComplete\nNo documents\nNot searched\nTruncated\nFailed\nAwaiting OTP",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "documents_found",
+   "fieldtype": "Int",
+   "label": "Documents found",
+   "read_only": 1
+  },
+  {
+   "fieldname": "documents_stored",
+   "fieldtype": "Int",
+   "label": "Documents stored",
+   "read_only": 1
+  },
+  {
+   "fieldname": "documents_withheld",
+   "fieldtype": "Int",
+   "label": "Documents withheld",
+   "read_only": 1
+  },
+  {
+   "fieldname": "follow_up",
+   "fieldtype": "Select",
+   "label": "Follow up",
+   "options": "\nNarrower search\nManual look",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failure_kind",
+   "fieldtype": "Data",
+   "label": "Failure kind",
+   "read_only": 1
+  }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-03 00:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "Market Search",
  "owner": "Administrator",
  "permissions": [
-  {"create": 1, "read": 1, "role": "SellOS Platform Admin", "write": 1}
+  {
+   "create": 1,
+   "read": 1,
+   "role": "SellOS Platform Admin",
+   "write": 1
+  }
  ],
  "sort_field": "creation",
  "sort_order": "DESC",

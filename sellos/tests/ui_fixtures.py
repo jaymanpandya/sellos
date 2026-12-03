@@ -752,6 +752,9 @@ def seed_regression_data():
 	  Application, Buyer Three is Opted out (phone call), Investor Four is Registered DND, and the
 	  other leads are Unknown.
 
+	* Index II searches (SOS-P3-15): Fixture Tower Mumbai (Truncated, at the 25 document cap), Fixture Tower
+	  Pune FX-201 (Not searched, still running after 20 minutes) and FX-202 (Complete), from saved responses.
+
 	* Campaign forms (SOS-P4-12): Regression Campaign Form (tag regression-campaign, allowed on this site's own
 	  address, so its test page works) and Regression Campaign Elsewhere (allowed only on another domain, so a
 	  submit from the test page is refused).
@@ -1151,10 +1154,44 @@ def seed_regression_data():
 	_seed_campaign_forms(admin)
 	_seed_report_definitions()
 	_seed_report_views(admin)
+	_seed_index2_searches()
 
 	# bench execute is not a request, and the regression site is read by another process.
 	frappe.db.commit()  # nosemgrep
 	return _regression_summary()
+
+
+def _seed_index2_searches():
+	"""SOS-P3-15: three Index II searches for 2024, run through the production adapter on saved responses (never
+	LegiScore): Fixture Tower Mumbai (a result at the 25 document cap, so Truncated), Fixture Tower Pune CTS
+	FX-201 (a year still running after 20 minutes, so Not searched) and FX-202 (a normal year, Complete). The key
+	and limits it needs are fake and are removed again; the searches and their rows stay. Safe to run again."""
+	import json
+
+	from sellos.intel.legiscore import index2, runs
+	from sellos.intel.legiscore.index2_fixture import Index2Transport
+
+	if frappe.db.exists("Market Search", {"search_type": index2.SEARCH_TYPE}):
+		return
+	runs.save_settings(
+		api_key="fake-legiscore-key-seed0001",
+		monthly_budget=100000,
+		per_run_cap=100000,
+		credits_per_search=20,
+	)
+	buildings = json.loads(index2.FIXTURE_LIST.read_text(encoding="utf-8"))["buildings"]
+	transport = Index2Transport({"FX-101": "capped", "FX-201": "timeout"})
+	got = index2.estimate_run([2024], transport, buildings=buildings)
+	index2.start_run([2024], got["credits"], transport=transport, buildings=buildings)
+	now = [0.0]
+
+	def sleep(seconds):
+		now[0] += seconds
+
+	index2.process_pending(transport, sleep=sleep, clock=lambda: now[0])
+	frappe.db.delete("__Auth", {"doctype": "Market Data Settings", "fieldname": "legiscore_api_key"})
+	for field in ("monthly_credit_budget", "per_run_cap"):
+		frappe.db.set_single_value("Market Data Settings", field, 0)
 
 
 REGRESSION_CAMPAIGN_FORM = "Regression Campaign Form"
@@ -5298,6 +5335,25 @@ def remove_gate_buildings():
 		frappe.db.delete("Micro Market", {"name": ["in", markets]})
 	frappe.db.commit()  # nosemgrep
 	return {"buildings": len(names), "markets": len(markets)}
+
+
+def use_index2_fixture():
+	"""SOS-P3-15: the Index II searches of a fixture run (see _seed_index2_searches), for the browser spec, on
+	a clean slate. remove_index2_fixture undoes it. Never calls LegiScore."""
+	remove_index2_fixture()
+	_seed_index2_searches()
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {"searches": frappe.db.count("Market Search", {"search_type": "index2_property"})}
+
+
+def remove_index2_fixture():
+	"""Undo use_index2_fixture (tests only): the searches, their raw rows, files and party names."""
+	frappe.db.delete("Market Search", {"search_type": "index2_property"})
+	frappe.db.delete("Raw Transaction", {"source": "LegiScore Index II"})
+	frappe.db.delete("Party Name", {"party_name": ["like", "Fixture %"]})
+	frappe.db.delete("File", {"attached_to_doctype": "Raw Transaction"})
+	frappe.db.commit()  # nosemgrep
+	return {"searches": 0}
 
 
 def use_legiscore_fixture():

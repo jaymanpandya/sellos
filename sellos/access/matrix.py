@@ -368,6 +368,9 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.legiscore.api.lookup_market_place": frozenset({PLATFORM_ADMIN}),
 	"sellos.intel.legiscore.api.estimate_market_run": frozenset({PLATFORM_ADMIN}),
 	"sellos.intel.legiscore.api.start_market_run": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.estimate_index2_run": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.start_index2_run": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.api.list_index2_searches": frozenset({PLATFORM_ADMIN}),
 	# SOS-P3-11: an Agent watches buildings.
 	"sellos.intel.watch_api.list_watched_buildings": frozenset({AGENT}),
 	"sellos.intel.watch_api.watch_building": frozenset({AGENT}),

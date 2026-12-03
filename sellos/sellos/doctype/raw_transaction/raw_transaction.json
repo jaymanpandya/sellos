@@ -10,6 +10,11 @@
   "fetch_time",
   "record_hash",
   "dedupe_key",
+  "building",
+  "cts_number",
+  "year",
+  "search_id",
+  "abstract_status",
   "raw_record"
  ],
  "fields": [
@@ -64,11 +69,43 @@
    "options": "JSON",
    "reqd": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Data",
+   "label": "Building",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "cts_number",
+   "fieldtype": "Data",
+   "label": "CTS number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Int",
+   "label": "Year searched",
+   "read_only": 1
+  },
+  {
+   "fieldname": "search_id",
+   "fieldtype": "Data",
+   "label": "Search",
+   "read_only": 1
+  },
+  {
+   "fieldname": "abstract_status",
+   "fieldtype": "Select",
+   "label": "Index II abstract",
+   "options": "\nStored\nWithheld\nNot fetched",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 00:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "Raw Transaction",

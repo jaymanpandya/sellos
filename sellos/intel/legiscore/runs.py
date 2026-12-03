@@ -123,14 +123,16 @@ def read_balance(transport=None) -> dict:
 	return state()
 
 
-def clean_searches(searches) -> list[dict]:
-	"""Known fields only, text only, no duplicates, in the order given."""
+def clean_searches(searches, fields=SEARCH_FIELDS) -> list[dict]:
+	"""Known fields only, text only (a whole number stays a number), no duplicates, in the order given."""
 	if isinstance(searches, str):
 		searches = json.loads(searches or "[]")
 	out, seen = [], set()
 	for item in searches or []:
 		params = {
-			k: " ".join(str(item[k]).split())[:200] for k in SEARCH_FIELDS if item.get(k) not in (None, "")
+			k: item[k] if isinstance(item[k], int) else " ".join(str(item[k]).split())[:200]
+			for k in fields
+			if item.get(k) not in (None, "")
 		}
 		if not params:
 			frappe.throw(_("Each search needs a place or a number."), frappe.ValidationError)
@@ -154,9 +156,9 @@ def _new_searches(searches):
 	return [s for s in searches if idempotency_key(s) not in known]
 
 
-def estimate(searches) -> dict:
+def estimate(searches, fields=SEARCH_FIELDS) -> dict:
 	"""The credits of the searches not yet made, and the reason the run is refused, if it is. Submits nothing."""
-	searches = clean_searches(searches)
+	searches = clean_searches(searches, fields)
 	new = _new_searches(searches)
 	doc = _doc()
 	per = int(doc.credits_per_search or 0)
@@ -185,11 +187,13 @@ def estimate(searches) -> dict:
 	}
 
 
-def start_run(searches, confirmed_credits=None, scheduled=False, transport=None) -> dict:
+def start_run(
+	searches, confirmed_credits=None, scheduled=False, transport=None, fields=SEARCH_FIELDS, meta=None
+) -> dict:
 	"""Submit the searches not yet made. Refused before anything is submitted when over the cap or the budget,
 	or when the person has not confirmed the estimate (a scheduled run is the one run with no one to ask)."""
-	searches = clean_searches(searches)
-	got = estimate(searches)
+	searches = clean_searches(searches, fields)
+	got = estimate(searches, fields)
 	if got["refused"]:
 		frappe.throw(got["reason"], frappe.ValidationError)
 	if not scheduled and (confirmed_credits is None or int(confirmed_credits) != got["credits"]):
@@ -214,6 +218,7 @@ def start_run(searches, confirmed_credits=None, scheduled=False, transport=None)
 				"month": get_first_day(today()),
 				"submitted_at": now_datetime(),
 				"params": json.dumps(params, sort_keys=True),
+				**((meta or {}).get(sent["idempotency_key"]) or {}),
 			}
 		)
 		row.flags.ignore_permissions = True
@@ -227,8 +232,11 @@ def start_run(searches, confirmed_credits=None, scheduled=False, transport=None)
 def poll_pending(transport=None, sleep=None, clock=None) -> dict:
 	"""Poll every search that is submitted or timed out until it completes, fails, or 20 minutes pass. A
 	search still running then is recorded as timed out and is polled again on the next call."""
+	# An Index II search (search_type set) is read by sellos.intel.legiscore.index2, which also stores its rows.
 	rows = frappe.get_all(
-		SEARCH, filters={"status": ["in", ["Submitted", "Timed out"]]}, fields=["name", "provider_search_id"]
+		SEARCH,
+		filters={"status": ["in", ["Submitted", "Timed out"]], "search_type": ["is", "not set"]},
+		fields=["name", "provider_search_id"],
 	)
 	if not rows:
 		return {"completed": 0, "failed": 0, "timed_out": 0}
@@ -253,6 +261,8 @@ def poll_pending(transport=None, sleep=None, clock=None) -> dict:
 		else:
 			failed = str(data.get("status")).lower() == "failed"
 			doc.status = "Failed" if failed else "Completed"
+			if str(data.get("status")).lower() == "awaiting_otp":
+				doc.status = "Awaiting OTP"
 			doc.result = json.dumps(data.get("result") or {}, sort_keys=True)
 			doc.finished_at = now_datetime()
 			counts["failed" if failed else "completed"] += 1

@@ -14,6 +14,7 @@ export const marketDataApi = {
 	refresh: () => call("refresh_market_credits"),
 	lookup: (kind, name, parent) => call("lookup_market_place", { kind, name, parent }),
 	estimate: (searches) => call("estimate_market_run", { searches: JSON.stringify(searches) }),
+	index2: () => call("list_index2_searches"),
 	run: (searches, confirmed_credits) =>
 		call("start_market_run", { searches: JSON.stringify(searches), confirmed_credits }),
 };

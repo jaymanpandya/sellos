@@ -5,7 +5,7 @@ import frappe
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import PLATFORM_ADMIN
-from sellos.intel.legiscore import client, runs
+from sellos.intel.legiscore import client, index2, runs
 
 
 @sellos_api(PLATFORM_ADMIN)
@@ -46,3 +46,26 @@ def start_market_run(searches, confirmed_credits=None):
 	now = client.fixture_on() or bool(frappe.flags.in_test)
 	frappe.enqueue("sellos.intel.legiscore.runs.poll_pending", queue="long", timeout=1500, now=now)
 	return {**sent, "state": runs.state()}
+
+
+@sellos_api(PLATFORM_ADMIN)
+def estimate_index2_run(years):
+	"""The estimated credits of the Index II searches for these years, or why the run is refused. Submits nothing."""
+	return index2.estimate_run(years)
+
+
+@sellos_api(PLATFORM_ADMIN, methods=["POST"])
+def start_index2_run(years, confirmed_credits=None):
+	"""Submit the Index II searches for these years after the estimate is confirmed (the cap, the budget and the
+	Idempotency-Key apply). Polling runs as a job."""
+	sent = index2.start_run(years, confirmed_credits)
+	now = client.fixture_on() or bool(frappe.flags.in_test)
+	frappe.enqueue("sellos.intel.legiscore.index2.process_pending", queue="long", timeout=1500, now=now)
+	return {**sent, "state": runs.state()}
+
+
+@sellos_api(PLATFORM_ADMIN)
+def list_index2_searches():
+	"""The Index II searches: building, CTS number, year and how far each got (Complete, No documents, Not
+	searched, Truncated, Failed or Awaiting OTP). Never a party name."""
+	return index2.list_searches()
