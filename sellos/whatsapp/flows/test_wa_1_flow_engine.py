@@ -7,7 +7,8 @@ with a plain reason, a flow has one Published version and rolls back, and the ro
 permission matrix."""
 
 import json
-from datetime import timedelta
+from datetime import datetime, timedelta
+from datetime import time as dtime
 from pathlib import Path
 from typing import ClassVar
 from unittest.mock import patch
@@ -730,11 +731,15 @@ class TestRunsEndToEnd(FlowCase):
 		)
 		flow, _v = self.make_flow(g)
 		lead = self.stranger_says("hello")
-		now = now_datetime() + timedelta(minutes=1)
+		# A fixed time of day, never the wall clock: a run at 23:35 plus an hour is the next day's 00:00 slot,
+		# which is due again (CI run 47167627851 failed this way at 23:35 UTC).
+		now = datetime.combine(frappe.utils.getdate(), dtime(10, 0))
 		self.assertEqual(len(triggers.run_schedules(now)), 1)
 		self.assertEqual(self.said(lead), ["Still looking?"])
 		self.assertEqual(triggers.run_schedules(now + timedelta(hours=1)), [])
 		self.assertEqual(len(self.runs(flow)), 1)
+		# The next day's slot is a new slot and runs again.
+		self.assertEqual(len(triggers.run_schedules(now + timedelta(days=1))), 1)
 
 	def test_a_mandate_expiry_flow_starts_once_for_a_mandate_ending_soon(self):
 		settings.save_whatsapp_template("flow_mandate", "Your mandate ends soon", status="Approved")
