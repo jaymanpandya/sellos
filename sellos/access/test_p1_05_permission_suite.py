@@ -180,6 +180,9 @@ SAMPLE_CALLS = {
 	"sellos.intel.legiscore.api.estimate_index2_run": {"years": [2024]},
 	"sellos.intel.legiscore.api.start_index2_run": {"years": [2024], "confirmed_credits": 12},
 	"sellos.intel.legiscore.api.list_index2_searches": {},
+	# SOS-P3-16: the RERA checks and one project's dated snapshots.
+	"sellos.intel.legiscore.api.list_rera_checks": {},
+	"sellos.intel.legiscore.api.list_project_snapshots": {"project": "{spare_project}"},
 	"sellos.config.setup_wizard.save_profile": {"values": {"company_name": "P105 Realty"}},
 	"sellos.config.setup_wizard.save_branding": {"brand_color": "#0f4c35"},
 	# SOS-P1-07: a stage with leads is never deleted, and the test makes a lead, so the call keeps the

@@ -415,14 +415,17 @@ def record_answer(row, data, api) -> str:
 	row.status = "Completed"
 	if parsed["kind"] == "matches":
 		# Several projects: nothing is charged, nothing is guessed. A person chooses from the list.
-		row.outcome, row.coverage, row.follow_up, row.credits = "Several matches", "", "Manual look", 0
+		row.check_outcome, row.coverage, row.follow_up, row.credits = "Several matches", "", "Manual look", 0
 		row.result = json.dumps({"matches": parsed["matches"], "count": parsed["count"]}, sort_keys=True)
 	elif parsed["kind"] == "not_found":
-		row.outcome, row.coverage, row.follow_up = "Not found", "No documents", ""
+		row.check_outcome, row.coverage, row.follow_up = "Not found", "No documents", ""
 	else:
-		row.outcome = record_snapshot(row, api, parsed)
-		row.coverage, row.follow_up = ("No documents" if row.outcome == "No disclosure" else "Complete"), ""
-	return row.outcome
+		row.check_outcome = record_snapshot(row, api, parsed)
+		row.coverage, row.follow_up = (
+			("No documents" if row.check_outcome == "No disclosure" else "Complete"),
+			"",
+		)
+	return row.check_outcome
 
 
 def process_pending(transport=None, sleep=None, clock=None) -> dict:
@@ -498,7 +501,7 @@ def list_checks(limit=500) -> list[dict]:
 			"project",
 			"status",
 			"coverage",
-			"outcome",
+			"check_outcome",
 			"follow_up",
 			"failure_kind",
 			"result",
@@ -518,12 +521,12 @@ def list_checks(limit=500) -> list[dict]:
 				"project_name": item["project_name"],
 				"rera_number": item["rera_number"],
 				"status": last.status if last else "",
-				"outcome": last.outcome if last else "",
+				"outcome": last.check_outcome if last else "",
 				"coverage": last.coverage if last else "",
 				"follow_up": last.follow_up if last else "",
 				"failure_kind": last.failure_kind if last else "",
 				"matches": (json.loads(last.result or "{}").get("matches") or [])
-				if last and last.outcome == "Several matches"
+				if last and last.check_outcome == "Several matches"
 				else [],
 				"snapshots": len(snapshots),
 				"snapshot_dates": [str(s.snapshot_date) for s in snapshots],

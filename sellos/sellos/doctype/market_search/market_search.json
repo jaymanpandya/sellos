@@ -27,7 +27,7 @@
   "failure_kind",
   "project",
   "rera_number",
-  "outcome"
+  "check_outcome"
  ],
  "fields": [
   {
@@ -178,9 +178,9 @@
    "read_only": 1
   },
   {
-   "fieldname": "outcome",
+   "fieldname": "check_outcome",
    "fieldtype": "Select",
-   "label": "Outcome",
+   "label": "Check outcome",
    "options": "\nNew snapshot\nNo new disclosure\nNo disclosure\nNot found\nSeveral matches",
    "read_only": 1
   }

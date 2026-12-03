@@ -121,7 +121,9 @@ class TestProjectWithDisclosure(Case):
 		_transport, sent = self.check()
 		self.assertEqual(sent["submitted"], 1)
 		row = self.row()
-		self.assertEqual((row.status, row.outcome, row.coverage), ("Completed", "New snapshot", "Complete"))
+		self.assertEqual(
+			(row.status, row.check_outcome, row.coverage), ("Completed", "New snapshot", "Complete")
+		)
 		(snapshot,) = self.snapshots()
 		self.assertEqual(
 			(snapshot.snapshot_date.isoformat(), snapshot.disclosed_on.isoformat()), (DAY1, "2026-10-31")
@@ -178,13 +180,13 @@ class TestContracts(Case):
 		self.project("P316 Heights", RERA_A)
 		self.check(default="no_disclosure")
 		row = self.row()
-		self.assertEqual((row.outcome, row.coverage), ("No disclosure", "No documents"))
+		self.assertEqual((row.check_outcome, row.coverage), ("No disclosure", "No documents"))
 		self.assertEqual(self.snapshots(), [])
 
 	def test_a_project_not_found_is_recorded_as_not_found(self):
 		self.project("P316 Heights", RERA_A)
 		self.check(default="not_found")
-		self.assertEqual(self.row().outcome, "Not found")
+		self.assertEqual(self.row().check_outcome, "Not found")
 		self.assertEqual(self.snapshots(), [])
 
 	def test_several_matching_projects_are_listed_charge_nothing_and_are_never_guessed(self):
@@ -192,7 +194,9 @@ class TestContracts(Case):
 		spent_before = runs.month_spend()
 		self.check(default="multiple")
 		row = self.row()
-		self.assertEqual((row.outcome, row.credits, row.follow_up), ("Several matches", 0, "Manual look"))
+		self.assertEqual(
+			(row.check_outcome, row.credits, row.follow_up), ("Several matches", 0, "Manual look")
+		)
 		self.assertEqual(runs.month_spend(), spent_before)
 		self.assertEqual(self.snapshots(), [])
 		self.assertEqual(frappe.db.count("File", {"attached_to_doctype": SNAPSHOT}), 0)
@@ -277,7 +281,7 @@ class TestSnapshots(Case):
 		(only,) = self.snapshots()
 		files_before = frappe.db.count("File", {"attached_to_doctype": SNAPSHOT})
 		transport, _sent = self.check(day=DAY2)
-		self.assertEqual(self.row().outcome, "No new disclosure")
+		self.assertEqual(self.row().check_outcome, "No new disclosure")
 		self.assertEqual([s.name for s in self.snapshots()], [only.name])
 		self.assertEqual(frappe.db.count("File", {"attached_to_doctype": SNAPSHOT}), files_before)
 		# It fetched no document: nothing was stored, so nothing was downloaded.
