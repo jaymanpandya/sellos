@@ -26,6 +26,8 @@ const CompanyProfilePage = () => import("./pages/CompanyProfilePage.vue");
 const TelephonyPage = () => import("./pages/TelephonyPage.vue");
 const WhatsAppPage = () => import("./pages/WhatsAppPage.vue");
 const WhatsAppSetupPage = () => import("./pages/WhatsAppSetupPage.vue");
+const FlowsPage = () => import("./pages/FlowsPage.vue");
+const FlowPage = () => import("./pages/FlowPage.vue");
 const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
@@ -219,6 +221,19 @@ export function createAppRouter() {
 				name: "whatsapp-setup",
 				component: WhatsAppSetupPage,
 				meta: { area: "company", title: "WhatsApp setup" },
+			},
+			// SOS-WA-4: the flow builder. Its own area: a Company Admin and a Sales Manager have it, an Agent does not.
+			{
+				path: "/crm/flows",
+				name: "flows",
+				component: FlowsPage,
+				meta: { area: "flows", title: "WhatsApp flows" },
+			},
+			{
+				path: "/crm/flows/:flow",
+				name: "flow",
+				component: FlowPage,
+				meta: { area: "flows", title: "WhatsApp flow" },
 			},
 			{
 				path: "/crm/whatsapp",

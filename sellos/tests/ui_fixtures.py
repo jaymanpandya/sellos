@@ -758,6 +758,10 @@ def seed_regression_data():
 	* RERA checks (SOS-P3-16): Fixture Heights (RERA P51800009901), with two dated snapshots of its sold and
 	  booked inventory from two runs of the adapter on saved responses. The RERA check schedule stays Off.
 
+	* The flow builder (SOS-WA-4): Regression Builder Flow, saved as a Draft by the Company Admin through the
+	  flow API: a keyword trigger (regression builder), a text message and an end, drawn left to right. It is
+	  not published, so it answers nobody.
+
 	* Campaign forms (SOS-P4-12): Regression Campaign Form (tag regression-campaign, allowed on this site's own
 	  address, so its test page works) and Regression Campaign Elsewhere (allowed only on another domain, so a
 	  submit from the test page is refused).
@@ -1155,6 +1159,7 @@ def seed_regression_data():
 	_seed_market_profile(admin)
 	_seed_whatsapp(admin, agent_one)
 	_seed_campaign_forms(admin)
+	_seed_flow_builder(admin)
 	_seed_report_definitions()
 	_seed_report_views(admin)
 	_seed_index2_searches()
@@ -1282,6 +1287,54 @@ def _seed_campaign_forms(admin):
 					"allowed_domains": [domain],
 				}
 			)
+
+
+REGRESSION_BUILDER_FLOW = "Regression Builder Flow"
+
+
+def _seed_flow_builder(admin):
+	"""One flow for the builder (SOS-WA-4), made as the Company Admin through the flow API and saved as a Draft, so
+	the Flows list and the canvas have something to show. Safe to run again: it returns the existing flow."""
+	from sellos.whatsapp.flows import api
+
+	with _as_user(admin):
+		existing = frappe.db.get_value("Flow", {"flow_name": REGRESSION_BUILDER_FLOW})
+		if existing:
+			return existing
+		flow = api.save_flow(flow_name=REGRESSION_BUILDER_FLOW, description="Drawn on the canvas")["name"]
+		api.save_flow_draft(
+			flow,
+			{
+				"start": "trigger",
+				"steps": [
+					{
+						"id": "trigger",
+						"type": "trigger",
+						"kind": "keyword",
+						"keywords": ["regression builder"],
+						"next": "send_message_1",
+						"position": {"x": 80, "y": 80},
+					},
+					{
+						"id": "send_message_1",
+						"type": "send_message",
+						"content": "text",
+						"text": "Hello {{name}}, this is a regression flow.",
+						"next": "end_1",
+						"position": {"x": 380, "y": 80},
+					},
+					{"id": "end_1", "type": "end", "position": {"x": 680, "y": 80}},
+				],
+			},
+		)
+		return flow
+
+
+def ensure_builder_flow():
+	"""For a browser spec: the regression builder flow exists (made as the Company Admin) and its name."""
+	flow = _seed_flow_builder(TEST_USERS["company_admin"]["email"])
+	frappe.db.commit()  # nosemgrep
+	return {"flow": flow, "flow_name": REGRESSION_BUILDER_FLOW}
 
 
 def _seed_report_definitions():

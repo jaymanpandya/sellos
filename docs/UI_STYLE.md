@@ -185,3 +185,11 @@ pieces on frappe-ui components. The decision for each, with the file in `fronten
 
 Screens not yet moved (everything except Leads and the lead page) still use the older `.btn`, `.field` and `.ui-card` classes. Those now take the Pandya
 colours from the tokens, and the old `accent` colour is the danger red until SOS-UI-3 moves them.
+
+## Flow builder (SOS-WA-4)
+
+The WhatsApp flow builder adds two shared pieces to `frontend/src/components`: `FlowCanvas` (Vue Flow with a palette, zoom and fit, draggable
+steps and connections, in the Pandya tokens) and `FlowStepNode` (one step on it: name, summary, problems to fix, one handle for each way out). The
+side panel (`frontend/src/whatsapp/StepPanel.vue`) is built from `SectionCard`, `FormField`, `AppCheckbox` and `AppButton` only. Its logic is
+`frontend/src/whatsapp/flowGraph.js`, tested in `cypress/integration/frontend/flow_builder_logic.cy.js`. A new screen with a canvas uses
+`FlowCanvas`, never a second copy.

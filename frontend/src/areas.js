@@ -22,6 +22,7 @@ const AREA_OF_KEY = {
 	shared: "sales",
 	queue: "calls",
 	whatsapp: "calls",
+	flows: "calls",
 	visits: "calls",
 	"call-lists": "calls",
 	"response-alerts": "calls",
@@ -43,6 +44,7 @@ export const areaOfItem = (item) => AREA_OF_KEY[item.key] || "company";
 const AREA_OF_ROUTE = {
 	home: "sales",
 	crm: "sales",
+	flows: "calls",
 	client: "sales",
 	partner: "sales",
 	inventory: "inventory",

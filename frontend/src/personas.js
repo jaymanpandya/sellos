@@ -27,7 +27,7 @@ export const PERSONAS = [
 	{
 		key: "company_admin",
 		role: "SellOS Company Admin",
-		areas: ["company", "crm", "inventory", "reports", "insights", "home", "profile"],
+		areas: ["company", "crm", "flows", "inventory", "reports", "insights", "home", "profile"],
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
@@ -44,6 +44,8 @@ export const PERSONAS = [
 			{ key: "commission", label: "Commission", to: "/crm/commission", area: "crm" },
 			{ key: "queue", label: "Call queue", to: "/crm/queue", area: "crm" },
 			{ key: "whatsapp", label: "WhatsApp", to: "/crm/whatsapp", area: "crm" },
+			// SOS-WA-4: the flow builder (a Company Admin edits, a Sales Manager looks).
+			{ key: "flows", label: "WhatsApp flows", to: "/crm/flows", area: "flows" },
 			{ key: "visits", label: "Site visits", to: "/crm/visits", area: "crm" },
 			{ key: "import", label: "Import leads", to: "/crm/import", area: "crm" },
 			{
@@ -144,13 +146,15 @@ export const PERSONAS = [
 		// SOS-P1-18: a manager works on the leads of its own team and reads the team's report.
 		key: "sales_manager",
 		role: "SellOS Sales Manager",
-		areas: ["crm", "inventory", "reports", "insights", "home", "profile"],
+		areas: ["crm", "flows", "inventory", "reports", "insights", "home", "profile"],
 		nav: [
 			{ key: "home", label: "Home", to: "/", area: "home" },
 			{ key: "leads", label: "Leads", to: "/crm/leads", area: "crm" },
 			{ key: "sellers", label: "Sellers", to: "/crm/sellers", area: "crm" },
 			{ key: "queue", label: "Call queue", to: "/crm/queue", area: "crm" },
 			{ key: "whatsapp", label: "WhatsApp", to: "/crm/whatsapp", area: "crm" },
+			// SOS-WA-4: the flow builder (a Company Admin edits, a Sales Manager looks).
+			{ key: "flows", label: "WhatsApp flows", to: "/crm/flows", area: "flows" },
 			{ key: "visits", label: "Site visits", to: "/crm/visits", area: "crm" },
 			{
 				key: "inventory",
