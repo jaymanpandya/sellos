@@ -2407,7 +2407,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 3
 - **Dependencies:** SOS-P6-16, SOS-P6-17, SOS-WA-7
-- **Status:** Not Started
+- **Status:** In Progress
 - **Browser spec:** required
 
 ### SOS-P6-08: Build the listing scraper for property portals
