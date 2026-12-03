@@ -176,6 +176,10 @@ SAMPLE_CALLS = {
 		"searches": [{"district": "Pune"}],
 		"confirmed_credits": 4,
 	},
+	# SOS-P3-15: the matrix site has three Index II searches for 2024, 12 credits, under the cap set in setUp.
+	"sellos.intel.legiscore.api.estimate_index2_run": {"years": [2024]},
+	"sellos.intel.legiscore.api.start_index2_run": {"years": [2024], "confirmed_credits": 12},
+	"sellos.intel.legiscore.api.list_index2_searches": {},
 	"sellos.config.setup_wizard.save_profile": {"values": {"company_name": "P105 Realty"}},
 	"sellos.config.setup_wizard.save_branding": {"brand_color": "#0f4c35"},
 	# SOS-P1-07: a stage with leads is never deleted, and the test makes a lead, so the call keeps the
@@ -738,7 +742,7 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 		# SOS-P3-14: a fake LegiScore key and the saved responses (the rollback in tearDown drops the key).
 		frappe.set_user("Administrator")
 		legiscore_runs.save_settings(
-			api_key=LEGISCORE_FAKE_KEY, monthly_budget=100, per_run_cap=10, credits_per_search=4
+			api_key=LEGISCORE_FAKE_KEY, monthly_budget=100, per_run_cap=20, credits_per_search=4
 		)
 		frappe.cache.set_value(legiscore_client.FIXTURE_SWITCH, 1)
 		self.addCleanup(frappe.cache.delete_value, legiscore_client.FIXTURE_SWITCH)
