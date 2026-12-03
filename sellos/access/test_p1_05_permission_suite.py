@@ -668,6 +668,7 @@ SAMPLE_CALLS = {
 	"sellos.whatsapp.flows.api.get_flow": {"flow": "{flow}"},
 	"sellos.whatsapp.flows.api.flow_step_schemas": {},
 	"sellos.whatsapp.flows.api.simulate_flow": {"flow": "{flow}"},
+	"sellos.whatsapp.flows.api.validate_flow": {"flow": "{flow}"},
 	"sellos.whatsapp.flows.api.save_flow": {"flow": "{flow}", "flow_name": "WA1 Matrix Flow"},
 	"sellos.whatsapp.flows.api.save_flow_draft": {
 		"flow": "{flow}",

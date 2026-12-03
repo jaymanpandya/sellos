@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 
-from sellos.whatsapp.flows import steps
+from sellos.whatsapp.flows import steps, validation
 
 FLOW, VERSION = "Flow", "Flow Version"
 
@@ -68,22 +68,19 @@ def save_draft(flow, graph, note=None, version=None) -> dict:
 		row = frappe.get_doc(VERSION, draft)
 		row.graph, row.note = frappe.as_json(graph), note if note is not None else row.note
 		row.save(ignore_permissions=True)
-		return row.as_dict()
+		return {**row.as_dict(), "validation": validation.validate(graph)}
 	number = (frappe.db.sql("select max(number) from `tabFlow Version` where flow = %s", flow)[0][0] or 0) + 1
-	return (
-		frappe.get_doc(
-			{
-				"doctype": VERSION,
-				"flow": flow,
-				"number": number,
-				"status": "Draft",
-				"graph": frappe.as_json(graph),
-				"note": note or "",
-			}
-		)
-		.insert(ignore_permissions=True)
-		.as_dict()
-	)
+	created = frappe.get_doc(
+		{
+			"doctype": VERSION,
+			"flow": flow,
+			"number": number,
+			"status": "Draft",
+			"graph": frappe.as_json(graph),
+			"note": note or "",
+		}
+	).insert(ignore_permissions=True)
+	return {**created.as_dict(), "validation": validation.validate(graph)}
 
 
 def publish(flow, version) -> dict:
@@ -94,16 +91,22 @@ def publish(flow, version) -> dict:
 	row = _version(flow, version)
 	if row.status == "Published":
 		return {"flow": flow, "version": version, "number": row.number, "changed": False}
-	steps.check_graph(frappe.db.get_value(VERSION, version, "graph"))
+	graph = steps.check_graph(frappe.db.get_value(VERSION, version, "graph"))
+	warnings = validation.refuse_errors(graph)  # an error stops the publish; a warning is kept (SOS-WA-5)
 	for other in frappe.get_all(VERSION, filters={"flow": flow, "status": "Published"}, pluck="name"):
 		frappe.db.set_value(VERSION, other, "status", "Retired")
 	frappe.db.set_value(
 		VERSION,
 		version,
-		{"status": "Published", "published_by": frappe.session.user, "published_on": now_datetime()},
+		{
+			"status": "Published",
+			"published_by": frappe.session.user,
+			"published_on": now_datetime(),
+			"published_warnings": frappe.as_json(warnings) if warnings else None,
+		},
 	)
 	frappe.db.set_value(FLOW, flow, {"published_version": version, "status": "Published"})
-	return {"flow": flow, "version": version, "number": row.number, "changed": True}
+	return {"flow": flow, "version": version, "number": row.number, "changed": True, "warnings": warnings}
 
 
 def roll_back(flow, version) -> dict:

@@ -433,6 +433,21 @@ export function graphProblems(graph, schemas) {
 	return out;
 }
 
+// What the server's validator (SOS-WA-5) found, grouped by the step each problem belongs to:
+// { stepId: [{ severity, kind, text, fix }] }. Errors come before warnings. A problem with no step (the graph
+// itself is not well formed) is under the key "" and is shown with the flow, not on a step.
+export function issuesByStep(validation) {
+	const out = {};
+	for (const list of [validation?.errors || [], validation?.warnings || []])
+		for (const p of list) (out[p.step || ""] ||= []).push(p);
+	return out;
+}
+
+export const issueCounts = (validation) => ({
+	errors: validation?.errors?.length || 0,
+	warnings: validation?.warnings?.length || 0,
+});
+
 // -- pickers -------------------------------------------------------------------------------------------------
 
 // The number of variables a template body takes: {{1}}, {{2}} ... (the highest number).

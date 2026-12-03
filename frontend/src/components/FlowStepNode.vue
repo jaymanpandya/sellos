@@ -1,7 +1,10 @@
 <template>
 	<div
 		class="flow-node"
-		:class="{ 'flow-node-selected': selected, 'flow-node-problem': problems }"
+		:class="{
+			'flow-node-selected': selected,
+			'flow-node-problem': problems || issues.some((i) => i.severity === 'error'),
+		}"
 		:data-testid="`sellos-flow-node`"
 		:data-step-id="step.id"
 		:data-step-type="step.type"
@@ -18,6 +21,26 @@
 		<p v-if="problems" class="ui-text-error" :data-testid="`sellos-flow-problem-${step.id}`">
 			{{ problems }} to fix
 		</p>
+		<ul
+			v-if="issues.length"
+			class="flow-node-issues"
+			:data-testid="`sellos-flow-issues-${step.id}`"
+		>
+			<li
+				v-for="(issue, n) in issues"
+				:key="`${issue.kind}-${n}`"
+				:class="issue.severity === 'error' ? 'ui-text-error' : 'ui-text-warning'"
+				data-testid="sellos-flow-issue"
+				:data-kind="issue.kind"
+				:data-severity="issue.severity"
+			>
+				<span class="ui-text-strong"
+					>{{ issue.severity === "error" ? "Error" : "Warning" }}:</span
+				>
+				{{ issue.text }}
+				<span class="ui-text-small">Fix: {{ issue.fix }}</span>
+			</li>
+		</ul>
 		<ul class="flow-node-outs">
 			<li v-for="out in outputs" :key="out.id" class="flow-node-out">
 				<span class="ui-text-small">{{ out.label }}</span>
@@ -33,7 +56,8 @@
 </template>
 
 <script setup>
-// One step on the canvas (SOS-WA-4): its name, a line of what it says, how many fields need fixing, one way in
+// One step on the canvas (SOS-WA-4): its name, a line of what it says, how many fields need fixing, the
+// validator's errors and warnings for this step with their fix (SOS-WA-5), one way in
 // and one way out for each of its exits. Connecting is done on the handles, as Vue Flow does it.
 import { Handle, Position } from "@vue-flow/core";
 
@@ -43,6 +67,7 @@ defineProps({
 	summary: { type: String, default: "" },
 	outputs: { type: Array, default: () => [] },
 	problems: { type: Number, default: 0 },
+	issues: { type: Array, default: () => [] },
 	selected: { type: Boolean, default: false },
 });
 </script>
@@ -63,6 +88,11 @@ defineProps({
 	border-color: var(--ui-danger-line);
 }
 .flow-node-summary {
+	overflow-wrap: anywhere;
+}
+.flow-node-issues {
+	margin-top: 8px;
+	list-style: none;
 	overflow-wrap: anywhere;
 }
 .flow-node-outs {

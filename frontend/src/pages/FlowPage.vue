@@ -29,6 +29,7 @@
 					:graph="graph"
 					:schemas="schemas"
 					:palette="palette"
+					:issues="issues"
 					:selected="selectedId"
 					:read-only="readOnly"
 					@add="onAdd"
@@ -61,6 +62,49 @@
 				</div>
 			</div>
 
+			<!-- The server's verdict (SOS-WA-5): each problem sits on its step above; this is the count, the
+				rules that always apply and what stops a publish. -->
+			<Notice
+				v-if="validation"
+				:tone="counts.errors ? 'warning' : 'info'"
+				:title="verdictTitle"
+				testid="sellos-flow-verdict"
+			>
+				<p v-if="counts.errors">
+					A flow with an error cannot be published. Each error is shown on its step with
+					the way to fix it.
+				</p>
+				<p v-else-if="counts.warnings">
+					This flow can be published. A warning is kept with the version and shown in the
+					run log.
+				</p>
+				<p v-else>Nothing is wrong with this flow.</p>
+				<ul>
+					<li
+						v-for="p in flowLevel"
+						:key="p.text"
+						data-testid="sellos-flow-verdict-problem"
+					>
+						{{ p.text }}
+					</li>
+				</ul>
+			</Notice>
+			<Notice
+				v-if="validation && validation.notes.length"
+				title="Rules that always apply to this flow"
+				testid="sellos-flow-rules"
+			>
+				<ul>
+					<li
+						v-for="n in validation.notes"
+						:key="n.kind"
+						:data-testid="`sellos-flow-rule-${n.kind}`"
+					>
+						{{ n.text }}
+					</li>
+				</ul>
+				<p class="ui-text-small">These cannot be switched off in a flow.</p>
+			</Notice>
 			<Notice
 				v-if="problems.length"
 				tone="warning"
@@ -82,7 +126,15 @@
 			<p v-if="saved" role="status" class="ui-text-small" data-testid="sellos-flow-saved">
 				Draft saved as version {{ version.number }}.
 			</p>
-			<div v-if="!readOnly" class="flex justify-end">
+			<div v-if="!readOnly" class="flex justify-end gap-ui-sm">
+				<AppButton
+					type="button"
+					:disabled="checking"
+					data-testid="sellos-flow-check"
+					@click="check"
+				>
+					Check flow
+				</AppButton>
 				<AppButton
 					type="button"
 					variant="primary"
@@ -99,8 +151,9 @@
 
 <script setup>
 // The flow page (SOS-WA-4): the canvas, the side panel and the pickers on the same Flow Version data the
-// engine runs. A Company Admin edits and saves a Draft; a Sales Manager sees it read only. Publishing, the test
-// panel and the version list are SOS-WA-5 to SOS-WA-7.
+// engine runs. A Company Admin edits and saves a Draft; a Sales Manager sees it read only. The server's validator (SOS-WA-5) judges the flow on
+// every save and on a check, and the page only displays its verdict. Publishing, the test panel and the version
+// list are SOS-WA-6 and SOS-WA-7.
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
@@ -121,6 +174,8 @@ import {
 	disconnect,
 	emptyGraph,
 	graphProblems,
+	issueCounts,
+	issuesByStep,
 	moveStep,
 	paletteFrom,
 	stepById,
@@ -143,12 +198,27 @@ const loadError = ref("");
 const error = ref("");
 const saved = ref(false);
 const saving = ref(false);
+const checking = ref(false);
+// The server's verdict on the flow (SOS-WA-5): { errors, warnings, notes, ok }. Shown on every load, every
+// save and every check; a change made after it makes it stale, so it is cleared until the next check.
+const validation = ref(null);
 
 const palette = computed(() => paletteFrom(schemas.value));
 const selectedStep = computed(() =>
 	graph.value && selectedId.value ? stepById(graph.value, selectedId.value) : null
 );
 const problems = computed(() => (graph.value ? graphProblems(graph.value, schemas.value) : []));
+const issues = computed(() => issuesByStep(validation.value));
+const counts = computed(() => issueCounts(validation.value));
+const flowLevel = computed(() => issues.value[""] || []);
+const verdictTitle = computed(() => {
+	const { errors, warnings } = counts.value;
+	if (!errors && !warnings) return "Checked: no problems";
+	const part = (n, word) => (n ? `${n} ${word}${n === 1 ? "" : "s"}` : "");
+	return `Checked: ${[part(errors, "error"), part(warnings, "warning")]
+		.filter(Boolean)
+		.join(" and ")}`;
+});
 const statusLine = computed(() => {
 	if (!flow.value) return "";
 	const shown = version.value
@@ -168,6 +238,7 @@ async function load() {
 		flow.value = loadedFlow;
 		version.value = loadedFlow.versions.find((v) => v.name === loadedFlow.version) || null;
 		graph.value = loadedFlow.graph || emptyGraph();
+		validation.value = loadedFlow.validation || null;
 		selectedId.value = graph.value.start;
 		loadPickers();
 	} catch (e) {
@@ -207,6 +278,7 @@ function change(fn) {
 	saved.value = false;
 	try {
 		graph.value = fn(graph.value);
+		validation.value = null;
 	} catch (e) {
 		error.value = e.message;
 	}
@@ -242,10 +314,24 @@ async function save() {
 		const row = await flowsApi.saveDraft(flow.value.name, graph.value, draft);
 		version.value = { name: row.name, number: row.number, status: row.status };
 		saved.value = true;
+		validation.value = row.validation || null;
 	} catch (e) {
 		error.value = serverMessage(e, "The draft could not be saved.");
 	} finally {
 		saving.value = false;
+	}
+}
+
+// Ask the server what is wrong with the canvas as it is now, saved or not.
+async function check() {
+	error.value = "";
+	checking.value = true;
+	try {
+		validation.value = await flowsApi.validate(graph.value);
+	} catch (e) {
+		error.value = serverMessage(e, "The flow could not be checked.");
+	} finally {
+		checking.value = false;
 	}
 }
 

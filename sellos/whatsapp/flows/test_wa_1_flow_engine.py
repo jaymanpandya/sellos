@@ -29,7 +29,7 @@ from sellos.crm.test_crm import as_user, email
 from sellos.tests import phones
 from sellos.whatsapp import conversations, settings
 from sellos.whatsapp.base import ProviderError
-from sellos.whatsapp.flows import api, runner, steps, triggers, versions
+from sellos.whatsapp.flows import api, runner, steps, triggers, validation, versions
 from sellos.whatsapp.meta import MetaCloudProvider
 from sellos.whatsapp.test_p6_11_whatsapp import WhatsAppCase, inbound, post
 
@@ -55,11 +55,17 @@ def say(step_id, text, next=None):
 
 
 class FlowCase(WhatsAppCase):
-	def make_flow(self, g, publish=True, name=None):
+	def make_flow(self, g, publish=True, name=None, checked=False):
+		"""Make a flow and publish it. These tests are about what the engine does at run time, including on a
+		graph with a dead end or a loop, which the validator of SOS-WA-5 would refuse to publish; so the
+		validator's verdict is skipped here unless `checked` is true (its own tests use `checked=True`)."""
 		flow = versions.create_flow(name or f"Flow {frappe.generate_hash(length=8)}")["name"]
 		version = versions.save_draft(flow, g)["name"]
-		if publish:
+		if publish and checked:
 			versions.publish(flow, version)
+		elif publish:
+			with patch.object(validation, "refuse_errors", return_value=[]):
+				versions.publish(flow, version)
 		return flow, version
 
 	def runs(self, flow=None):
@@ -1026,6 +1032,9 @@ class TestRolesAndMethods(FlowCase):
 	def setUp(self):
 		super().setUp()
 		as_user("company_admin")
+		# Browser specs leave committed flows on the site; compare against what was there before this test.
+		self.before = [f["name"] for f in api.list_flows(include_archived=1)]
+		self.before_live = [f["name"] for f in api.list_flows()]
 		self.flow = api.save_flow(flow_name="Admin built")["name"]
 		self.version = api.save_flow_draft(self.flow, json.dumps(self.G))["name"]
 		api.publish_flow(self.flow, self.version)
@@ -1042,13 +1051,13 @@ class TestRolesAndMethods(FlowCase):
 		self.assertEqual(api.set_flow_kill_switch(self.flow, 1)["kill_switch"], 1)
 		self.assertEqual(api.save_flow(self.flow, flow_name="Renamed")["flow_name"], "Renamed")
 		self.assertEqual(api.archive_flow(self.flow)["status"], "Archived")
-		self.assertEqual([f["name"] for f in api.list_flows()], [])
-		self.assertEqual([f["name"] for f in api.list_flows(include_archived=1)], [self.flow])
+		self.assertEqual([f["name"] for f in api.list_flows()], self.before_live)
+		self.assertEqual([f["name"] for f in api.list_flows(include_archived=1)], [*self.before, self.flow])
 		self.assertEqual(api.list_flow_runs(self.flow), [])
 
 	def test_the_sales_manager_reads_flows_and_tests_but_edits_nothing(self):
 		self.as_role("sales_manager")
-		self.assertEqual([f["name"] for f in api.list_flows()], [self.flow])
+		self.assertEqual([f["name"] for f in api.list_flows()], [*self.before_live, self.flow])
 		detail = api.get_flow(self.flow)
 		self.assertEqual(detail["graph"]["start"], "t")
 		self.assertIn("send_message", api.flow_step_schemas()["steps"])

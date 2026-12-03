@@ -11,7 +11,7 @@ from frappe import _
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN, SALES_MANAGER
-from sellos.whatsapp.flows import rules, runner, steps, versions
+from sellos.whatsapp.flows import rules, runner, steps, validation, versions
 
 FLOW, VERSION, RUN = "Flow", "Flow Version", "Flow Run"
 VERSION_FIELDS = ["name", "number", "status", "note", "published_by", "published_on", "owner", "creation"]
@@ -59,13 +59,33 @@ def get_flow(flow, version=None):
 	if chosen and chosen not in {r.name for r in rows}:
 		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
 	graph = frappe.parse_json(frappe.db.get_value(VERSION, chosen, "graph")) if chosen else None
-	return {**_flow_row(doc), "versions": rows, "version": chosen, "graph": graph}
+	return {
+		**_flow_row(doc),
+		"versions": rows,
+		"version": chosen,
+		"graph": graph,
+		"validation": validation.validate(graph) if graph else None,
+	}
 
 
 @sellos_api(COMPANY_ADMIN, SALES_MANAGER)
 def flow_step_schemas():
 	"""The step types and their schemas: what the builder edits."""
 	return steps.schema_view()
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def validate_flow(flow=None, version=None, graph=None):
+	"""What is wrong with a flow, each problem on its step with a plain fix (SOS-WA-5): the graph given (the
+	builder's unsaved canvas), else a version of the flow. Errors stop a publish; warnings do not."""
+	if graph:
+		return validation.validate(frappe.parse_json(graph) if isinstance(graph, str) else graph)
+	rows = frappe.get_all(VERSION, filters={"flow": flow}, fields=["name"], order_by="number desc")
+	allowed = {r.name for r in rows}
+	chosen = version or (rows[0].name if rows else None)
+	if not chosen or chosen not in allowed:
+		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
+	return validation.validate(frappe.db.get_value(VERSION, chosen, "graph"))
 
 
 @sellos_api(COMPANY_ADMIN)
@@ -177,8 +197,10 @@ def get_flow_run(run):
 		],
 		order_by="creation asc, name asc",
 	)
+	warnings = frappe.db.get_value(VERSION, doc.flow_version, "published_warnings")
 	return {
 		**doc.as_dict(),
+		"warnings": frappe.parse_json(warnings) if warnings else [],
 		"answers": frappe.parse_json(doc.answers) if doc.answers else {},
 		"events": events,
 	}

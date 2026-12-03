@@ -11,6 +11,8 @@ export const flowsApi = {
 	list: () => call("list_flows"),
 	get: (flow, version) => call("get_flow", { flow, version }),
 	schemas: () => call("flow_step_schemas"),
+	// The server's verdict on the canvas as it is now, saved or not (SOS-WA-5).
+	validate: (graph) => call("validate_flow", { graph: JSON.stringify(graph) }),
 	create: (flowName, description) =>
 		call("save_flow", { flow_name: flowName, description: description || undefined }),
 	saveDraft: (flow, graph, version) =>

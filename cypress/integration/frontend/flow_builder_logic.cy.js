@@ -12,6 +12,8 @@ import {
 	emptyGraph,
 	fieldProblem,
 	graphProblems,
+	issueCounts,
+	issuesByStep,
 	moveStep,
 	outputsOf,
 	paletteFrom,
@@ -326,5 +328,62 @@ context("SOS-WA-4: the flow canvas logic", () => {
 			"value"
 		);
 		expect(conditionProblem({ field: "lead.stage", op: "empty" }, SCHEMAS)).to.eq("");
+	});
+});
+
+context("SOS-WA-5: the validator's problems on the right step", () => {
+	const verdict = {
+		errors: [
+			{
+				step: "m",
+				severity: "error",
+				kind: "dead_end",
+				text: "Leads nowhere.",
+				fix: "Add an End.",
+			},
+			{
+				step: "q",
+				severity: "error",
+				kind: "no_answer_field",
+				text: "Unused.",
+				fix: "Use it.",
+			},
+			{
+				step: null,
+				severity: "error",
+				kind: "invalid",
+				text: "Not well formed.",
+				fix: "Fix it.",
+			},
+		],
+		warnings: [
+			{
+				step: "m",
+				severity: "warning",
+				kind: "window",
+				text: "Outside 24 hours.",
+				fix: "Use a template.",
+			},
+		],
+		notes: [],
+		ok: false,
+	};
+
+	it("groups each problem under its own step, errors before warnings", () => {
+		const by = issuesByStep(verdict);
+		expect(Object.keys(by).sort()).to.deep.equal(["", "m", "q"]);
+		expect(by.m.map((p) => p.kind)).to.deep.equal(["dead_end", "window"]);
+		expect(by.q.map((p) => p.kind)).to.deep.equal(["no_answer_field"]);
+		expect(by.q[0].fix).to.eq("Use it.");
+	});
+
+	it("keeps a problem with no step apart from the steps", () => {
+		expect(issuesByStep(verdict)[""].map((p) => p.kind)).to.deep.equal(["invalid"]);
+	});
+
+	it("counts errors and warnings, and a missing verdict is empty", () => {
+		expect(issueCounts(verdict)).to.deep.equal({ errors: 3, warnings: 1 });
+		expect(issueCounts(null)).to.deep.equal({ errors: 0, warnings: 0 });
+		expect(issuesByStep(null)).to.deep.equal({});
 	});
 });

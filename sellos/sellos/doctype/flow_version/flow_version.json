@@ -4,7 +4,7 @@
  "creation": "2026-11-29 00:00:00.000000",
  "doctype": "DocType",
  "engine": "InnoDB",
- "field_order": ["flow", "number", "status", "graph", "note", "published_by", "published_on"],
+ "field_order": ["flow", "number", "status", "graph", "note", "published_by", "published_on", "published_warnings"],
  "fields": [
   {"fieldname": "flow", "fieldtype": "Link", "label": "Flow", "options": "Flow", "reqd": 1, "set_only_once": 1, "in_list_view": 1, "in_standard_filter": 1},
   {"fieldname": "number", "fieldtype": "Int", "label": "Version", "read_only": 1, "in_list_view": 1, "description": "1, 2, 3 ... per flow. Set by the engine."},
@@ -12,7 +12,8 @@
   {"fieldname": "graph", "fieldtype": "JSON", "label": "Steps", "description": "The step graph. Checked against the step schemas on every save. A published version never changes."},
   {"fieldname": "note", "fieldtype": "Small Text", "label": "What changed"},
   {"fieldname": "published_by", "fieldtype": "Link", "label": "Published by", "options": "User", "read_only": 1},
-  {"fieldname": "published_on", "fieldtype": "Datetime", "label": "Published on", "read_only": 1}
+  {"fieldname": "published_on", "fieldtype": "Datetime", "label": "Published on", "read_only": 1},
+  {"fieldname": "published_warnings", "fieldtype": "JSON", "label": "Warnings published past", "read_only": 1, "description": "The warnings the flow had when it was published (SOS-WA-5). Shown in the run log."}
  ],
  "index_web_pages_for_search": 0,
  "links": [],

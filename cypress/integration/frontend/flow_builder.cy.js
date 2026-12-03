@@ -83,6 +83,60 @@ context("SOS-WA-4: flow builder", () => {
 		cy.getByTestId("flow-error").should("contain", "need fixing");
 	});
 
+	// SOS-WA-5: a dead end is shown on its step with the fix, and then fixed.
+	it("shows a dead end on its step and clears it when the step is connected to an End", () => {
+		cy.signInFresh("company_admin");
+		cy.intercept("**/api/method/sellos.whatsapp.flows.api.save_flow_draft*").as("saveDraft");
+		cy.intercept("**/api/method/sellos.whatsapp.flows.api.validate_flow*").as("validate");
+		cy.visit("/sellos/crm/flows");
+		cy.getByTestId("flow-new").click();
+		cy.getByTestId("flow-name").type(`Validated flow ${Date.now()}`);
+		cy.getByTestId("flow-create").click();
+		cy.getByTestId("flow-field-keywords").filter("textarea").type("hello validator");
+		cy.getByTestId("flow-palette-send_message").click();
+		cy.getByTestId("flow-field-text").filter("textarea").type("Hello there");
+		cy.get('[data-step-id="trigger"]').click({ force: true });
+		cy.getByTestId("flow-out-trigger-next").click({ force: true });
+		cy.getByTestId("flow-in-send_message_1").click({ force: true });
+		cy.get(".vue-flow__edge").should("have.length", 1);
+
+		// The draft saves, and the verdict names the message step as a dead end, with its fix.
+		cy.getByTestId("flow-save").click();
+		cy.wait("@saveDraft").its("response.statusCode").should("eq", 200);
+		cy.getByTestId("flow-verdict").should("contain", "1 error");
+		cy.getByTestId("flow-issues-send_message_1")
+			.should("contain", "leads nowhere")
+			.and("contain", "End");
+		cy.getByTestId("flow-issues-trigger").should("not.exist");
+		cy.getByTestId("flow-rules").should("not.exist");
+
+		// Add an End and connect it, then check: the error is gone.
+		cy.getByTestId("flow-palette-end").click();
+		cy.get('[data-step-id="send_message_1"]').first().click({ force: true });
+		cy.getByTestId("flow-exit-next").click();
+		cy.contains('[role="option"]', "End (end_1)").click();
+		cy.getByTestId("flow-check").click();
+		cy.wait("@validate").its("response.statusCode").should("eq", 200);
+		cy.getByTestId("flow-verdict").should("contain", "no problems");
+		cy.getByTestId("flow-issues-send_message_1").should("not.exist");
+	});
+
+	it("a flow that starts by itself shows the STOP, calling hours and rate limit rules", () => {
+		cy.signInFresh("company_admin");
+		cy.intercept("**/api/method/sellos.whatsapp.flows.api.validate_flow*").as("validate");
+		cy.visit("/sellos/crm/flows");
+		cy.getByTestId("flow-new").click();
+		cy.getByTestId("flow-name").type(`Scheduled flow ${Date.now()}`);
+		cy.getByTestId("flow-create").click();
+		cy.getByTestId("flow-field-kind").select("schedule");
+		cy.getByTestId("flow-field-every").select("day");
+		cy.getByTestId("flow-check").click();
+		cy.wait("@validate");
+		cy.getByTestId("flow-rule-stop").should("contain", "STOP");
+		cy.getByTestId("flow-rule-calling_hours").should("be.visible");
+		cy.getByTestId("flow-rule-rate_limit").should("contain", "messages a minute");
+	});
+
 	it("a Sales Manager sees the canvas read only", () => {
 		cy.bench("sellos.tests.ui_fixtures.ensure_builder_flow").then(
 			({ flow_name: flowName }) => {
@@ -99,6 +153,7 @@ context("SOS-WA-4: flow builder", () => {
 		cy.getByTestId("flow-delete").should("not.exist");
 		cy.getByTestId("flow-node").should("have.length", 3);
 		cy.getByTestId("flow-fit").should("be.visible");
+		cy.getByTestId("flow-check").should("not.exist");
 	});
 
 	it("an Agent has no menu entry, no page and no method", () => {

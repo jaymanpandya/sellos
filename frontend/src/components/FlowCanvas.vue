@@ -70,6 +70,7 @@ const props = defineProps({
 	graph: { type: Object, required: true },
 	schemas: { type: Object, required: true },
 	palette: { type: Array, default: () => [] },
+	issues: { type: Object, default: () => ({}) },
 	selected: { type: String, default: null },
 	readOnly: { type: Boolean, default: false },
 	id: { type: String, default: "sellos-flow" },
@@ -90,6 +91,7 @@ const nodes = computed(() =>
 			summary: summaryOf(step),
 			outputs: outputsOf(step, props.schemas),
 			problems: Object.keys(stepProblems(step, props.schemas)).length,
+			issues: props.issues[step.id] || [],
 			selected: step.id === props.selected,
 		},
 	}))
