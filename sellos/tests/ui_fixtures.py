@@ -1424,6 +1424,27 @@ def ensure_builder_flow():
 	return {"flow": flow, "flow_name": REGRESSION_BUILDER_FLOW}
 
 
+def archive_copied_starters():
+	"""For a browser spec (SOS-WA-8): archive the Draft flows a spec made by copying a starter, so the flow list
+	other specs and the walk through read is as it was. Uses the production archive."""
+	import re
+
+	from sellos.whatsapp import starters
+	from sellos.whatsapp.flows import versions
+
+	names = {name for row in starters.list_starters() for name in row["flows"]}
+	archived = []
+	for row in frappe.get_all(
+		"Flow", filters={"archived": 0, "status": "Draft"}, fields=["name", "flow_name"]
+	):
+		if re.sub(r" \(\d+\)$", "", row.flow_name) in names:
+			versions.set_archived(row.name, 1)
+			archived.append(row.name)
+	frappe.db.commit()  # nosemgrep
+	# bench execute prints nothing for an empty result, and the spec reads the last line as JSON.
+	return {"archived": archived}
+
+
 def _seed_report_definitions():
 	"""The standard report definitions (SOS-P5-01), made by the production function. Safe to run again."""
 	from sellos.reports.engine import ensure_default_definitions

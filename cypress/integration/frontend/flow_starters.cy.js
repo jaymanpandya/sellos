@@ -1,6 +1,10 @@
 // SOS-WA-8: the starter workflows in the browser. A Company Admin opens the gallery, sees the ten bots, copies one
 // and lands on its Draft in the canvas. A Sales Manager reads the gallery but cannot copy. Nothing calls Meta.
 context("SOS-WA-8: starter workflows", () => {
+	// The copy a spec makes is archived, so the flow list the other specs and the walk through read stays as it was.
+	before(() => cy.bench("sellos.tests.ui_fixtures.archive_copied_starters"));
+	after(() => cy.bench("sellos.tests.ui_fixtures.archive_copied_starters"));
+
 	it("a Company Admin copies a starter and sees it open in the canvas as a Draft", () => {
 		cy.signInFresh("company_admin");
 		cy.intercept("**/api/method/sellos.whatsapp.starters.use_starter_workflow*").as("use");
