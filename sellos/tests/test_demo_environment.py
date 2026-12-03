@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -326,6 +327,24 @@ class TestDemoSeedAndReset(unittest.TestCase):
 			cwd=bench / "sites", env={**os.environ, "SELLOS_BENCH_DIR": str(bench)}, capture_output=True, text=True,
 		)  # fmt: skip
 
+	def site_clock(self, site):
+		"""The site's own date and date and time now, as it sees them (its time zone, not the database's)."""
+		bench = tenant_sites.bench_dir()
+		code = (
+			"import frappe, json; frappe.init(site=%r, sites_path='.'); frappe.connect(); "
+			"print('CLOCK', json.dumps([str(frappe.utils.getdate()), str(frappe.utils.now_datetime())])); "
+			"frappe.destroy()"
+		) % (site,)
+		result = subprocess.run(
+			[str(bench / "env" / "bin" / "python"), "-c", code],
+			cwd=bench / "sites",
+			capture_output=True,
+			text=True,
+		)
+		line = next((ln for ln in result.stdout.splitlines() if ln.startswith("CLOCK ")), None)
+		self.assertIsNotNone(line, result.stdout + result.stderr)
+		return json.loads(line[6:])
+
 	def query(self, site, sql):
 		bench = tenant_sites.bench_dir()
 		code = (
@@ -381,9 +400,11 @@ class TestDemoSeedAndReset(unittest.TestCase):
 			self.query(site, "select count(*) from `tabRecord Note File` where kind = 'Image'")[0][0], 0
 		)
 		self.assertGreater(
-			self.query(site, "select count(*) from `tabRecord Note` where creation < now() - interval 1 day")[
-				0
-			][0],
+			self.query(
+				site,
+				"select count(*) from `tabRecord Note` where creation < %s"
+				% repr(str(datetime.fromisoformat(self.site_clock(site)[1]) - timedelta(days=1))),
+			)[0][0],
 			0,
 		)
 		signing = {r[0] for r in self.query(site, "select distinct signing_status from tabMandate")}
@@ -447,12 +468,18 @@ class TestDemoSeedAndReset(unittest.TestCase):
 			)
 		}
 		self.assertGreaterEqual(partners, {1, 2, 3})
+		# The site's date, never the database server's curdate(): the database runs in UTC on CI while the
+		# site is on IST, so from 18:30 UTC the two name different days (SOS-LOOP, clock sweep).
+		day = date.fromisoformat(self.site_clock(site)[0])
+		monday = day - timedelta(days=day.weekday())
+		first_of_month = day.replace(day=1)
+		first_of_year = day.replace(month=1, day=1)
 		for where in (
-			"deal_date = curdate()",
-			"deal_date >= date_sub(curdate(), interval weekday(curdate()) day) and deal_date <= curdate()",
-			"deal_date >= date_format(curdate(), '%Y-%m-01') and deal_date <= curdate()",
-			"deal_date >= date_format(curdate(), '%Y-01-01') and deal_date <= curdate()",
-			"deal_date < date_format(curdate(), '%Y-01-01')",
+			f"deal_date = '{day}'",
+			f"deal_date >= '{monday}' and deal_date <= '{day}'",
+			f"deal_date >= '{first_of_month}' and deal_date <= '{day}'",
+			f"deal_date >= '{first_of_year}' and deal_date <= '{day}'",
+			f"deal_date < '{first_of_year}'",
 		):
 			self.assertGreater(
 				self.query(site, f"select count(*) from tabDeal where {where}")[0][0], 0, where

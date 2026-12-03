@@ -374,3 +374,35 @@ once still has its row (idle 0.0) and still breaks the run.
 `sellos status` all print the count. Until it reaches ten, each unplanned stop is a defect in the
 process: find its cause, fix the cause (a guard, a check in `sellos up`, a rule in the task text), and
 record the fix as a SOS-SETUP task. Do not just restart the loop.
+
+## 12. A test never depends on the real clock (SOS-LOOP, 4 December 2026)
+
+Two CI failures in one week came from tests that read the real date or time: the mandate expiry flow test
+(it broke when the date rolled into December: 31 days against a 30 day trigger) and
+`test_a_schedule_flow_runs_for_the_leads_it_names_once_per_slot` (it broke when the run started at 23:35
+UTC: "now plus one hour" was the next day's 00:00 slot). A test that passes on 3 December and fails on 1
+December is a race with the calendar. The rules:
+
+1. **Pin the clock, or use explicit dates.** A test that checks a day, a slot, a month length, a weekday, a
+   window across midnight or a time zone starts from a fixed moment: an explicit date or `datetime`
+   (`datetime(2026, 11, 23, 10, 0)`), a clock patched where the code reads it (`patch.object(module,
+   "now_datetime", ...)`), or `self.freeze_time(...)`. Never `now_datetime()`, `today()` or `Date.now()` as
+   the starting point of an assertion about a date.
+2. **Offsets from "now" are safe only when they stay inside one day and one slot.** `now + 10 minutes`
+   against a due time is fine. `now + 1 hour` against a daily slot, `today + 30 days` against a month, and
+   "20 days from today" against a leap day or a 28 day February are not. Pick a fixed midday time (10:00)
+   and dates in the middle of a month.
+3. **One clock per assertion.** The site is on IST and the database server's `now()` and `curdate()` are
+   UTC on CI, so from 18:30 UTC they name different days. A test never compares a Python date with
+   `now()`, `curdate()` or `weekday()` in SQL: compute the date in Python (the site's own `getdate()`) and
+   pass it in.
+4. **A browser clock is not the site's.** A spec that needs "tomorrow" asks the site (`site_date`, see
+   `cypress/integration/crm/site_visits.cy.js`), because CI's browser is in UTC. `Date.now()` is allowed
+   only to make a name unique.
+5. **Check it.** `scripts/frozen-clock-suite.sh <UTC time> <log>` runs the whole backend suite with the clock
+   started at an awkward moment and ticking on. Run it, from a clean tree and a quiet bench, at 23:55 UTC on
+   the last day of a month, 00:05 UTC on 1 January and 18:35 UTC (00:05 IST) before a change that adds many
+   date based tests. It needs `freezegun` in a directory named by `SELLOS_FREEZEGUN_PATH`: the shared bench
+   does not install it and this script never does. It freezes Python only, never MariaDB, which is why
+   rule 3 matters. The sweep of 4 December 2026 ran it at those three moments: the whole suite passed
+   except one test that mixed the two clocks (`test_demo_environment`, fixed).
