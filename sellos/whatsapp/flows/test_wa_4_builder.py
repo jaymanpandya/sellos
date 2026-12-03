@@ -128,3 +128,22 @@ class TestFlowBuilderServerSide(FlowCase):
 		self.assertEqual([s["type"] for s in read["graph"]["steps"]], ["trigger", "send_message", "end"])
 		self.assertEqual(frappe.db.get_value("Flow Version", read["version"], "status"), "Draft")
 		self.assertIsNone(read["published_version"])
+
+
+class TestRegressionSeedForVersions(FlowCase):
+	"""SOS-WA-7: the regression seed makes a published flow with a draft and a test run through the flow API."""
+
+	def test_the_seed_publishes_a_flow_with_a_draft_and_a_test_run(self):
+		from sellos.tests import ui_fixtures
+
+		name = f"Seed flow {frappe.generate_hash(length=8)}"  # its own flow: a browser spec may change the shared one
+		flow = ui_fixtures._seed_published_flow(frappe.session.user, name)
+		self.assertEqual(ui_fixtures._seed_published_flow(frappe.session.user, name), flow)
+		read = api.get_flow(flow)
+		self.assertEqual(
+			[(v["number"], v["status"]) for v in read["versions"]], [(2, "Draft"), (1, "Published")]
+		)
+		self.assertEqual(read["status"], "Published")
+		runs = api.list_flow_runs(flow=flow, test=1)
+		self.assertEqual(len(runs), 1)
+		self.assertTrue(api.get_flow_run(runs[0]["name"])["events"])

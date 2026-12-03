@@ -83,18 +83,35 @@ def save_draft(flow, graph, note=None, version=None) -> dict:
 	return {**created.as_dict(), "validation": validation.validate(graph)}
 
 
+def _audit_publish(doc, version, number, how):
+	"""Make `version` the flow's one live version. The flow is saved as a document with its version kept, so
+	the change of published version (who, when, from which to which) is audited by the framework (SOS-WA-7),
+	and the version row keeps who published it, when, and the note."""
+	for other in frappe.get_all(
+		VERSION, filters={"flow": doc.name, "status": "Published", "name": ["!=", version]}, pluck="name"
+	):
+		frappe.db.set_value(VERSION, other, "status", "Retired", update_modified=False)
+	doc.published_version, doc.status = version, "Published"
+	doc.flags.ignore_permissions = True
+	doc.save(ignore_version=False)
+	return {"how": how, "number": number}
+
+
 def publish(flow, version) -> dict:
-	"""Make this version the one Published version of the flow. A Draft or a Retired (older) version may be published."""
-	doc = _flow(flow, lock=True)
+	"""Make this version the one Published version of the flow. A Draft or a Retired (older) version may be
+	published. An error in the flow (SOS-WA-5) refuses it; a warning is kept with the version."""
+	return _publish(flow, version, "Published")
+
+
+def _publish(flow, version, how, doc=None) -> dict:
+	doc = doc or _flow(flow, lock=True)
 	if doc.archived:
 		frappe.throw(_("An archived flow cannot be published."), frappe.ValidationError)
 	row = _version(flow, version)
 	if row.status == "Published":
 		return {"flow": flow, "version": version, "number": row.number, "changed": False}
 	graph = steps.check_graph(frappe.db.get_value(VERSION, version, "graph"))
-	warnings = validation.refuse_errors(graph)  # an error stops the publish; a warning is kept (SOS-WA-5)
-	for other in frappe.get_all(VERSION, filters={"flow": flow, "status": "Published"}, pluck="name"):
-		frappe.db.set_value(VERSION, other, "status", "Retired")
+	warnings = validation.refuse_errors(graph)
 	frappe.db.set_value(
 		VERSION,
 		version,
@@ -105,24 +122,58 @@ def publish(flow, version) -> dict:
 			"published_warnings": frappe.as_json(warnings) if warnings else None,
 		},
 	)
-	frappe.db.set_value(FLOW, flow, {"published_version": version, "status": "Published"})
-	return {"flow": flow, "version": version, "number": row.number, "changed": True, "warnings": warnings}
+	_audit_publish(doc, version, row.number, how)
+	return {
+		"flow": flow,
+		"version": version,
+		"number": row.number,
+		"changed": True,
+		"warnings": warnings,
+		"how": how,
+	}
 
 
 def roll_back(flow, version) -> dict:
-	"""Publish an older version again. It must be older than the Published one, and so Retired."""
+	"""Publish an earlier version again, as a new version (SOS-WA-7): its steps are copied into a new numbered
+	version, which becomes the Published one, and the version that was live is kept as Retired. The version
+	rolled back to stays as it was. It must be an older version that was published before."""
+	doc = _flow(flow, lock=True)
 	row = _version(flow, version)
 	if row.status != "Retired":
 		frappe.throw(_("Roll back to an older version that was published before."), frappe.ValidationError)
-	return publish(flow, version)
+	graph = steps.check_graph(frappe.db.get_value(VERSION, version, "graph"))
+	validation.refuse_errors(graph)  # refused before anything is made
+	number = (frappe.db.sql("select max(number) from `tabFlow Version` where flow = %s", flow)[0][0] or 0) + 1
+	created = frappe.get_doc(
+		{
+			"doctype": VERSION,
+			"flow": flow,
+			"number": number,
+			"status": "Draft",
+			"graph": frappe.as_json(graph),
+			"note": _("Rolled back to version {0}.").format(row.number),
+		}
+	).insert(ignore_permissions=True)
+	result = _publish(flow, created.name, "Rolled back", doc)
+	return {**result, "rolled_back_to": row.number}
 
 
 def set_kill_switch(flow, on) -> dict:
+	"""Switch a flow off or on. Saved as a document save with its version kept, and who and when are stored on
+	the flow, so the page can say who last changed it (SOS-WA-2, SOS-WA-7)."""
 	doc = _flow(flow)
-	doc.kill_switch = 1 if int(on or 0) else 0
-	doc.flags.ignore_permissions = True
-	doc.save(ignore_version=False)  # who and when, always logged (SOS-WA-2)
-	return {"flow": flow, "kill_switch": doc.kill_switch}
+	on = 1 if int(on or 0) else 0
+	if int(doc.kill_switch or 0) != on:
+		doc.kill_switch = on
+		doc.kill_switch_by, doc.kill_switch_on = frappe.session.user, now_datetime()
+		doc.flags.ignore_permissions = True
+		doc.save(ignore_version=False)
+	return {
+		"flow": flow,
+		"kill_switch": doc.kill_switch,
+		"kill_switch_by": doc.kill_switch_by,
+		"kill_switch_on": doc.kill_switch_on,
+	}
 
 
 def set_archived(flow, archived=1) -> dict:

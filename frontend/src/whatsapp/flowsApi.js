@@ -1,7 +1,7 @@
 import { apiRequest } from "../api";
 
 // The flow builder's API (SOS-WA-4). Every call is one whitelisted method. A Company Admin edits; a Sales
-// Manager reads. The builder saves only Drafts: publishing is another task (SOS-WA-7).
+// Manager reads. The builder saves Drafts; versions, publish, roll back, the kill switch and the run log are SOS-WA-7's.
 const call = (method, params = {}) =>
 	apiRequest({ url: `/api/method/sellos.whatsapp.flows.api.${method}`, method: "POST", params });
 const other = (method, params = {}) =>
@@ -13,6 +13,7 @@ export const flowsApi = {
 	schemas: () => call("flow_step_schemas"),
 	// The server's verdict on the canvas as it is now, saved or not (SOS-WA-5).
 	validate: (graph) => call("validate_flow", { graph: JSON.stringify(graph) }),
+	validateVersion: (flow, version) => call("validate_flow", { flow, version }),
 	create: (flowName, description) =>
 		call("save_flow", { flow_name: flowName, description: description || undefined }),
 	// The test panel (SOS-WA-6): what a person may choose, and one run of the pretend conversation. The whole
@@ -26,6 +27,12 @@ export const flowsApi = {
 			options: JSON.stringify(options),
 			test_run: testRun || undefined,
 		}),
+	// Versions and the run log (SOS-WA-7). Only a Company Admin calls these; the server decides.
+	publish: (flow, version) => call("publish_flow", { flow, version }),
+	rollBack: (flow, version) => call("roll_back_flow", { flow, version }),
+	setKillSwitch: (flow, on) => call("set_flow_kill_switch", { flow, on: on ? 1 : 0 }),
+	runs: (filters = {}) => call("list_flow_runs", filters),
+	run: (run) => call("get_flow_run", { run }),
 	saveDraft: (flow, graph, version) =>
 		call("save_flow_draft", {
 			flow,

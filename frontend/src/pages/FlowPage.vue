@@ -63,6 +63,9 @@
 				</div>
 			</div>
 
+			<!-- Versions, publish, roll back and the kill switch (SOS-WA-7). -->
+			<FlowVersionsPanel :flow="flow" :is-admin="isAdmin" @changed="onVersionsChanged" />
+
 			<!-- The test panel (SOS-WA-6): a Company Admin and a Sales Manager both open it. -->
 			<FlowTestPanel :flow="flow.name" :version="version" @highlight="onHighlight" />
 
@@ -156,8 +159,8 @@
 <script setup>
 // The flow page (SOS-WA-4): the canvas, the side panel and the pickers on the same Flow Version data the
 // engine runs. A Company Admin edits and saves a Draft; a Sales Manager sees it read only. The server's validator (SOS-WA-5) judges the flow on
-// every save and on a check, and the page only displays its verdict. The test panel (SOS-WA-6) runs the saved version. Publishing and the version
-// list are SOS-WA-7.
+// every save and on a check, and the page only displays its verdict. The test panel (SOS-WA-6) runs the saved version. Versions, publishing and the kill switch
+// are SOS-WA-7's panel.
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
@@ -165,6 +168,7 @@ import AppButton from "../components/AppButton.vue";
 import EmptyState from "../components/EmptyState.vue";
 import FlowCanvas from "../components/FlowCanvas.vue";
 import FlowTestPanel from "../components/FlowTestPanel.vue";
+import FlowVersionsPanel from "../components/FlowVersionsPanel.vue";
 import LoadError from "../components/LoadError.vue";
 import LoadingSkeleton from "../components/LoadingSkeleton.vue";
 import Notice from "../components/Notice.vue";
@@ -326,11 +330,20 @@ async function save() {
 		version.value = { name: row.name, number: row.number, status: row.status };
 		saved.value = true;
 		validation.value = row.validation || null;
+		// The version list shows the draft just saved (SOS-WA-7).
+		const fresh = await flowsApi.get(flow.value.name, row.name);
+		flow.value = { ...flow.value, versions: fresh.versions };
 	} catch (e) {
 		error.value = serverMessage(e, "The draft could not be saved.");
 	} finally {
 		saving.value = false;
 	}
+}
+
+// A publish, a roll back or the kill switch changed the flow: read it again, so the canvas shows the live version.
+async function onVersionsChanged() {
+	saved.value = false;
+	await load();
 }
 
 // Ask the server what is wrong with the canvas as it is now, saved or not.

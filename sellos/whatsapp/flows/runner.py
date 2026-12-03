@@ -369,6 +369,15 @@ def resume(run_name, message=None) -> str:
 	return run.state
 
 
+def _sent_detail(what, text, verb=None) -> str:
+	"""What the run log says of a message (SOS-WA-7): what was sent, or what the person answered, in a few
+	words. Phone numbers are masked again for anyone but a Company Admin when the log is read."""
+	text = " ".join(str(text or "").split())
+	if not text:
+		return f"{what}."
+	return f"{what}, {verb or _('saying')}: {text[:300]}"
+
+
 def _carry_on(ex, step) -> None:
 	"""A waiting run is woken, by the person's message in `ex.message` or by its time, and runs on. The real
 	runner and the test panel both come through here, so a panel run takes a reply the way a real one does."""
@@ -386,7 +395,7 @@ def _carry_on(ex, step) -> None:
 			return  # asked again, or failed
 		run.current_step = taken
 	else:
-		ex.event(step, "Resumed", _("The person replied."))
+		ex.event(step, "Resumed", _sent_detail(_("The person replied"), message.get("text", ""), _("said")))
 		ex.run.answers = {**run.answers, "last_reply": message.get("text", "")}
 		run.current_step = step.get("next") or ""
 	advance(ex)
@@ -558,7 +567,7 @@ def _send_message(ex, step):
 				"address": step.get("address", ""),
 			},
 		)
-	return held or go(step.get("next"), _("Sent {0}.").format(kind))
+	return held or go(step.get("next"), _sent_detail(_("Sent {0}").format(kind), text))
 
 
 @handles("send_template")
@@ -584,7 +593,8 @@ def _ask_content(step):
 @handles("ask")
 def _ask(ex, step):
 	held = _speak(ex, step, conditions.render(step["question"], ex.facts()), content=_ask_content(step))
-	return held or wait_reply(_("Asked {0}.").format(step["key"]))
+	question = conditions.render(step["question"], ex.facts())
+	return held or wait_reply(_sent_detail(_("Asked {0}").format(step["key"]), question))
 
 
 def _take_answer(ex, step) -> str | None:
@@ -631,7 +641,7 @@ def _take_answer(ex, step) -> str | None:
 			_save(ex)
 		return None
 	run.answers = {k: v for k, v in run.answers.items() if k != "_tries"} | {step["key"]: answer}
-	ex.event(step, "Resumed", _("Saved {0}.").format(step["key"]))
+	ex.event(step, "Resumed", _sent_detail(_("Saved {0}").format(step["key"]), answer, _("answered")))
 	return route
 
 

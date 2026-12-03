@@ -28,6 +28,7 @@ const WhatsAppPage = () => import("./pages/WhatsAppPage.vue");
 const WhatsAppSetupPage = () => import("./pages/WhatsAppSetupPage.vue");
 const FlowsPage = () => import("./pages/FlowsPage.vue");
 const FlowPage = () => import("./pages/FlowPage.vue");
+const FlowRunsPage = () => import("./pages/FlowRunsPage.vue");
 const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
@@ -228,6 +229,13 @@ export function createAppRouter() {
 				name: "flows",
 				component: FlowsPage,
 				meta: { area: "flows", title: "WhatsApp flows" },
+			},
+			// SOS-WA-7: the run log, read only, for a Company Admin.
+			{
+				path: "/crm/flows/runs",
+				name: "flow-runs",
+				component: FlowRunsPage,
+				meta: { area: "flows", title: "WhatsApp flow runs" },
 			},
 			{
 				path: "/crm/flows/:flow",

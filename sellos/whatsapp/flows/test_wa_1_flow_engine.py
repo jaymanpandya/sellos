@@ -55,6 +55,14 @@ def say(step_id, text, next=None):
 
 
 class FlowCase(WhatsAppCase):
+	def setUp(self):
+		super().setUp()
+		# Browser specs (SOS-WA-7) leave committed flows and runs on the site. Switch the flows that were
+		# there off for this test (rolled back with it) and leave their runs out of what `runs` reads.
+		frappe.db.sql("update `tabFlow` set kill_switch = 1")
+		frappe.db.sql("update `tabLead` set archived = 1")  # a schedule flow runs for every live lead
+		self._earlier_runs = frappe.get_all("Flow Run", pluck="name")
+
 	def make_flow(self, g, publish=True, name=None, checked=False):
 		"""Make a flow and publish it. These tests are about what the engine does at run time, including on a
 		graph with a dead end or a loop, which the validator of SOS-WA-5 would refuse to publish; so the
@@ -69,9 +77,10 @@ class FlowCase(WhatsAppCase):
 		return flow, version
 
 	def runs(self, flow=None):
-		return frappe.get_all(
-			"Flow Run", filters={"flow": flow} if flow else {}, fields=["*"], order_by="creation asc"
-		)
+		filters = {"flow": flow} if flow else {}
+		if self._earlier_runs:
+			filters["name"] = ["not in", self._earlier_runs]
+		return frappe.get_all("Flow Run", filters=filters, fields=["*"], order_by="creation asc")
 
 	def run_of(self, flow):
 		rows = self.runs(flow)
@@ -952,10 +961,10 @@ class TestVersions(FlowCase):
 		versions.publish(flow, v2)
 		with self.assertRaises(frappe.ValidationError):
 			versions.roll_back(flow, versions.save_draft(flow, self.G1)["name"])  # a draft is not older
-		versions.roll_back(flow, v1)
-		self.assertEqual(self.published(flow), [v1])
+		rolled = versions.roll_back(flow, v1)  # a new version with version one's steps (SOS-WA-7)
+		self.assertEqual(self.published(flow), [rolled["version"]])
 		self.assertEqual(frappe.db.get_value("Flow Version", v2, "status"), "Retired")
-		self.assertEqual(frappe.db.get_value("Flow", flow, "published_version"), v1)
+		self.assertEqual(frappe.db.get_value("Flow", flow, "published_version"), rolled["version"])
 		lead = self.stranger_says("info")
 		self.assertEqual(self.said(lead), ["version one"])
 
@@ -1046,8 +1055,8 @@ class TestRolesAndMethods(FlowCase):
 		self.assertEqual(api.get_flow(self.flow)["published_version"], self.version)
 		second = api.save_flow_draft(self.flow, self.G, note="two")["name"]
 		api.publish_flow(self.flow, second)
-		api.roll_back_flow(self.flow, self.version)
-		self.assertEqual(api.get_flow(self.flow)["published_version"], self.version)
+		rolled = api.roll_back_flow(self.flow, self.version)  # a new version with the old steps (SOS-WA-7)
+		self.assertEqual(api.get_flow(self.flow)["published_version"], rolled["version"])
 		self.assertEqual(api.set_flow_kill_switch(self.flow, 1)["kill_switch"], 1)
 		self.assertEqual(api.save_flow(self.flow, flow_name="Renamed")["flow_name"], "Renamed")
 		self.assertEqual(api.archive_flow(self.flow)["status"], "Archived")

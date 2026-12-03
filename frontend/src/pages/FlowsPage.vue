@@ -9,6 +9,14 @@
 				<AppButton
 					v-if="isAdmin"
 					type="button"
+					data-testid="sellos-flow-runs-open"
+					@click="router.push('/crm/flows/runs')"
+				>
+					Run log
+				</AppButton>
+				<AppButton
+					v-if="isAdmin"
+					type="button"
 					variant="primary"
 					data-testid="sellos-flow-new"
 					@click="creating = true"

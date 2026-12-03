@@ -481,6 +481,13 @@
 						data-testid="sellos-lead-whatsapp-open"
 						>Open WhatsApp conversations</router-link
 					>
+					<router-link
+						v-if="isCompanyAdmin"
+						:to="`/crm/flows/runs?lead=${route.params.name}`"
+						class="ui-link"
+						data-testid="sellos-lead-flow-runs"
+						>See the WhatsApp flow runs for this lead</router-link
+					>
 				</SectionCard>
 			</template>
 
@@ -976,6 +983,7 @@ const route = useRoute();
 const shortlists = ref(null); // SOS-P7-09: the lead's shortlists card, reloaded when a match is added
 const router = useRouter();
 const partner = computed(() => route.meta.area === "partner");
+const isCompanyAdmin = computed(() => session.roles.includes("SellOS Company Admin")); // SOS-WA-7: the run log link
 const canBook = computed(
 	() =>
 		!partner.value &&

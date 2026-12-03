@@ -12,10 +12,23 @@ from frappe import _
 from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN, SALES_MANAGER
 from sellos.crm import consent
-from sellos.whatsapp.flows import rules, runner, simulator, steps, validation, versions
+from sellos.crm.base import mask_phone
+from sellos.whatsapp.flows import ai_step, rules, runner, simulator, steps, validation, versions
 
 FLOW, VERSION, RUN = "Flow", "Flow Version", "Flow Run"
 VERSION_FIELDS = ["name", "number", "status", "note", "published_by", "published_on", "owner", "creation"]
+EVENT_FIELDS = [
+	"step",
+	"step_type",
+	"result",
+	"rule",
+	"detail",
+	"taken_on",
+	"ai_instruction_version",
+	"ai_data_fields",
+	"ai_label",
+	"ai_outcome",
+]
 
 
 def _flow_row(row) -> dict:
@@ -25,6 +38,8 @@ def _flow_row(row) -> dict:
 		"description": row.description or "",
 		"status": row.status,
 		"kill_switch": int(row.kill_switch or 0),
+		"kill_switch_by": row.get("kill_switch_by"),
+		"kill_switch_on": row.get("kill_switch_on"),
 		"published_version": row.published_version,
 		"archived": int(row.archived or 0),
 	}
@@ -37,7 +52,17 @@ def list_flows(include_archived=0):
 	rows = frappe.get_all(
 		FLOW,
 		filters=filters,
-		fields=["name", "flow_name", "description", "status", "kill_switch", "published_version", "archived"],
+		fields=[
+			"name",
+			"flow_name",
+			"description",
+			"status",
+			"kill_switch",
+			"kill_switch_by",
+			"kill_switch_on",
+			"published_version",
+			"archived",
+		],
 		order_by="creation asc, name asc",
 	)
 	return [
@@ -215,13 +240,38 @@ def run_flow_test(flow, version=None, events=None, options=None, test_run=None):
 	return result
 
 
+def _is_company_admin() -> bool:
+	return COMPANY_ADMIN in frappe.get_roles()
+
+
+def _shown(text) -> str:
+	"""A line of the run log as the reader may see it: phone numbers are masked for everyone but a Company
+	Admin, as an Agent's screens mask them (SOS-WA-7)."""
+	return text if _is_company_admin() else ai_step.mask_numbers(text)
+
+
+def _run_row(row) -> dict:
+	"""A run for the list: its flow, version number, lead name and whether it was a test."""
+	lead = frappe.db.get_value("Lead", row.lead, ["lead_title", "client"], as_dict=True) if row.lead else None
+	phone = (frappe.db.get_value("Client", lead.client, "phone") if lead and lead.client else "") or ""
+	return {
+		**row,
+		"flow_name": frappe.db.get_value(FLOW, row.flow, "flow_name"),
+		"version_number": frappe.db.get_value(VERSION, row.flow_version, "number"),
+		"lead_name": (lead.lead_title if lead else "") or "",
+		"phone": phone if _is_company_admin() else mask_phone(phone),
+	}
+
+
 @sellos_api(COMPANY_ADMIN)
 def list_flow_runs(flow=None, lead=None, limit=50, test=0):
-	"""Runs, newest first, for the run log. Real conversations by default; `test=1` lists the Test runs of
-	the test panel instead, which are never mixed in with them (SOS-WA-6)."""
+	"""Runs, newest first, for the run log, filterable by flow, by lead and by Test or real. Real
+	conversations by default; `test=1` lists the Test runs of the test panel instead and `test="any"` both
+	(SOS-WA-6, SOS-WA-7). Read only: nothing here changes or deletes a run."""
 	filters = {k: v for k, v in (("flow", flow), ("lead", lead)) if v}
-	filters["is_test"] = 1 if int(test or 0) else 0
-	return frappe.get_all(
+	if str(test) != "any":
+		filters["is_test"] = 1 if int(test or 0) else 0
+	rows = frappe.get_all(
 		RUN,
 		filters=filters,
 		fields=[
@@ -239,32 +289,30 @@ def list_flow_runs(flow=None, lead=None, limit=50, test=0):
 		order_by="creation desc",
 		limit=min(int(limit or 50), 200),
 	)
+	return [_run_row(row) for row in rows]
 
 
 @sellos_api(COMPANY_ADMIN)
 def get_flow_run(run):
-	"""One run with its collected answers and every step it took."""
+	"""One run with its collected answers and every step it took, in order: what was sent, what the person
+	answered, the branch taken, the AI step's label and each refusal with its rule (STOP, window, rate limit,
+	loop, kill switch). Phone numbers are masked unless the reader is a Company Admin."""
 	doc = frappe.get_doc(RUN, run)
 	events = frappe.get_all(
 		"Flow Run Event",
 		filters={"run": run},
-		fields=[
-			"step",
-			"step_type",
-			"result",
-			"detail",
-			"taken_on",
-			"ai_instruction_version",
-			"ai_data_fields",
-			"ai_label",
-			"ai_outcome",
-		],
+		fields=EVENT_FIELDS,
 		order_by="creation asc, name asc",
 	)
+	for event in events:
+		event["detail"] = _shown(event.get("detail"))
 	warnings = frappe.db.get_value(VERSION, doc.flow_version, "published_warnings")
+	answers = frappe.parse_json(doc.answers) if doc.answers else {}
 	return {
 		**doc.as_dict(),
+		**_run_row(frappe._dict(doc.as_dict())),
+		"failure_reason": _shown(doc.failure_reason),
 		"warnings": frappe.parse_json(warnings) if warnings else [],
-		"answers": frappe.parse_json(doc.answers) if doc.answers else {},
+		"answers": {k: _shown(v) if isinstance(v, str) else v for k, v in answers.items()},
 		"events": events,
 	}

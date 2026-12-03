@@ -762,6 +762,10 @@ def seed_regression_data():
 	  flow API: a keyword trigger (regression builder), a text message and an end, drawn left to right. It is
 	  not published, so it answers nobody.
 
+	* Flow versions and the run log (SOS-WA-7): Regression Welcome Flow, made through the flow API: version 1
+	  (a welcome, one question, an end) published, version 2 a Draft with another welcome, and one test run in
+	  the run log from the test panel's engine.
+
 	* Campaign forms (SOS-P4-12): Regression Campaign Form (tag regression-campaign, allowed on this site's own
 	  address, so its test page works) and Regression Campaign Elsewhere (allowed only on another domain, so a
 	  submit from the test page is refused).
@@ -1160,6 +1164,7 @@ def seed_regression_data():
 	_seed_whatsapp(admin, agent_one)
 	_seed_campaign_forms(admin)
 	_seed_flow_builder(admin)
+	_seed_published_flow(admin)
 	_seed_report_definitions()
 	_seed_report_views(admin)
 	_seed_index2_searches()
@@ -1328,6 +1333,88 @@ def _seed_flow_builder(admin):
 			},
 		)
 		return flow
+
+
+REGRESSION_PUBLISHED_FLOW = "Regression Welcome Flow"
+
+
+def _seed_published_flow(admin, name=REGRESSION_PUBLISHED_FLOW):
+	"""One flow with versions and a run log (SOS-WA-7), made as the Company Admin through the flow API: version 1
+	(a welcome message, one question, an end) is published, version 2 is a Draft with another welcome, and one
+	test conversation has been tried in the test panel, so the run log has a run to read. Safe to run again: it
+	returns the existing flow."""
+	from sellos.whatsapp.flows import api
+
+	def graph(welcome):
+		return {
+			"start": "trigger",
+			"steps": [
+				{
+					"id": "trigger",
+					"type": "trigger",
+					"kind": "keyword",
+					"keywords": ["regression welcome"],
+					"next": "send_message_1",
+					"position": {"x": 80, "y": 80},
+				},
+				{
+					"id": "send_message_1",
+					"type": "send_message",
+					"content": "text",
+					"text": welcome,
+					"next": "ask_1",
+					"position": {"x": 380, "y": 80},
+				},
+				{
+					"id": "ask_1",
+					"type": "ask",
+					"key": "area",
+					"question": "Which area are you looking in?",
+					"input": "text",
+					"save_to": "lead.notes",
+					"next": "end_1",
+					"position": {"x": 680, "y": 80},
+				},
+				{"id": "end_1", "type": "end", "position": {"x": 980, "y": 80}},
+			],
+		}
+
+	with _as_user(admin):
+		existing = frappe.db.get_value("Flow", {"flow_name": name})
+		if existing:
+			return existing
+		flow = api.save_flow(flow_name=name, description="Published, with versions")["name"]
+		first = api.save_flow_draft(flow, graph("Welcome, thank you for writing to us."))["name"]
+		api.publish_flow(flow, first)
+		api.save_flow_draft(flow, graph("Welcome back, how can we help?"))
+		api.run_flow_test(flow, first, events=[])
+		return flow
+
+
+def ensure_published_flow(name=None):
+	"""For a browser spec: the regression welcome flow exists, published, with a test run in its log. A spec
+	that changes the flow passes a name of its own, so it never changes the regression flow or another spec's."""
+	name = name or REGRESSION_PUBLISHED_FLOW
+	flow = _seed_published_flow(TEST_USERS["company_admin"]["email"], name)
+	frappe.db.commit()  # nosemgrep
+	return {"flow": flow, "flow_name": name}
+
+
+def save_flow_draft_for_spec(flow, broken=0):
+	"""For a browser spec (SOS-WA-7): save the next Draft of a flow, as the Company Admin, through the flow API.
+	A broken one leads nowhere, so the validator refuses to publish it; a good one is a welcome and an end."""
+	from sellos.whatsapp.flows import api
+
+	trigger = {"id": "trigger", "type": "trigger", "kind": "keyword", "keywords": ["spec again"]}
+	send = {"id": "send_1", "type": "send_message", "content": "text", "text": "Welcome again."}
+	if int(broken):
+		steps = [{**trigger, "next": "send_1"}, send]
+	else:
+		steps = [{**trigger, "next": "send_1"}, {**send, "next": "end_1"}, {"id": "end_1", "type": "end"}]
+	with _as_user(TEST_USERS["company_admin"]["email"]):
+		row = api.save_flow_draft(flow, {"start": "trigger", "steps": steps})
+	frappe.db.commit()  # nosemgrep
+	return {"version": row["name"], "number": row["number"]}
 
 
 def ensure_builder_flow():
