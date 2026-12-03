@@ -73,6 +73,8 @@ const props = defineProps({
 	issues: { type: Object, default: () => ({}) },
 	selected: { type: String, default: null },
 	readOnly: { type: Boolean, default: false },
+	// The step the test panel's conversation is at, and the steps it has been through (SOS-WA-6).
+	highlight: { type: Object, default: () => ({ current: null, path: [] }) },
 	id: { type: String, default: "sellos-flow" },
 });
 const emit = defineEmits(["add", "move", "connect", "disconnect", "select"]);
@@ -93,6 +95,8 @@ const nodes = computed(() =>
 			problems: Object.keys(stepProblems(step, props.schemas)).length,
 			issues: props.issues[step.id] || [],
 			selected: step.id === props.selected,
+			current: step.id === props.highlight.current,
+			visited: props.highlight.path.includes(step.id),
 		},
 	}))
 );

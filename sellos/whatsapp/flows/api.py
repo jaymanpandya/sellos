@@ -11,7 +11,8 @@ from frappe import _
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN, SALES_MANAGER
-from sellos.whatsapp.flows import rules, runner, steps, validation, versions
+from sellos.crm import consent
+from sellos.whatsapp.flows import rules, runner, simulator, steps, validation, versions
 
 FLOW, VERSION, RUN = "Flow", "Flow Version", "Flow Run"
 VERSION_FIELDS = ["name", "number", "status", "note", "published_by", "published_on", "owner", "creation"]
@@ -144,20 +145,82 @@ def archive_flow(flow, archived=1):
 @sellos_api(COMPANY_ADMIN, SALES_MANAGER)
 def simulate_flow(flow, version=None, replies=None, lead=None):
 	"""Run a version (a draft too) against simulated replies. Nothing is sent and nothing is written."""
-	rows = frappe.get_all(VERSION, filters={"flow": flow}, fields=["name", "status"], order_by="number desc")
-	allowed = {r.name for r in rows}
-	chosen = version or (rows[0].name if rows else None)
-	if not chosen or chosen not in allowed:
-		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
+	chosen = _version_of(flow, version or None)
 	replies = frappe.parse_json(replies) if isinstance(replies, str) else (replies or [])
 	sample = frappe.parse_json(lead) if isinstance(lead, str) else (lead or {})
 	return runner.dry_run(frappe.db.get_value(VERSION, chosen, "graph"), replies, sample)
 
 
+def _version_of(flow, version):
+	"""The version asked for (a Draft too), else the newest, and only one of this flow's."""
+	rows = frappe.get_all(VERSION, filters={"flow": flow}, fields=["name", "status"], order_by="number desc")
+	chosen = version or (rows[0].name if rows else None)
+	if not chosen or chosen not in {r.name for r in rows}:
+		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)
+	return chosen
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def flow_test_options():
+	"""What the test panel lets a person choose (SOS-WA-6): the consent statuses, the two places the 24 hour
+	window can stand, the lead fields a flow reads, and the ways time can pass."""
+	meta = frappe.get_meta("Lead")
+	fields = []
+	for name in ("name", *steps.LEAD_READABLE):
+		if name == "name":
+			fields.append({"fieldname": "name", "label": _("Name"), "fieldtype": "Data", "options": []})
+			continue
+		field = meta.get_field(name)
+		if not field or name == "consent_status":
+			continue
+		options = [o for o in (field.options or "").split("\n") if o] if field.fieldtype == "Select" else []
+		fields.append(
+			{"fieldname": name, "label": _(field.label), "fieldtype": field.fieldtype, "options": options}
+		)
+	return {
+		"consent_statuses": list(consent.STATUSES),
+		"windows": [
+			{"value": "inside", "label": _("Inside the 24 hour window: the person wrote an hour ago")},
+			{"value": "outside", "label": _("Outside the 24 hour window: the person wrote 30 hours ago")},
+		],
+		"lead_fields": fields,
+		"max_time_days": simulator.MAX_TIME_DAYS,
+	}
+
+
+@sellos_api(COMPANY_ADMIN, SALES_MANAGER)
+def run_flow_test(flow, version=None, events=None, options=None, test_run=None):
+	"""Try a flow against a pretend conversation (SOS-WA-6): the engine's own dry run over a Draft or the
+	Published version. Nothing is sent, and no lead, task, site visit, follow up, consent record or message
+	is written; no provider and no model is called. The only thing stored is the run itself, marked Test, kept
+	apart from real conversations (`list_flow_runs` with test=1). `events` is what the customer does, in order
+	(see `simulator`), replayed whole on every call; `test_run` is the Test run to carry on."""
+	chosen = _version_of(flow, version or None)
+	events = frappe.parse_json(events) if isinstance(events, str) else (events or [])
+	options = frappe.parse_json(options) if isinstance(options, str) else (options or {})
+	if not isinstance(events, list) or not isinstance(options, dict):
+		frappe.throw(_("The test conversation is not in the right form."), frappe.ValidationError)
+	lead = options.get("lead")
+	result = simulator.simulate(
+		frappe.db.get_value(VERSION, chosen, "graph"),
+		events,
+		lead=lead if isinstance(lead, dict) else None,
+		window=options.get("window") or "inside",
+		consent_status=options.get("consent_status") or None,
+		stopped=bool(options.get("stopped")),
+		now=options.get("started_at") or None,
+	)
+	result["test_run"] = simulator.keep_test_run(flow, chosen, result, test_run or None)
+	result["version"] = chosen
+	return result
+
+
 @sellos_api(COMPANY_ADMIN)
-def list_flow_runs(flow=None, lead=None, limit=50):
-	"""Runs, newest first, for the run log."""
+def list_flow_runs(flow=None, lead=None, limit=50, test=0):
+	"""Runs, newest first, for the run log. Real conversations by default; `test=1` lists the Test runs of
+	the test panel instead, which are never mixed in with them (SOS-WA-6)."""
 	filters = {k: v for k, v in (("flow", flow), ("lead", lead)) if v}
+	filters["is_test"] = 1 if int(test or 0) else 0
 	return frappe.get_all(
 		RUN,
 		filters=filters,
@@ -166,6 +229,7 @@ def list_flow_runs(flow=None, lead=None, limit=50):
 			"flow",
 			"flow_version",
 			"lead",
+			"is_test",
 			"state",
 			"current_step",
 			"failure_reason",

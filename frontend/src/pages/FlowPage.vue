@@ -32,6 +32,7 @@
 					:issues="issues"
 					:selected="selectedId"
 					:read-only="readOnly"
+					:highlight="highlight"
 					@add="onAdd"
 					@move="onMove"
 					@connect="onConnect"
@@ -61,6 +62,9 @@
 					/>
 				</div>
 			</div>
+
+			<!-- The test panel (SOS-WA-6): a Company Admin and a Sales Manager both open it. -->
+			<FlowTestPanel :flow="flow.name" :version="version" @highlight="onHighlight" />
 
 			<!-- The server's verdict (SOS-WA-5): each problem sits on its step above; this is the count, the
 				rules that always apply and what stops a publish. -->
@@ -152,14 +156,15 @@
 <script setup>
 // The flow page (SOS-WA-4): the canvas, the side panel and the pickers on the same Flow Version data the
 // engine runs. A Company Admin edits and saves a Draft; a Sales Manager sees it read only. The server's validator (SOS-WA-5) judges the flow on
-// every save and on a check, and the page only displays its verdict. Publishing, the test panel and the version
-// list are SOS-WA-6 and SOS-WA-7.
+// every save and on a check, and the page only displays its verdict. The test panel (SOS-WA-6) runs the saved version. Publishing and the version
+// list are SOS-WA-7.
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 
 import AppButton from "../components/AppButton.vue";
 import EmptyState from "../components/EmptyState.vue";
 import FlowCanvas from "../components/FlowCanvas.vue";
+import FlowTestPanel from "../components/FlowTestPanel.vue";
 import LoadError from "../components/LoadError.vue";
 import LoadingSkeleton from "../components/LoadingSkeleton.vue";
 import Notice from "../components/Notice.vue";
@@ -202,6 +207,12 @@ const checking = ref(false);
 // The server's verdict on the flow (SOS-WA-5): { errors, warnings, notes, ok }. Shown on every load, every
 // save and every check; a change made after it makes it stale, so it is cleared until the next check.
 const validation = ref(null);
+
+// The step the test panel's conversation is at, lit on the canvas (SOS-WA-6).
+const highlight = ref({ current: null, path: [] });
+const onHighlight = (value) => {
+	highlight.value = value || { current: null, path: [] };
+};
 
 const palette = computed(() => paletteFrom(schemas.value));
 const selectedStep = computed(() =>

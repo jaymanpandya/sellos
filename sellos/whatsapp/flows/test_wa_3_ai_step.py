@@ -455,7 +455,7 @@ class TestRunLog(AiCase):
 			step("e", "end"),
 		)
 		before = frappe.db.count("WhatsApp Message")
-		transcript = runner.dry_run(g)
+		transcript = runner.dry_run(g, model=model)
 		self.assertEqual(transcript["sent"], [{"text": "A cold one."}])
 		self.assertEqual(frappe.db.count("WhatsApp Message"), before)
 		self.assertEqual(len(model.requests), 1)

@@ -12,8 +12,11 @@ check of the signed in user's own right to the lead. It goes through the same CR
 Lead and Lead Task controllers), so their rules apply. Every message goes through
 `sellos.whatsapp.conversations.send`, the SOS-P6-11 channel and its consent function.
 
-A dry run (`dry_run`) is the test panel's engine (SOS-WA-6): the same steps against an in memory run, sending
-and writing nothing, returning what would have happened.
+A dry run is the test panel's engine (SOS-WA-6): the same steps, and the same rules (STOP, the 24 hour window,
+calling hours, rate limits, loop protection), against an in memory run and a simulated conversation
+(`sellos.whatsapp.flows.simulation`). It sends nothing, writes no lead, task, site visit, follow up, consent
+record or message, and calls neither Meta nor a language model: every step that would write says what it would
+write through `Execution.would`.
 """
 
 import contextlib
@@ -26,7 +29,7 @@ from frappe.utils import add_to_date, cint, get_datetime, getdate, now_datetime
 from sellos.crm import assignment, pipeline, site_visits
 from sellos.whatsapp import conversations
 from sellos.whatsapp.base import ProviderError
-from sellos.whatsapp.flows import ai_step, conditions, rules, steps
+from sellos.whatsapp.flows import ai_step, conditions, rules, simulation, steps
 
 RUN, EVENT, VERSION, FLOW = "Flow Run", "Flow Run Event", "Flow Version", "Flow"
 ACTIVE = ("Running", "Waiting")
@@ -97,15 +100,27 @@ class Memory:
 class Execution:
 	"""One pass over a run: its steps, its message, its lead, and where its events go."""
 
-	def __init__(self, run, graph, *, lead=None, conversation=None, message=None, dry=False, sample=None):
+	def __init__(
+		self, run, graph, *, lead=None, conversation=None, message=None, dry=False, sample=None, sim=None
+	):
 		self.run, self.dry = run, dry
 		self.steps = {s["id"]: s for s in graph["steps"]}
 		self.lead, self.conversation = lead, conversation
 		self.message = message or {}
-		self.sample = sample or {}
+		self.sample = sample if sample is not None else {}
+		# The simulated conversation of a dry run: its clock, window, consent, sends and the records it would make.
+		self.sim = (sim or simulation.Simulation(lead=self.sample)) if dry else None
 		self.sent: list[dict] = []
 		self.log: list[dict] = []
 		self.extra: dict = {}  # fields for the next event only (the AI step's log, SOS-WA-3)
+
+	def clock(self):
+		"""The moment the steps read: the simulated one in a dry run."""
+		return self.sim.now if self.sim else now_datetime()
+
+	def would(self, kind, summary) -> None:
+		"""A dry run says what a step would have written. A real run writes it instead."""
+		self.sim.records.append({"kind": kind, "summary": summary})
 
 	def facts(self) -> conditions.Facts:
 		if self.dry:
@@ -212,11 +227,10 @@ def _settle(ex, step, result) -> None:
 def _before_step(ex, step) -> Result | None:
 	"""The rules that look at a step before it runs: the kill switches, and a step visited too often. A run
 	is ended or handed to a human at once, with the reason on the step's event (SOS-WA-2)."""
-	if ex.dry:
-		return None
-	reason = rules.kill_reason(ex.run.flow)
-	if reason:
-		return end("Cancelled", reason, shown="Stopped", rule=rules.KILL)
+	if not ex.dry:
+		reason = rules.kill_reason(ex.run.flow)
+		if reason:
+			return end("Cancelled", reason, shown="Stopped", rule=rules.KILL)
 	visits = dict(ex.run.answers.get("_visits") or {})
 	visits[step["id"]] = cint(visits.get(step["id"])) + 1
 	ex.run.answers = {**ex.run.answers, "_visits": visits}
@@ -234,7 +248,9 @@ def _before_step(ex, step) -> Result | None:
 
 def _to_human(ex, step, rule, detail) -> Result:
 	"""Stop the run and hand the conversation to a person, with the rule and its reason on the event."""
-	if not ex.dry:
+	if ex.dry:
+		ex.would("Hand off", _("The conversation would go to a person: {0}").format(detail))
+	else:
 		try:
 			conversation = ex.conversation or conversations.conversation_for(ex.lead)
 			conversations.hand_off(conversation, _human(ex, step), detail[:500], system=True)
@@ -332,8 +348,8 @@ def resume(run_name, message=None) -> str:
 	Returns the run's state."""
 	run = frappe.get_doc(RUN, run_name)
 	run.answers = frappe.parse_json(run.answers) if run.answers else {}  # the JSON field reads back as text
-	if run.state != "Waiting":
-		return run.state
+	if run.state != "Waiting" or run.get("is_test"):
+		return run.state  # a test panel run is only ever moved by the panel
 	if _stopped(run.flow):
 		return _end_if_switched_off(run)
 	ex = Execution(
@@ -349,6 +365,14 @@ def resume(run_name, message=None) -> str:
 		return run.state
 	if _bot_guard(ex):
 		return run.state
+	_carry_on(ex, step)
+	return run.state
+
+
+def _carry_on(ex, step) -> None:
+	"""A waiting run is woken, by the person's message in `ex.message` or by its time, and runs on. The real
+	runner and the test panel both come through here, so a panel run takes a reply the way a real one does."""
+	run, message = ex.run, ex.message
 	if run.answers.get("_retry") == step["id"]:
 		# A send the rules held back (the 24 hour window, a rate limit): run the same step again.
 		run.answers = {k: v for k, v in run.answers.items() if k != "_retry"}
@@ -359,14 +383,13 @@ def resume(run_name, message=None) -> str:
 	elif step["type"] == "ask":
 		taken = _take_answer(ex, step)
 		if taken is None:
-			return run.state  # asked again, or failed
+			return  # asked again, or failed
 		run.current_step = taken
 	else:
 		ex.event(step, "Resumed", _("The person replied."))
-		ex.run.answers = {**run.answers, "last_reply": (message or {}).get("text", "")}
+		ex.run.answers = {**run.answers, "last_reply": message.get("text", "")}
 		run.current_step = step.get("next") or ""
 	advance(ex)
-	return run.state
 
 
 def _stopped(flow) -> bool:
@@ -390,7 +413,7 @@ def _end_if_switched_off(run) -> str:
 def _bot_guard(ex) -> bool:
 	"""A message that looks like another bot is never answered: the run stops and a person gets the
 	conversation. True when it stopped the run (SOS-WA-2)."""
-	if ex.dry or not rules.inbound_is_bot(ex.conversation, ex.message):
+	if not rules.inbound_is_bot(ex.conversation, ex.message, ex.sim):
 		return False
 	step = ex.steps.get(ex.run.current_step) or {"id": ex.run.current_step or "?", "type": "?"}
 	_settle(
@@ -411,37 +434,16 @@ def _bot_guard(ex) -> bool:
 # -- the test panel -----------------------------------------------------------------------------------
 
 
-def dry_run(graph, replies=None, lead=None) -> dict:
-	"""Run a graph (a Draft too) against simulated replies. Nothing is sent or written. Returns the
-	transcript: every step taken, every message that would be sent, and the run's final state and answers."""
-	graph = steps.check_graph(graph)
-	trigger = next(s for s in graph["steps"] if s["id"] == graph["start"])
-	run = Memory(current_step=trigger.get("next") or "")
-	ex = Execution(run, graph, dry=True, sample=lead)
-	ex.event(trigger, "Done", _("Started by a {0} trigger.").format(trigger.get("kind")))
-	advance(ex)
-	for text in replies or []:
-		if run.state != "Waiting" or run.wait_kind != "reply":
-			break
-		ex.message = {"text": str(text), "intent": "", "reply_id": str(text), "reply_kind": ""}
-		step = ex.steps[run.current_step]
-		if step["type"] == "ask":
-			taken = _take_answer(ex, step)
-			if taken is None:
-				continue
-			run.current_step = taken
-		else:
-			ex.event(step, "Resumed", _("The person replied."))
-			run.answers["last_reply"] = str(text)
-			run.current_step = step.get("next") or ""
-		advance(ex)
-	return {
-		"state": run.state,
-		"failure_reason": run.failure_reason,
-		"answers": run.answers,
-		"events": ex.log,
-		"sent": ex.sent,
-	}
+def dry_run(graph, replies=None, lead=None, model=None) -> dict:
+	"""Run a graph (a Draft too) against simulated replies, each one a message the person types. Nothing is
+	sent or written. Returns the transcript: every step taken, every message that would be sent, the records
+	that would be made and the run's final state and answers. The test panel's full form, with buttons, a
+	STOP, the clock and the lead's consent, is `simulator.simulate` (SOS-WA-6)."""
+	from sellos.whatsapp.flows import simulator  # the panel's driver runs this module's steps
+
+	return simulator.simulate(
+		graph, [{"kind": "text", "text": str(text)} for text in replies or []], lead=lead, model=model
+	)
 
 
 # -- the steps ----------------------------------------------------------------------------------------
@@ -452,7 +454,12 @@ def _mark_retry(ex, step):
 
 
 def _transmit(ex, *, text="", content=None, template=None, parameters=None):
-	"""Hand one message to the send path. A reply to the person's own message is never unprompted."""
+	"""Hand one message to the send path. A reply to the person's own message is never unprompted. In a dry
+	run it is only written down: the provider is never reached."""
+	if ex.dry:
+		ex.sim.deliver(ex, text=text, content=content, template=template, parameters=parameters)
+		ex.run.answers = {**ex.run.answers, "_sent": cint(ex.run.answers.get("_sent")) + 1}
+		return
 	sent = conversations.send(
 		ex.lead,
 		text=text,
@@ -474,12 +481,6 @@ def _deliver(ex, step, *, text="", content=None, template=None, parameters=None)
 	"""Send one message to the person through the engine's rules (SOS-WA-2), or record it in a dry run.
 	Returns None when it went. Otherwise a rule held it back and the Result says what the run does: ends,
 	goes to a person, waits for a time or the next message, or took the step's template fallback."""
-	if ex.dry:
-		if template:
-			ex.sent.append({"template": template, "parameters": parameters or []})
-		else:
-			ex.sent.append({"text": text, **({"content": content} if content else {})})
-		return None
 	free = not template
 	verdict = rules.judge(ex, step, free=free)
 	if verdict.action == "fallback":
@@ -611,7 +612,7 @@ def _take_answer(ex, step) -> str | None:
 		problem = (
 			_("That was not one of the choices.") if step["input"] != "text" else _("There was no answer.")
 		)
-	elif step.get("save_to", "").startswith("lead.") and not ex.dry:
+	elif step.get("save_to", "").startswith("lead."):
 		problem = _save_to_lead(ex, step["save_to"][5:], answer)
 	if problem:
 		tries = int(run.answers.get("_tries", {}).get(step["id"], 0)) + 1
@@ -660,6 +661,10 @@ def _save_to_lead(ex, fieldname, value) -> str | None:
 		if number is None:
 			return _("That was not a number.")
 		value = number
+	if ex.dry:
+		ex.sample[fieldname] = value
+		ex.would("Lead update", _("{0} would be set to {1}.").format(fieldname, value))
+		return None
 	try:
 		doc = frappe.get_doc("Lead", ex.lead)
 		doc.set(fieldname, value)
@@ -686,7 +691,7 @@ def _wait(ex, step):
 	if step["for"] == "reply":
 		return wait_reply(_("Waiting for a reply."))
 	until = add_to_date(
-		now_datetime(),
+		ex.clock(),
 		minutes=cint(step.get("minutes")),
 		hours=cint(step.get("hours")),
 		days=cint(step.get("days")),
@@ -697,6 +702,16 @@ def _wait(ex, step):
 @handles("update_lead")
 def _update_lead(ex, step):
 	if ex.dry:
+		facts = ex.facts()
+		changes = {
+			key: conditions.render(str(value), facts) if isinstance(value, str) else value
+			for key, value in (step.get("fields") or {}).items()
+		}
+		if step.get("stage"):
+			changes["stage"] = step["stage"]
+		ex.sample.update(changes)
+		said = ", ".join(f"{k}: {v}" for k, v in changes.items())
+		ex.would("Lead update", _("The lead would be updated ({0}).").format(said))
 		return go(step.get("next"), _("Would update the lead."))
 	facts = ex.facts()
 	doc = frappe.get_doc("Lead", ex.lead)
@@ -718,7 +733,7 @@ def _call_slot(ex, step, due):
 	notes: a move into the hours, and a do not call or opted out warning that never blocks (SOS-WA-2)."""
 	if not step.get("call"):
 		return due, []
-	return rules.call_slot(ex.lead, due)
+	return rules.call_slot(ex.lead, due, status=ex.sim.consent if ex.dry else None)
 
 
 def _call_detail(text, notes) -> tuple[str, str]:
@@ -730,7 +745,12 @@ def _call_detail(text, notes) -> tuple[str, str]:
 @handles("create_task")
 def _create_task(ex, step):
 	if ex.dry:
-		return go(step.get("next"), _("Would create a task."))
+		facts = ex.facts()
+		due, notes = _call_slot(ex, step, add_to_date(ex.clock(), days=cint(step.get("due_in_days"))))
+		title = conditions.render(step["title"], facts)
+		ex.would("Task", _("{0}, due {1}, for the lead's advisor.").format(title, str(due)[:16]))
+		detail, rule = _call_detail(_("Would create a task."), notes)
+		return go(step.get("next"), detail, rule=rule)
 	facts = ex.facts()
 	due, notes = _call_slot(ex, step, add_to_date(now_datetime(), days=cint(step.get("due_in_days"))))
 	values = {"due_at": due} if step.get("call") else {}
@@ -755,7 +775,12 @@ def _create_task(ex, step):
 @handles("create_follow_up")
 def _create_follow_up(ex, step):
 	if ex.dry:
-		return go(step.get("next"), _("Would create a follow up."))
+		facts = ex.facts()
+		due, notes = _call_slot(ex, step, add_to_date(ex.clock(), hours=cint(step["in_hours"])))
+		title = conditions.render(step["title"], facts)
+		ex.would("Follow up", _("{0}, due {1}, for the lead's advisor.").format(title, str(due)[:16]))
+		detail, rule = _call_detail(_("Would create a follow up."), notes)
+		return go(step.get("next"), detail, rule=rule)
 	facts = ex.facts()
 	due, notes = _call_slot(ex, step, add_to_date(now_datetime(), hours=cint(step["in_hours"])))
 	frappe.get_doc(
@@ -776,6 +801,11 @@ def _create_follow_up(ex, step):
 @handles("create_site_visit")
 def _create_site_visit(ex, step):
 	if ex.dry:
+		facts = ex.facts()
+		project = conditions.render(step["project_name"], facts)
+		day = add_to_date(getdate(ex.clock()), days=cint(step.get("days_from_now")))
+		when = f"{day} {step['at']}" if step.get("at") else _("tomorrow, at this time")
+		ex.would("Site visit", _("A site visit to {0}, {1}.").format(project, when))
 		return go(step.get("next"), _("Would book a site visit."))
 	facts = ex.facts()
 	when = None
@@ -797,6 +827,10 @@ def _create_site_visit(ex, step):
 @handles("assign")
 def _assign(ex, step):
 	if ex.dry:
+		who = (
+			step.get("user") if step["to"] == "user" else _("the next agent of {0}").format(step.get("team"))
+		)
+		ex.would("Assignment", _("The lead would be assigned to {0}.").format(who or _("the next agent")))
 		return go(step.get("next"), _("Would assign the lead."))
 	agent = step.get("user") if step["to"] == "user" else assignment.next_agent(step.get("team"))
 	if not agent:
@@ -826,6 +860,7 @@ def _human(ex, step):
 @handles("handoff")
 def _handoff(ex, step):
 	if ex.dry:
+		ex.would("Hand off", _("The conversation would go to a person."))
 		return end("Handed off", _("Would hand the conversation to a human."))
 	conversation = ex.conversation or conversations.conversation_for(ex.lead)
 	note = conditions.render(step.get("note"), ex.facts())
@@ -844,7 +879,7 @@ def _end(ex, step):
 def _history(ex) -> list[dict]:
 	"""The conversation the model sees: the last messages in words, oldest first, ending with the person's
 	latest message. A test panel run has only the simulated message."""
-	rows = []
+	rows = list(ex.sim.history) if ex.dry else []
 	if not ex.dry and ex.conversation:
 		found = frappe.get_all(
 			conversations.MESSAGE,
@@ -870,7 +905,12 @@ def _ai(ex, step):
 	history = _history(ex)
 	latest = next((h["text"] for h in reversed(history) if h["role"] == "user"), "")
 	decision = ai_step.decide(
-		step, ex.facts(), history, flow_version=getattr(ex.run, "flow_version", "") or "", latest=latest
+		step,
+		ex.facts(),
+		history,
+		flow_version=getattr(ex.run, "flow_version", "") or "",
+		latest=latest,
+		adapter=ex.sim.model if ex.dry else None,
 	)
 	ex.extra = dict(decision.log)
 	key = step.get("key")

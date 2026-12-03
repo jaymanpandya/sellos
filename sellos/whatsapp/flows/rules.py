@@ -168,10 +168,13 @@ def sends_in(conversation, minutes, on) -> int:
 
 
 def judge(ex, step, *, free) -> Verdict:
-	"""The one decision before a flow sends. `free` is a message that needs the 24 hour window."""
-	lead, answers = ex.lead, ex.run.answers
-	at = now()
-	if not ex.message and conversations.whatsapp_stopped(lead):
+	"""The one decision before a flow sends. `free` is a message that needs the 24 hour window. In the test
+	panel (SOS-WA-6) the same decision reads the simulated conversation (`ex.sim`) instead of the stored one,
+	so the panel shows what a customer would get."""
+	lead, answers, sim = ex.lead, ex.run.answers, ex.sim
+	at = sim.now if sim else now()
+	stopped = sim.stopped if sim else conversations.whatsapp_stopped(lead)
+	if not ex.message and stopped:
 		return Verdict(
 			"end",
 			STOP,
@@ -186,14 +189,22 @@ def judge(ex, step, *, free) -> Verdict:
 				limit["run_messages"]
 			),
 		)
-	conversation = ex.conversation or conversations.conversation_for(lead)
-	if free and not window_open(conversation, at):
+	conversation = None if sim else (ex.conversation or conversations.conversation_for(lead))
+	if sim:
+		window, sent_in = sim.window_open(), sim.sends_in
+	else:
+		window = window_open(conversation, at)
+
+		def sent_in(minutes):
+			return sends_in(conversation, minutes, at)
+
+	if free and not window:
 		return Verdict(
 			"fallback",
 			WINDOW,
 			_("The person has not written in the last 24 hours, so free text cannot be sent."),
 		)
-	if sends_in(conversation, 1, at) >= limit["per_minute"]:
+	if sent_in(1) >= limit["per_minute"]:
 		return Verdict(
 			"wait_time",
 			RATE,
@@ -202,7 +213,7 @@ def judge(ex, step, *, free) -> Verdict:
 			),
 			add_to_date(at, minutes=RATE_WAIT_MINUTES["minute"]),
 		)
-	if sends_in(conversation, 24 * 60, at) >= limit["per_day"]:
+	if sent_in(24 * 60) >= limit["per_day"]:
 		return Verdict(
 			"wait_time",
 			RATE,
@@ -226,22 +237,27 @@ def _words(text) -> str:
 	return " ".join(re.sub(r"[^\w\s]", " ", (text or "").lower()).split())
 
 
-def inbound_is_bot(conversation, message) -> bool:
+def inbound_is_bot(conversation, message, sim=None) -> bool:
 	"""True when the message just taken looks like another bot: the provider marked it automated, or it
-	repeats, word for word, a message we sent in the last few minutes. A flow never answers either."""
+	repeats, word for word, a message we sent in the last few minutes. A flow never answers either. `sim` is
+	the test panel's simulated conversation (SOS-WA-6), read in place of the stored messages."""
 	if not message:
 		return False
 	if message.get("automated"):
 		return True
 	text = _words(message.get("text"))
-	if len(text) < ECHO_MIN_CHARS or not conversation:
+	if len(text) < ECHO_MIN_CHARS or not (conversation or sim):
 		return False
-	since = add_to_date(now(), minutes=-ECHO_MINUTES)
-	ours = frappe.get_all(
-		MESSAGE,
-		filters={"conversation": conversation, "direction": "Outbound", "sent_on": [">", since]},
-		pluck="body",
-	)
+	if sim:
+		since = add_to_date(sim.now, minutes=-ECHO_MINUTES)
+		ours = [body for when, body in sim.sent_words if when > since]
+	else:
+		since = add_to_date(now(), minutes=-ECHO_MINUTES)
+		ours = frappe.get_all(
+			MESSAGE,
+			filters={"conversation": conversation, "direction": "Outbound", "sent_on": [">", since]},
+			pluck="body",
+		)
 	return any(_words(body) == text for body in ours)
 
 
@@ -261,6 +277,22 @@ def asks_for_human(text) -> bool:
 # -- STOP ---------------------------------------------------------------------------------------------
 
 
+def stop_confirmation() -> str:
+	"""The one reply to a STOP. The test panel shows these same words (SOS-WA-6)."""
+	return _(
+		"We have stopped our messages. You can still write to us any time and we will reply. "
+		"Send START to hear from us again."
+	)
+
+
+def stop_task_texts() -> tuple[str, str]:
+	"""The advisor's task after a STOP: its title and its notes."""
+	return (
+		_("This person sent STOP on WhatsApp. Do not message them unprompted."),
+		_("They can still write to us and get replies. A START from them ends this."),
+	)
+
+
 def handle_stop(lead, conversation) -> dict:
 	"""A WhatsApp STOP was recorded (as Opted out, with its evidence, by `conversations.receive`). Send the
 	one confirmation, which answers the person's own message, and make the advisor a task. Returns what it
@@ -268,25 +300,23 @@ def handle_stop(lead, conversation) -> dict:
 	try:
 		sent = conversations.send(
 			lead,
-			text=_(
-				"We have stopped our messages. You can still write to us any time and we will reply. "
-				"Send START to hear from us again."
-			),
+			text=stop_confirmation(),
 			system=True,
 			reply=True,
 		)
 	except frappe.ValidationError:  # no number connected: the task below still tells the advisor
 		sent = {"sent": False}
 	advisor = frappe.db.get_value("Lead", lead, "assigned_to")
+	title, notes = stop_task_texts()
 	task = frappe.get_doc(
 		{
 			"doctype": "Lead Task",
 			"lead": lead,
-			"title": _("This person sent STOP on WhatsApp. Do not message them unprompted."),
+			"title": title,
 			"due_date": now_datetime().date(),
 			"status": "Open",
 			"assigned_to": advisor,
-			"notes": _("They can still write to us and get replies. A START from them ends this."),
+			"notes": notes,
 		}
 	).insert(ignore_permissions=True)
 	return {"confirmation": bool(sent["sent"]), "task": task.name, "advisor": advisor}
@@ -311,10 +341,11 @@ def next_opening(moment, rule=None):
 	return moment
 
 
-def call_slot(lead, due) -> tuple[object, list[tuple[str, str]]]:
+def call_slot(lead, due, status=None) -> tuple[object, list[tuple[str, str]]]:
 	"""Where a call task or a scheduled call may fall. Returns the moment, moved to the next opening of the
 	company's calling hours when `due` is outside them, and the notes for the run log as (rule, words).
-	A do not call or opted out status is a note, never a refusal (decision 7)."""
+	A do not call or opted out status is a note, never a refusal (decision 7). `status` is the test panel's
+	simulated consent status (SOS-WA-6); otherwise it is computed from the lead."""
 	notes = []
 	rule = hours.get_rule()
 	due = get_datetime(due)
@@ -329,7 +360,7 @@ def call_slot(lead, due) -> tuple[object, list[tuple[str, str]]]:
 			)
 		)
 		due = moved
-	status = consent.compute_status(lead)
+	status = status or consent.compute_status(lead)
 	if status in (consent.OPTED_OUT, consent.REGISTERED_DND):
 		notes.append(
 			(

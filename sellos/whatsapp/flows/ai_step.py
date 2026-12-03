@@ -135,8 +135,9 @@ def _label_of(text, labels) -> str:
 	return next((label for label in labels if label.lower() == cleaned), "")
 
 
-def decide(step, facts, history, flow_version="", latest="") -> Decision:
-	"""Run one AI step. `history` is [{"role", "text"}], oldest first. `latest` is the person's last message."""
+def decide(step, facts, history, flow_version="", latest="", adapter=None) -> Decision:
+	"""Run one AI step. `history` is [{"role", "text"}], oldest first. `latest` is the person's last message.
+	`adapter` is the test panel's fake model (SOS-WA-6): given, the company's own model is never built or called."""
 	classify = step.get("task") == "classify"
 	data = gather(step, facts)
 	log = {
@@ -156,7 +157,7 @@ def decide(step, facts, history, flow_version="", latest="") -> Decision:
 		labels=list(step.get("labels") or []),
 	)
 	try:
-		reply = (ai_model.build_adapter().complete(request) or "").strip()
+		reply = ((adapter or ai_model.build_adapter()).complete(request) or "").strip()
 	except ai_model.ModelError as error:
 		return Decision("failed", reason=str(error), log={**log, "ai_outcome": "Model failed"})
 	except Exception:

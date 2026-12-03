@@ -15,6 +15,17 @@ export const flowsApi = {
 	validate: (graph) => call("validate_flow", { graph: JSON.stringify(graph) }),
 	create: (flowName, description) =>
 		call("save_flow", { flow_name: flowName, description: description || undefined }),
+	// The test panel (SOS-WA-6): what a person may choose, and one run of the pretend conversation. The whole
+	// conversation (`events`) is sent each time; nothing is sent to a customer and no lead is written.
+	testOptions: () => call("flow_test_options"),
+	runTest: (flow, version, events, options, testRun) =>
+		call("run_flow_test", {
+			flow,
+			version: version || undefined,
+			events: JSON.stringify(events),
+			options: JSON.stringify(options),
+			test_run: testRun || undefined,
+		}),
 	saveDraft: (flow, graph, version) =>
 		call("save_flow_draft", {
 			flow,

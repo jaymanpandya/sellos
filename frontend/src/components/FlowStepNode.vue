@@ -3,11 +3,14 @@
 		class="flow-node"
 		:class="{
 			'flow-node-selected': selected,
+			'flow-node-current': current,
+			'flow-node-visited': visited && !current,
 			'flow-node-problem': problems || issues.some((i) => i.severity === 'error'),
 		}"
 		:data-testid="`sellos-flow-node`"
 		:data-step-id="step.id"
 		:data-step-type="step.type"
+		:data-test-state="current ? 'current' : visited ? 'visited' : null"
 	>
 		<Handle
 			v-if="step.type !== 'trigger'"
@@ -69,6 +72,9 @@ defineProps({
 	problems: { type: Number, default: 0 },
 	issues: { type: Array, default: () => [] },
 	selected: { type: Boolean, default: false },
+	// The test panel's run (SOS-WA-6): the step the conversation is at, and the steps it went through.
+	current: { type: Boolean, default: false },
+	visited: { type: Boolean, default: false },
 });
 </script>
 
@@ -83,6 +89,14 @@ defineProps({
 }
 .flow-node-selected {
 	border-color: var(--sos-brand);
+}
+.flow-node-visited {
+	background: var(--ui-faint);
+	border-color: var(--sos-brand);
+}
+.flow-node-current {
+	outline: 3px solid var(--sos-brand);
+	outline-offset: 2px;
 }
 .flow-node-problem {
 	border-color: var(--ui-danger-line);

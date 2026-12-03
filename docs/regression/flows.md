@@ -534,3 +534,11 @@ FLOW SOS-WA-5-1 | company_admin | /sellos/crm/flows | Sign in. Open WhatsApp flo
 FLOW SOS-WA-5-2 | company_admin | /sellos/crm/flows | Continue the flow above. Add an End, select Send a message and choose the End as its next step. Press Check flow. | The page says Checked: no problems and the Error on the Send a message step is gone.
 FLOW SOS-WA-5-3 | company_admin | /sellos/crm/flows | Sign in. Open a new flow, change its trigger to schedule, every day, and press Check flow. | A box titled Rules that always apply shows the STOP, calling hours and rate limit notes, read only, and says they cannot be switched off.
 FLOW SOS-WA-5-4 | sales_manager | /sellos/crm/flows | Sign in as the gate Sales Manager and open Regression Builder Flow. | The canvas is read only: there is no Check flow and no Save draft button.
+
+## SOS-WA-6: the flow test panel
+
+FLOW SOS-WA-6-1 | company_admin | /sellos/crm/flows | Sign in. Open Regression Builder Flow, scroll to the Test panel and press Start the test. | The panel says Nothing is sent. The conversation shows the bot's message, the state says Completed, and the steps the test went through are lit on the canvas with the last one outlined.
+FLOW SOS-WA-6-2 | company_admin | /sellos/crm/flows | Continue in the Test panel. Choose Outside the 24 hour window and a consent status of Opted out, press Start again (or choose them before starting) and Start the test. | The bot's free text message is not sent: the events say Refused with the rule window, and the page warns that the consent status is a warning only. Nothing else is blocked.
+FLOW SOS-WA-6-3 | company_admin | /sellos/crm/flows | In a started test press Send STOP. | The conversation shows the bot's one confirmation reply. The records list shows a Consent record, a Task for the advisor and a Suppression, and the state says Cancelled. No lead, task or message is made on the company's records.
+FLOW SOS-WA-6-4 | sales_manager | /sellos/crm/flows | Sign in as the gate Sales Manager and open Regression Builder Flow. Press Start the test. | The Sales Manager sees the Test panel and the run completes. The canvas stays read only.
+FLOW SOS-WA-6-5 | agent | /sellos/crm/flows | Sign in as the gate agent and type the address of the flows page. | The page says there is no access and shows no Test panel.

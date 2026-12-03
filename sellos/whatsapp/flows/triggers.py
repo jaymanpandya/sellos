@@ -300,7 +300,7 @@ def resume_due(now=None) -> list[str]:
 	resumed = []
 	for name in frappe.get_all(
 		RUN,
-		filters={"state": "Waiting", "wait_kind": "time", "wait_until": ["<=", now]},
+		filters={"state": "Waiting", "wait_kind": "time", "wait_until": ["<=", now], "is_test": 0},
 		pluck="name",
 		order_by="wait_until asc",
 		limit=200,
