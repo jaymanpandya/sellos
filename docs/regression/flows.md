@@ -552,3 +552,9 @@ FLOW SOS-WA-7-4 | company_admin | /sellos/crm/flows | Open Regression Welcome Fl
 FLOW SOS-WA-7-5 | company_admin | /sellos/crm/flows | Open Regression Welcome Flow with a good Draft version 2. Publish version 2, then press Roll back to this on version 1 and confirm. | The note says version 3 is live with the steps of version 1. Version 1 and version 2 show Retired and version 3 shows Published.
 FLOW SOS-WA-7-6 | sales_manager | /sellos/crm/flows | Sign in as the gate Sales Manager and open Regression Welcome Flow. | The versions are listed with no Publish or Roll back button, the kill switch is greyed, and there is no link to the run log.
 FLOW SOS-WA-7-7 | company_admin | /sellos/crm/leads | Open any lead and its WhatsApp tab. Press See the WhatsApp flow runs for this lead. | The run log opens filtered to that lead. Phone numbers show in full for a Company Admin.
+
+## SOS-WA-8: the starter workflows
+
+FLOW SOS-WA-8-1 | company_admin | /sellos/crm/flows | Sign in. Open WhatsApp flows and press Starter workflows. | The page lists ten starters, each with a plain description and a Use this starter button.
+FLOW SOS-WA-8-2 | company_admin | /sellos/crm/flows | On the Starter workflows page press Use this starter on Human handoff. | The flow opens in the canvas with the bot's steps. Back in the flow list it is there as a Draft with no published version, and the starter is still in the gallery unchanged.
+FLOW SOS-WA-8-3 | sales_manager | /sellos/crm/flows | Sign in as the gate Sales Manager and open Starter workflows. | The ten starters are listed and read only: there is no Use this starter button.

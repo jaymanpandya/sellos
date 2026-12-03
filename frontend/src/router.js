@@ -29,6 +29,7 @@ const WhatsAppSetupPage = () => import("./pages/WhatsAppSetupPage.vue");
 const FlowsPage = () => import("./pages/FlowsPage.vue");
 const FlowPage = () => import("./pages/FlowPage.vue");
 const FlowRunsPage = () => import("./pages/FlowRunsPage.vue");
+const FlowStartersPage = () => import("./pages/FlowStartersPage.vue");
 const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
@@ -236,6 +237,13 @@ export function createAppRouter() {
 				name: "flow-runs",
 				component: FlowRunsPage,
 				meta: { area: "flows", title: "WhatsApp flow runs" },
+			},
+			// SOS-WA-8: the starter workflows gallery.
+			{
+				path: "/crm/flows/starters",
+				name: "flow-starters",
+				component: FlowStartersPage,
+				meta: { area: "flows", title: "Starter workflows" },
 			},
 			{
 				path: "/crm/flows/:flow",

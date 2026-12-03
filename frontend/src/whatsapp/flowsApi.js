@@ -16,6 +16,9 @@ export const flowsApi = {
 	validateVersion: (flow, version) => call("validate_flow", { flow, version }),
 	create: (flowName, description) =>
 		call("save_flow", { flow_name: flowName, description: description || undefined }),
+	// The starter workflows (SOS-WA-8): the gallery, and a copy of one as the company's own Drafts.
+	starters: () => other("sellos.whatsapp.starters.list_starter_workflows"),
+	useStarter: (starter) => other("sellos.whatsapp.starters.use_starter_workflow", { starter }),
 	// The test panel (SOS-WA-6): what a person may choose, and one run of the pretend conversation. The whole
 	// conversation (`events`) is sent each time; nothing is sent to a customer and no lead is written.
 	testOptions: () => call("flow_test_options"),

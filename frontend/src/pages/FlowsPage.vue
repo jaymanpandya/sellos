@@ -7,6 +7,13 @@
 				icon="lucide-workflow"
 			>
 				<AppButton
+					type="button"
+					data-testid="sellos-flow-starters-open"
+					@click="router.push('/crm/flows/starters')"
+				>
+					Starter workflows
+				</AppButton>
+				<AppButton
 					v-if="isAdmin"
 					type="button"
 					data-testid="sellos-flow-runs-open"

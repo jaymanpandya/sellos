@@ -441,6 +441,8 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.whatsapp.flows.api.validate_flow": _TEAM_USERS,
 	"sellos.whatsapp.flows.api.flow_test_options": _TEAM_USERS,
 	"sellos.whatsapp.flows.api.run_flow_test": _TEAM_USERS,
+	"sellos.whatsapp.starters.list_starter_workflows": _TEAM_USERS,
+	"sellos.whatsapp.starters.use_starter_workflow": _ADMIN_ONLY,
 	"sellos.whatsapp.flows.api.save_flow": _ADMIN_ONLY,
 	"sellos.whatsapp.flows.api.save_flow_draft": _ADMIN_ONLY,
 	"sellos.whatsapp.flows.api.publish_flow": _ADMIN_ONLY,

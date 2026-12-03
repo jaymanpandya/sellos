@@ -28,6 +28,10 @@ def configure(tenant_id, company_name, admin_email, admin_name=None, plan=None, 
 
 	_check_site(tenant_id)
 	ensure_roles()
+	# SOS-WA-8: the ten starter workflows are in the gallery; none is a flow of the company, so none is live.
+	from sellos.whatsapp import starters
+
+	starters.ensure_loaded()
 
 	settings = frappe.get_single("SellOS Settings")
 	settings.company_name = company_name
