@@ -183,6 +183,18 @@ SAMPLE_CALLS = {
 	# SOS-P3-16: the RERA checks and one project's dated snapshots.
 	"sellos.intel.legiscore.api.list_rera_checks": {},
 	"sellos.intel.legiscore.api.list_project_snapshots": {"project": "{spare_project}"},
+	# SOS-P3-17: the review queue (a figure that does not exist is refused the same way for every role) and the roll ups.
+	"sellos.intel.legiscore.figures_api.get_review_queue": {},
+	"sellos.intel.legiscore.figures_api.get_figure_log": {"figure": "P317-none"},
+	"sellos.intel.legiscore.figures_api.approve_figure": {"figure": "P317-none"},
+	"sellos.intel.legiscore.figures_api.correct_figure": {"figure": "P317-none", "values": {}},
+	"sellos.intel.legiscore.figures_api.reject_figure": {"figure": "P317-none"},
+	"sellos.intel.legiscore.figures_api.enter_figure_manually": {
+		"source_key": "index2:P317-none",
+		"values": {},
+	},
+	"sellos.intel.legiscore.figures_api.get_building_figures": {},
+	"sellos.intel.legiscore.figures_api.get_project_figures": {},
 	"sellos.config.setup_wizard.save_profile": {"values": {"company_name": "P105 Realty"}},
 	"sellos.config.setup_wizard.save_branding": {"brand_color": "#0f4c35"},
 	# SOS-P1-07: a stage with leads is never deleted, and the test makes a lead, so the call keeps the
@@ -749,6 +761,9 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 		)
 		frappe.cache.set_value(legiscore_client.FIXTURE_SWITCH, 1)
 		self.addCleanup(frappe.cache.delete_value, legiscore_client.FIXTURE_SWITCH)
+		# SOS-P3-17: the data licence switch is On for this suite (another run may have left it Off); the
+		# rollback in tearDown restores whatever it was.
+		frappe.db.set_single_value("Market Data Settings", "comparables_allowed", 1)
 		frappe.set_user(TEST_USERS[ADMIN]["email"])
 		client = frappe.get_doc(
 			{

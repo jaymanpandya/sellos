@@ -2249,7 +2249,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 5
 - **Dependencies:** SOS-P3-15, SOS-P3-16, SOS-P3-03
-- **Status:** In Progress
+- **Status:** Complete
 - **Browser spec:** required
 
 ### SOS-P3-17L: Check the PDF reader on a real Index II abstract and a real disclosure PDF

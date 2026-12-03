@@ -373,6 +373,18 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.legiscore.api.list_index2_searches": frozenset({PLATFORM_ADMIN}),
 	"sellos.intel.legiscore.api.list_rera_checks": frozenset({PLATFORM_ADMIN}),
 	"sellos.intel.legiscore.api.list_project_snapshots": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.get_review_queue": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.get_figure_log": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.approve_figure": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.correct_figure": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.reject_figure": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.enter_figure_manually": frozenset({PLATFORM_ADMIN}),
+	"sellos.intel.legiscore.figures_api.get_building_figures": frozenset(
+		{PLATFORM_ADMIN, COMPANY_ADMIN, SALES_MANAGER, AGENT}
+	),
+	"sellos.intel.legiscore.figures_api.get_project_figures": frozenset(
+		{PLATFORM_ADMIN, COMPANY_ADMIN, SALES_MANAGER, AGENT}
+	),
 	# SOS-P3-11: an Agent watches buildings.
 	"sellos.intel.watch_api.list_watched_buildings": frozenset({AGENT}),
 	"sellos.intel.watch_api.watch_building": frozenset({AGENT}),

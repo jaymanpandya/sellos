@@ -5443,6 +5443,54 @@ def remove_rera_fixture():
 	return {"snapshots": 0}
 
 
+REVIEW_FIXTURE_BUILDING = "Fixture Tower Pune"
+
+
+def use_review_fixture():
+	"""SOS-P3-17: three figures waiting in the review queue, for the browser spec, on a clean slate. Two are the
+	Index II abstracts of Fixture Tower Pune (consideration 9,500,000 and 10,500,000) and one is the first
+	disclosure of Fixture Heights (70 sold, 10 booked). They are read by the fake extractor from the rows the
+	production adapters make on saved responses (never LegiScore). remove_review_fixture undoes it."""
+	from sellos.intel.legiscore import figures
+
+	remove_review_fixture()
+	_seed_index2_searches()
+	_seed_rera_checks()
+	raws = frappe.get_all(
+		"Raw Transaction",
+		filters={"source": "LegiScore Index II", "building": REVIEW_FIXTURE_BUILDING},
+		pluck="name",
+		order_by="creation asc, name asc",
+	)
+	snapshots = frappe.get_all(
+		"Project Inventory Snapshot",
+		filters={"rera_number": RERA_FIXTURE_NUMBER},
+		pluck="name",
+		order_by="creation asc, name asc",
+	)
+	sale = {"registration_date": "2025-02-10", "stamp_duty": 570000}
+	results = {
+		f"index2:{raws[0]}": {**sale, "consideration_amount": 9500000},
+		f"index2:{raws[1]}": {**sale, "consideration_amount": 10500000},
+		f"disclosure:{snapshots[0]}": {"sold_units": 70, "booked_units": 10, "total_units": 120},
+	}
+	extractor = figures.FakeExtractor(results=results)
+	for key in results:
+		figures.queue_source(figures.source_for(key), extractor)
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {"figures": frappe.db.count("Market Figure")}
+
+
+def remove_review_fixture():
+	"""Undo use_review_fixture (tests only): the figures, their log and corrections, and the adapter rows under them."""
+	frappe.db.delete("Market Figure")
+	frappe.db.delete("Market Figure Action")
+	frappe.db.delete("Market Figure Correction")
+	remove_index2_fixture()
+	remove_rera_fixture()
+	return {"figures": 0}
+
+
 def use_legiscore_fixture():
 	"""SOS-P3-14: switch the market data source to its saved responses (the fixture transport) for the browser
 	spec, with no key, no limits and no searches. The browser spec enters the key and the limits itself.

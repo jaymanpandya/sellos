@@ -5,7 +5,14 @@
 				title="Market data source"
 				text="The LegiScore key, the credits it may spend and a run of searches. Nothing is spent without your confirmation."
 				icon="lucide-database"
-			/>
+			>
+				<router-link
+					to="/control/market-data/review"
+					class="ui-link"
+					data-testid="sellos-market-data-review-link"
+					>Review market figures</router-link
+				>
+			</PageHeader>
 		</template>
 
 		<div v-if="loadError" data-testid="sellos-market-data-error">

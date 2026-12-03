@@ -1,0 +1,221 @@
+{
+ "actions": [],
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "figure_key",
+  "figure_kind",
+  "status",
+  "source_key",
+  "source_doctype",
+  "source_name",
+  "source_file",
+  "source_file_name",
+  "building",
+  "project",
+  "project_name",
+  "registration_date",
+  "consideration_amount",
+  "stamp_duty",
+  "total_units",
+  "sold_units",
+  "booked_units",
+  "disclosed_on",
+  "snapshot_date",
+  "confidence",
+  "extractor",
+  "extracted",
+  "corrected",
+  "reviewed_by",
+  "reviewed_on",
+  "reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "figure_key",
+   "fieldtype": "Data",
+   "label": "Figure key",
+   "read_only": 1,
+   "unique": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "figure_kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "read_only": 1,
+   "options": "Transaction\nInventory",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "read_only": 1,
+   "options": "Pending\nApproved\nRejected\nSuperseded",
+   "default": "Pending",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "label": "Source",
+   "read_only": 1,
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Data",
+   "label": "Source DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Data",
+   "label": "Source record",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_file",
+   "fieldtype": "Data",
+   "label": "Source PDF",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_file_name",
+   "fieldtype": "Data",
+   "label": "Source PDF name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Data",
+   "label": "Building",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Data",
+   "label": "Project",
+   "read_only": 1
+  },
+  {
+   "fieldname": "project_name",
+   "fieldtype": "Data",
+   "label": "Project name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "registration_date",
+   "fieldtype": "Date",
+   "label": "Registration date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "consideration_amount",
+   "fieldtype": "Currency",
+   "label": "Consideration",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stamp_duty",
+   "fieldtype": "Currency",
+   "label": "Stamp duty",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_units",
+   "fieldtype": "Int",
+   "label": "Total units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sold_units",
+   "fieldtype": "Int",
+   "label": "Sold units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "booked_units",
+   "fieldtype": "Int",
+   "label": "Booked units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disclosed_on",
+   "fieldtype": "Date",
+   "label": "Disclosed on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "snapshot_date",
+   "fieldtype": "Date",
+   "label": "Snapshot date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Percent",
+   "label": "Confidence",
+   "read_only": 1
+  },
+  {
+   "fieldname": "extractor",
+   "fieldtype": "Data",
+   "label": "Extractor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "extracted",
+   "fieldtype": "Code",
+   "label": "Extracted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "corrected",
+   "fieldtype": "Check",
+   "label": "Corrected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Data",
+   "label": "Reviewed by",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_on",
+   "fieldtype": "Datetime",
+   "label": "Reviewed on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Reason",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Market Figure",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "SellOS Platform Admin"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

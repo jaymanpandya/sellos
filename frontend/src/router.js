@@ -57,6 +57,7 @@ const PartnerCommissionPage = () => import("./pages/PartnerCommissionPage.vue");
 const PartnerEarningsPage = () => import("./pages/PartnerEarningsPage.vue");
 const PlatformReportsPage = () => import("./pages/PlatformReportsPage.vue");
 const MarketDataPage = () => import("./pages/MarketDataPage.vue");
+const ReviewQueuePage = () => import("./pages/ReviewQueuePage.vue");
 const SetupWizardPage = () => import("./pages/SetupWizardPage.vue");
 const ClientOverviewPage = () => import("./pages/ClientOverviewPage.vue");
 const ClientShortlistsPage = () => import("./pages/ClientShortlistsPage.vue");
@@ -416,6 +417,13 @@ export function createAppRouter() {
 				name: "market-data",
 				component: MarketDataPage,
 				meta: { area: "platform", title: "Market data source" },
+			},
+			{
+				// SOS-P3-17: the review queue of figures read from LegiScore's PDFs, on the control site.
+				path: "/control/market-data/review",
+				name: "market-data-review",
+				component: ReviewQueuePage,
+				meta: { area: "platform", title: "Review market figures" },
 			},
 			{
 				// SOS-P5-03: a partner's own leads, deals and commission statements.

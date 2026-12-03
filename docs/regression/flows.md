@@ -515,3 +515,8 @@ FLOW SOS-P3-15-1 | platform_admin | /sellos/control/market-data | Sign in. Open 
 ## SOS-P3-16: the RERA checks and snapshots
 
 FLOW SOS-P3-16-1 | platform_admin | /sellos/control/market-data | Sign in. Open the Market data source panel. Under RERA check schedule choose Weekly and press Save schedule. Reload, then scroll to RERA checks and Sold and booked inventory snapshots and find Fixture Heights (RERA P51800009901), after the fixture run. | The schedule is saved and still Weekly after the reload. Fixture Heights shows two dated snapshots (23 November 2026 with 70 sold and 10 booked, 30 November 2026 with 78 sold and 9 booked), and the snapshot list has no button or field to edit or delete one.
+
+## SOS-P3-17: the review queue of extracted figures
+
+FLOW SOS-P3-17-1 | platform_admin | /sellos/control/market-data/review | Sign in. Open the review queue, after the fixture run (three figures wait). From its row menu choose Correct on the Fixture Tower Pune figure with consideration Rs 95,00,000, change it to 9400000 and Save and approve, choose Approve on the one with Rs 1,05,00,000, and choose Reject on the disclosure of Fixture Heights. | Each waiting figure shows its confidence 90% and extractor Fake extractor, and its source PDF is beside the queue. Under Reviewed the three figures show Queued, Corrected, then Queued, Approved, then Queued, Rejected, and Approved building figures lists Fixture Tower Pune with Rs 1,99,00,000 in all; no project is listed.
+FLOW SOS-P3-17-2 | agent | /sellos/control/market-data/review | Sign in as the gate agent and type the address of the queue. | The page says there is no access and shows no figure.
