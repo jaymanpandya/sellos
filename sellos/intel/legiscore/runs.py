@@ -68,11 +68,23 @@ def state() -> dict:
 		"credits_per_search": int(doc.credits_per_search or 0),
 		"month_spend": spent,
 		"month_remaining": max(budget - spent, 0),
+		"rera_schedule": doc.rera_schedule or "Off",
+		"rera_last_run": str(doc.rera_last_run) if doc.rera_last_run else None,
+		"rera_last_result": doc.rera_last_result or "",
 	}
 
 
-def save_settings(api_key=None, monthly_budget=None, per_run_cap=None, credits_per_search=None) -> dict:
+RERA_SCHEDULES = ("Off", "Daily", "Weekly", "Monthly")
+
+
+def save_settings(
+	api_key=None, monthly_budget=None, per_run_cap=None, credits_per_search=None, rera_schedule=None
+) -> dict:
 	doc = _doc()
+	if rera_schedule not in (None, ""):
+		if rera_schedule not in RERA_SCHEDULES:
+			frappe.throw(_("Choose Off, Daily, Weekly or Monthly."), frappe.ValidationError)
+		doc.rera_schedule = rera_schedule
 	for field, value in (
 		("monthly_credit_budget", monthly_budget),
 		("per_run_cap", per_run_cap),
@@ -145,21 +157,21 @@ def clean_searches(searches, fields=SEARCH_FIELDS) -> list[dict]:
 	return out
 
 
-def _new_searches(searches):
+def _new_searches(searches, salt=""):
 	known = set(
 		frappe.get_all(
 			SEARCH,
-			filters={"idempotency_key": ["in", [idempotency_key(s) for s in searches]]},
+			filters={"idempotency_key": ["in", [idempotency_key(s, salt) for s in searches]]},
 			pluck="idempotency_key",
 		)
 	)
-	return [s for s in searches if idempotency_key(s) not in known]
+	return [s for s in searches if idempotency_key(s, salt) not in known]
 
 
-def estimate(searches, fields=SEARCH_FIELDS) -> dict:
+def estimate(searches, fields=SEARCH_FIELDS, salt="") -> dict:
 	"""The credits of the searches not yet made, and the reason the run is refused, if it is. Submits nothing."""
 	searches = clean_searches(searches, fields)
-	new = _new_searches(searches)
+	new = _new_searches(searches, salt)
 	doc = _doc()
 	per = int(doc.credits_per_search or 0)
 	credits = per * len(new)
@@ -188,12 +200,18 @@ def estimate(searches, fields=SEARCH_FIELDS) -> dict:
 
 
 def start_run(
-	searches, confirmed_credits=None, scheduled=False, transport=None, fields=SEARCH_FIELDS, meta=None
+	searches,
+	confirmed_credits=None,
+	scheduled=False,
+	transport=None,
+	fields=SEARCH_FIELDS,
+	meta=None,
+	salt="",
 ) -> dict:
 	"""Submit the searches not yet made. Refused before anything is submitted when over the cap or the budget,
 	or when the person has not confirmed the estimate (a scheduled run is the one run with no one to ask)."""
 	searches = clean_searches(searches, fields)
-	got = estimate(searches, fields)
+	got = estimate(searches, fields, salt)
 	if got["refused"]:
 		frappe.throw(got["reason"], frappe.ValidationError)
 	if not scheduled and (confirmed_credits is None or int(confirmed_credits) != got["credits"]):
@@ -203,9 +221,9 @@ def start_run(
 	api = client(transport)
 	per = int(_doc().credits_per_search or 0)
 	made = []
-	for params in _new_searches(searches):
+	for params in _new_searches(searches, salt):
 		try:
-			sent = api.submit(params)
+			sent = api.submit(params, salt)
 		except LegiScoreError as error:
 			_fail(error)
 		row = frappe.get_doc(

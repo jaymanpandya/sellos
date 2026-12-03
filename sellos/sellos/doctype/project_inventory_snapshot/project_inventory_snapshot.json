@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "autoname": "format:PIS-{#####}",
+ "creation": "2026-12-03 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "snapshot_key",
+  "project",
+  "project_name",
+  "rera_number",
+  "snapshot_date",
+  "disclosed_on",
+  "total_units",
+  "sold_units",
+  "booked_units",
+  "figures_status",
+  "search",
+  "summary_file_name",
+  "disclosure_file_name"
+ ],
+ "fields": [
+  {
+   "fieldname": "snapshot_key",
+   "fieldtype": "Data",
+   "label": "Snapshot key",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Data",
+   "label": "Project",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "project_name",
+   "fieldtype": "Data",
+   "label": "Project name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "rera_number",
+   "fieldtype": "Data",
+   "label": "RERA number",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "snapshot_date",
+   "fieldtype": "Date",
+   "label": "Snapshot date",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "disclosed_on",
+   "fieldtype": "Date",
+   "label": "Disclosed on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "total_units",
+   "fieldtype": "Int",
+   "label": "Total units",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sold_units",
+   "fieldtype": "Int",
+   "label": "Sold units",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "booked_units",
+   "fieldtype": "Int",
+   "label": "Booked units",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "figures_status",
+   "fieldtype": "Select",
+   "label": "Figures",
+   "read_only": 1,
+   "options": "Parsed\nAwaiting extraction",
+   "reqd": 1
+  },
+  {
+   "fieldname": "search",
+   "fieldtype": "Data",
+   "label": "Market Search",
+   "read_only": 1
+  },
+  {
+   "fieldname": "summary_file_name",
+   "fieldtype": "Data",
+   "label": "Summary PDF",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disclosure_file_name",
+   "fieldtype": "Data",
+   "label": "Disclosure PDF",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Project Inventory Snapshot",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "read": 1,
+   "role": "SellOS Platform Admin"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

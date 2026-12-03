@@ -1,0 +1,1 @@
+{"data": {"id": "srch_x", "status": "completed", "search_type": "rera_check", "params": {"search_type": "rera_check", "rera_number": "P51800000001"}, "result": {"found": false, "matches": [{"rera_number": "P51800000101", "project_name": "Fixture Gardens Phase 1"}, {"rera_number": "P51800000102", "project_name": "Fixture Gardens Phase 2"}], "documents": []}}}

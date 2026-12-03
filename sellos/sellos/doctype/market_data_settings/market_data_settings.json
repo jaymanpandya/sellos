@@ -12,7 +12,10 @@
   "credits_per_search",
   "credit_balance",
   "credit_spendable",
-  "balance_read_at"
+  "balance_read_at",
+  "rera_schedule",
+  "rera_last_run",
+  "rera_last_result"
  ],
  "fields": [
   {
@@ -70,6 +73,26 @@
    "fieldname": "balance_read_at",
    "fieldtype": "Datetime",
    "label": "Balance read at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rera_schedule",
+   "fieldtype": "Select",
+   "label": "RERA check schedule",
+   "options": "Off\nDaily\nWeekly\nMonthly",
+   "default": "Off",
+   "description": "Off by default. A scheduled run of rera_check for every Project with a RERA number, within the budget and the per run cap (the standing approval)."
+  },
+  {
+   "fieldname": "rera_last_run",
+   "fieldtype": "Datetime",
+   "label": "RERA check last run",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rera_last_result",
+   "fieldtype": "Small Text",
+   "label": "RERA check last result",
    "read_only": 1
   }
  ],

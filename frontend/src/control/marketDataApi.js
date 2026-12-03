@@ -15,6 +15,9 @@ export const marketDataApi = {
 	lookup: (kind, name, parent) => call("lookup_market_place", { kind, name, parent }),
 	estimate: (searches) => call("estimate_market_run", { searches: JSON.stringify(searches) }),
 	index2: () => call("list_index2_searches"),
+	// SOS-P3-16: the RERA checks and each project's dated snapshots (the schedule is saved with `save`).
+	rera: () => call("list_rera_checks"),
+	snapshots: (project) => call("list_project_snapshots", { project }),
 	run: (searches, confirmed_credits) =>
 		call("start_market_run", { searches: JSON.stringify(searches), confirmed_credits }),
 };

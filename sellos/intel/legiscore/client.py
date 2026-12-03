@@ -67,9 +67,13 @@ def scrub(text, key) -> str:
 	return text
 
 
-def idempotency_key(params: dict) -> str:
-	"""The same search always has the same key: a hash of its own parameters, in a fixed order."""
+def idempotency_key(params: dict, salt: str = "") -> str:
+	"""The same search always has the same key: a hash of its own parameters, in a fixed order. A repeated check
+	(SOS-P3-16) adds the day it runs on as `salt`, so each day's check is its own search and one day's is not paid
+	for twice."""
 	body = json.dumps(params, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+	if salt:
+		body += "|" + str(salt)
 	return "sellos-" + hashlib.sha256(body.encode("utf-8")).hexdigest()[:48]
 
 
@@ -204,9 +208,9 @@ class LegiScoreClient:
 		data = self._call("GET", "/search/credits")
 		return {"balance": int(data["balance"]), "spendable": int(data["spendable"])}
 
-	def submit(self, params: dict) -> dict:
+	def submit(self, params: dict, salt: str = "") -> dict:
 		"""`POST /search` with the Idempotency-Key of these parameters. No callback_url is sent."""
-		key = idempotency_key(params)
+		key = idempotency_key(params, salt)
 		assert _KEY_CHARS.match(key)
 		body = {k: v for k, v in params.items() if k != "callback_url"}
 		data = self._call("POST", "/search", body=body, extra={"Idempotency-Key": key})

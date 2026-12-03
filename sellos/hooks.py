@@ -246,6 +246,7 @@ scheduler_events = {
 		"sellos.access.partner_registrations.expire_registrations",  # SOS-P7-02
 		"sellos.inventory.mandate_expiry.send_expiry_alerts",  # SOS-P7-11
 		"sellos.intel.watches.run_scheduled",  # SOS-P3-11
+		"sellos.intel.legiscore.rera.run_scheduled",  # SOS-P3-16: due only when the schedule says so
 	],
 }
 # scheduler_events = {

@@ -5,7 +5,7 @@ import frappe
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import PLATFORM_ADMIN
-from sellos.intel.legiscore import client, index2, runs
+from sellos.intel.legiscore import client, index2, rera, runs
 
 
 @sellos_api(PLATFORM_ADMIN)
@@ -15,9 +15,12 @@ def get_market_data_panel():
 
 
 @sellos_api(PLATFORM_ADMIN, methods=["POST"])
-def save_market_data_settings(api_key=None, monthly_budget=None, per_run_cap=None, credits_per_search=None):
-	"""Save the key (a blank key keeps the saved one), the monthly budget, the per run cap and the credits per search."""
-	return runs.save_settings(api_key, monthly_budget, per_run_cap, credits_per_search)
+def save_market_data_settings(
+	api_key=None, monthly_budget=None, per_run_cap=None, credits_per_search=None, rera_schedule=None
+):
+	"""Save the key (a blank key keeps the saved one), the monthly budget, the per run cap, the credits per search
+	and the RERA check schedule (Off, Daily, Weekly or Monthly; SOS-P3-16)."""
+	return runs.save_settings(api_key, monthly_budget, per_run_cap, credits_per_search, rera_schedule)
 
 
 @sellos_api(PLATFORM_ADMIN, methods=["POST"])
@@ -69,3 +72,17 @@ def list_index2_searches():
 	"""The Index II searches: building, CTS number, year and how far each got (Complete, No documents, Not
 	searched, Truncated, Failed or Awaiting OTP). Never a party name."""
 	return index2.list_searches()
+
+
+@sellos_api(PLATFORM_ADMIN)
+def list_rera_checks():
+	"""The RERA checks (SOS-P3-16): each project with a RERA number, how its latest check went, its number of
+	dated snapshots and its latest sold and booked figures. Several matching projects are listed for a person to
+	choose, never guessed."""
+	return rera.list_checks()
+
+
+@sellos_api(PLATFORM_ADMIN)
+def list_project_snapshots(project):
+	"""The dated snapshots of one project's sold and booked inventory, oldest first. They cannot be edited."""
+	return rera.list_snapshots(project)

@@ -755,6 +755,9 @@ def seed_regression_data():
 	* Index II searches (SOS-P3-15): Fixture Tower Mumbai (Truncated, at the 25 document cap), Fixture Tower
 	  Pune FX-201 (Not searched, still running after 20 minutes) and FX-202 (Complete), from saved responses.
 
+	* RERA checks (SOS-P3-16): Fixture Heights (RERA P51800009901), with two dated snapshots of its sold and
+	  booked inventory from two runs of the adapter on saved responses. The RERA check schedule stays Off.
+
 	* Campaign forms (SOS-P4-12): Regression Campaign Form (tag regression-campaign, allowed on this site's own
 	  address, so its test page works) and Regression Campaign Elsewhere (allowed only on another domain, so a
 	  submit from the test page is refused).
@@ -1155,6 +1158,7 @@ def seed_regression_data():
 	_seed_report_definitions()
 	_seed_report_views(admin)
 	_seed_index2_searches()
+	_seed_rera_checks()
 
 	# bench execute is not a request, and the regression site is read by another process.
 	frappe.db.commit()  # nosemgrep
@@ -1189,6 +1193,60 @@ def _seed_index2_searches():
 		now[0] += seconds
 
 	index2.process_pending(transport, sleep=sleep, clock=lambda: now[0])
+	frappe.db.delete("__Auth", {"doctype": "Market Data Settings", "fieldname": "legiscore_api_key"})
+	for field in ("monthly_credit_budget", "per_run_cap"):
+		frappe.db.set_single_value("Market Data Settings", field, 0)
+
+
+RERA_FIXTURE_PROJECT = "Fixture Heights"
+RERA_FIXTURE_NUMBER = "P51800009901"
+
+
+def _seed_rera_checks():
+	"""SOS-P3-16: Fixture Heights with two dated snapshots, from two runs of the production RERA adapter on saved
+	responses (never LegiScore): the first disclosure on the first day, a newer one a week later. The key and
+	limits it needs are fake and are removed again; the schedule stays Off, for a person to set. Safe to run again."""
+	from unittest.mock import patch
+
+	from sellos.intel.legiscore import rera, runs
+	from sellos.intel.legiscore.rera_fixture import ReraTransport
+
+	if frappe.db.exists("Project Inventory Snapshot", {"rera_number": RERA_FIXTURE_NUMBER}):
+		return
+	developer = "Fixture Developer"
+	if not frappe.db.exists("Developer", developer):
+		frappe.get_doc({"doctype": "Developer", "developer_name": developer}).insert(ignore_permissions=True)
+	project = frappe.db.get_value("Project", {"rera_number": RERA_FIXTURE_NUMBER})
+	if not project:
+		project = (
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": RERA_FIXTURE_PROJECT,
+					"developer": developer,
+					"rera_number": RERA_FIXTURE_NUMBER,
+					"city": "Pune",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+	runs.save_settings(
+		api_key="fake-legiscore-key-seed0002",
+		monthly_budget=100000,
+		per_run_cap=100000,
+		credits_per_search=30,
+	)
+	listing = [{"project": project, "project_name": RERA_FIXTURE_PROJECT, "rera_number": RERA_FIXTURE_NUMBER}]
+	for day, scenario in (("2026-11-23", "disclosure"), ("2026-11-30", "disclosure_newer")):
+		transport = ReraTransport(default=scenario)
+		with (
+			patch.object(rera, "projects_to_check", return_value=(listing, [])),
+			patch.object(rera, "_today", return_value=day),
+		):
+			got = rera.estimate_run(salt=day)
+			rera.start_run(got["credits"], transport=transport)
+			rera.process_pending(transport)
 	frappe.db.delete("__Auth", {"doctype": "Market Data Settings", "fieldname": "legiscore_api_key"})
 	for field in ("monthly_credit_budget", "per_run_cap"):
 		frappe.db.set_single_value("Market Data Settings", field, 0)
@@ -5354,6 +5412,35 @@ def remove_index2_fixture():
 	frappe.db.delete("File", {"attached_to_doctype": "Raw Transaction"})
 	frappe.db.commit()  # nosemgrep
 	return {"searches": 0}
+
+
+def use_rera_fixture():
+	"""SOS-P3-16: the RERA checks of a fixture run (see _seed_rera_checks), for the browser spec, on a clean slate.
+	remove_rera_fixture undoes it. Never calls LegiScore."""
+	remove_rera_fixture()
+	_seed_rera_checks()
+	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
+	return {"snapshots": frappe.db.count("Project Inventory Snapshot", {"rera_number": RERA_FIXTURE_NUMBER})}
+
+
+def remove_rera_fixture():
+	"""Undo use_rera_fixture (tests only): the snapshots, their files, the searches, the project and the schedule."""
+	frappe.db.delete("Market Search", {"search_type": "rera_check"})
+	names = frappe.get_all(
+		"Project Inventory Snapshot", filters={"rera_number": RERA_FIXTURE_NUMBER}, pluck="name"
+	)
+	if names:
+		frappe.db.delete(
+			"File", {"attached_to_doctype": "Project Inventory Snapshot", "attached_to_name": ["in", names]}
+		)
+	frappe.db.delete("Project Inventory Snapshot", {"rera_number": RERA_FIXTURE_NUMBER})
+	frappe.db.delete("Project", {"rera_number": RERA_FIXTURE_NUMBER})
+	frappe.db.delete("Developer", {"developer_name": "Fixture Developer"})
+	frappe.db.set_single_value("Market Data Settings", "rera_schedule", "Off")
+	frappe.db.set_single_value("Market Data Settings", "rera_last_run", None)
+	frappe.db.set_single_value("Market Data Settings", "rera_last_result", "")
+	frappe.db.commit()  # nosemgrep
+	return {"snapshots": 0}
 
 
 def use_legiscore_fixture():

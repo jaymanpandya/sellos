@@ -511,3 +511,7 @@ FLOW SOS-P3-14-4 | company_admin | /sellos/control/market-data | Sign in as the 
 ## SOS-P3-15: the Index II searches
 
 FLOW SOS-P3-15-1 | platform_admin | /sellos/control/market-data | Sign in. Open the Market data source panel and scroll to Index II searches, after the fixture run. Find Fixture Tower Pune (CTS FX-201) and Fixture Tower Mumbai. | The list shows Fixture Tower Pune FX-201 for 2024 as Not searched, never as zero documents, and Fixture Tower Mumbai as Truncated (25 documents), never as Complete. FX-202 shows Complete. No buyer or seller name is shown anywhere.
+
+## SOS-P3-16: the RERA checks and snapshots
+
+FLOW SOS-P3-16-1 | platform_admin | /sellos/control/market-data | Sign in. Open the Market data source panel. Under RERA check schedule choose Weekly and press Save schedule. Reload, then scroll to RERA checks and Sold and booked inventory snapshots and find Fixture Heights (RERA P51800009901), after the fixture run. | The schedule is saved and still Weekly after the reload. Fixture Heights shows two dated snapshots (23 November 2026 with 70 sold and 10 booked, 30 November 2026 with 78 sold and 9 booked), and the snapshot list has no button or field to edit or delete one.

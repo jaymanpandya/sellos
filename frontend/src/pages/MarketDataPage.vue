@@ -107,6 +107,39 @@
 				</form>
 			</SectionCard>
 
+			<SectionCard title="RERA check schedule" data-testid="sellos-rera-schedule-card">
+				<form class="space-y-ui-sm" @submit.prevent="saveSchedule">
+					<FormField
+						v-model="reraSchedule"
+						type="select"
+						label="Check every project with a RERA number"
+						:options="SCHEDULES"
+						hint="Off by default. A scheduled check stays within the monthly budget and the per run cap."
+						data-testid="sellos-rera-schedule"
+					/>
+					<AppButton
+						type="submit"
+						variant="primary"
+						:disabled="busy"
+						data-testid="sellos-rera-schedule-save"
+						>Save schedule</AppButton
+					>
+				</form>
+				<p class="ui-text-secondary mt-ui-sm" data-testid="sellos-rera-last-run">
+					<template v-if="panel.rera_last_run"
+						>Last run {{ panel.rera_last_run }}. {{ panel.rera_last_result }}</template
+					>
+					<template v-else>No scheduled check has run yet.</template>
+				</p>
+				<Notice
+					v-if="scheduleDone"
+					class="mt-ui-sm"
+					title="Schedule saved"
+					testid="sellos-rera-schedule-done"
+					>The RERA check schedule is {{ scheduleDone }}.</Notice
+				>
+			</SectionCard>
+
 			<SectionCard title="Run searches" data-testid="sellos-market-data-run-card">
 				<form class="space-y-ui-sm" @submit.prevent="askEstimate">
 					<FieldGrid>
@@ -182,6 +215,47 @@
 					<span class="ui-text-muted">{{ r.follow_up || "None" }}</span>
 				</template>
 			</DataTable>
+
+			<DataTable
+				title="RERA checks"
+				:columns="reraColumns"
+				:rows="reraRows"
+				:loading="!reraLoaded"
+				:row-attrs="(r) => ({ 'data-snapshots': r.snapshots })"
+				empty-title="No project with a RERA number"
+				empty-text="A project appears here once it has a RERA number."
+				empty-icon="lucide-building"
+				testid="sellos-rera-list"
+				row-testid="sellos-rera-row"
+				empty-testid="sellos-rera-empty"
+			>
+				<template #cell-outcome="{ row: r }">
+					<StatusBadge
+						:tone="OUTCOME_TONE[r.outcome] || 'neutral'"
+						:label="r.outcome || 'Not checked yet'"
+						data-testid="sellos-rera-outcome"
+					/>
+					<span
+						v-if="r.matches.length"
+						class="ui-text-small ml-ui-sm"
+						data-testid="sellos-rera-matches"
+						>Choose: {{ r.matches.map((m) => m.project_name).join(", ") }}</span
+					>
+				</template>
+			</DataTable>
+
+			<DataTable
+				title="Sold and booked inventory snapshots"
+				:columns="snapshotColumns"
+				:rows="snapshotRows"
+				:loading="!reraLoaded"
+				empty-title="No snapshots yet"
+				empty-text="A snapshot is made when a check finds a disclosure it has not seen. Snapshots are never edited or deleted."
+				empty-icon="lucide-camera"
+				testid="sellos-rera-snapshots"
+				row-testid="sellos-rera-snapshot"
+				empty-testid="sellos-rera-snapshots-empty"
+			/>
 		</div>
 
 		<Dialog v-model="confirming" :options="{ title: 'Confirm the spend', size: 'md' }">
@@ -250,6 +324,7 @@ function show(state) {
 	limits.monthly_budget = String(state.monthly_budget);
 	limits.per_run_cap = String(state.per_run_cap);
 	limits.credits_per_search = String(state.credits_per_search);
+	reraSchedule.value = state.rera_schedule || "Off";
 }
 
 // SOS-P3-15: how far each Index II search got. A year that timed out says Not searched, never zero, and a
@@ -282,6 +357,69 @@ async function loadIndex2() {
 	index2Loaded.value = true;
 }
 
+// SOS-P3-16: the schedule, each project's latest check and its dated snapshots. A snapshot has no edit.
+const SCHEDULES = ["Off", "Daily", "Weekly", "Monthly"];
+const OUTCOME_TONE = {
+	"New snapshot": "success",
+	"No new disclosure": "neutral",
+	"No disclosure": "neutral",
+	"Not found": "warning",
+	"Several matches": "warning",
+};
+const reraColumns = [
+	{ key: "project_name", label: "Project", primary: true, sortable: true },
+	{ key: "rera_number", label: "RERA number" },
+	{ key: "outcome", label: "Latest check" },
+	{ key: "snapshots", label: "Snapshots", sortable: true },
+	{ key: "sold_units", label: "Sold" },
+	{ key: "booked_units", label: "Booked" },
+];
+const snapshotColumns = [
+	{ key: "project_name", label: "Project", primary: true, sortable: true },
+	{ key: "snapshot_date", label: "Snapshot date", sortable: true },
+	{ key: "disclosed_on", label: "Disclosed on" },
+	{ key: "sold_units", label: "Sold" },
+	{ key: "booked_units", label: "Booked" },
+	{ key: "total_units", label: "Total" },
+];
+const reraSchedule = ref("Off");
+const scheduleDone = ref("");
+const reraRows = ref([]);
+const snapshotRows = ref([]);
+const reraLoaded = ref(false);
+
+async function loadRera() {
+	try {
+		reraRows.value = await marketDataApi.rera();
+		const lists = await Promise.all(
+			reraRows.value
+				.filter((r) => r.snapshots)
+				.map(async (r) =>
+					(
+						await marketDataApi.snapshots(r.project)
+					).map((s) => ({
+						...s,
+						project_name: r.project_name,
+					}))
+				)
+		);
+		snapshotRows.value = lists.flat();
+	} catch (error) {
+		reraRows.value = [];
+		snapshotRows.value = [];
+	}
+	reraLoaded.value = true;
+}
+
+async function saveSchedule() {
+	scheduleDone.value = "";
+	const state = await act(() => marketDataApi.save({ rera_schedule: reraSchedule.value }));
+	if (state) {
+		show(state);
+		scheduleDone.value = state.rera_schedule;
+	}
+}
+
 async function load() {
 	loadError.value = "";
 	try {
@@ -290,6 +428,7 @@ async function load() {
 		loadError.value = serverMessage(error, "The market data panel could not be loaded.");
 	}
 	await loadIndex2();
+	await loadRera();
 }
 
 // Run an action, showing the server's reason in the refusal notice when it fails.
