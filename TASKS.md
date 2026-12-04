@@ -2819,7 +2819,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 3
 - **Dependencies:** SOS-P6-12
-- **Status:** In Progress
+- **Status:** Complete
 - **Browser spec:** required
 ### SOS-P6-12D: Run the restore, upgrade and load tests on staging
 - **Epic:** Platform foundations and DevOps

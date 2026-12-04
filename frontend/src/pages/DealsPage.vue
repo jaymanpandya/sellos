@@ -154,6 +154,7 @@
 				<StatusBadge
 					:tone="row.has_commission_split ? 'success' : 'neutral'"
 					:label="row.has_commission_split ? 'Yes' : 'No'"
+					:icon="Boolean(row.has_commission_split)"
 					data-testid="sellos-deal-has-split"
 				/>
 			</template>
@@ -180,22 +181,22 @@
 						formatBudget(row.commission_amount)
 					}}</span>
 					<div
-						class="flex min-w-0 items-baseline gap-ui-sm tabular-nums"
+						class="flex min-w-0 items-baseline gap-ui-md tabular-nums"
 						data-testid="sellos-deal-split"
 						data-party="Agent"
 					>
-						<span class="w-14 shrink-0 ui-text-muted">Agent</span>
+						<span class="w-[4.5rem] shrink-0 ui-text-muted">Agent</span>
 						<span class="shrink-0">{{ row.agent_share.percent }}%</span>
 						<span class="shrink-0 ui-text-muted">{{
 							formatBudget(row.agent_share.amount)
 						}}</span>
 					</div>
 					<div
-						class="flex min-w-0 items-baseline gap-ui-sm tabular-nums"
+						class="flex min-w-0 items-baseline gap-ui-md tabular-nums"
 						data-testid="sellos-deal-split"
 						data-party="Company"
 					>
-						<span class="w-14 shrink-0 ui-text-muted">Company</span>
+						<span class="w-[4.5rem] shrink-0 ui-text-muted">Company</span>
 						<span class="shrink-0">{{ row.company_share.percent }}%</span>
 						<span class="shrink-0 ui-text-muted">{{
 							formatBudget(row.company_share.amount)
@@ -211,13 +212,15 @@
 					data-testid="sellos-deal-status"
 				/>
 				<CellText
-					:value="approvedLine(row)"
-					:lines="2"
+					:value="approvedOn(row)"
+					:full="approvedTip(row)"
 					muted
 					blank
 					class="mt-0.5"
 					data-testid="sellos-deal-approved"
-				/>
+				>
+					{{ approvedOn(row) }}
+				</CellText>
 			</template>
 		</DataTable>
 
@@ -513,9 +516,11 @@ const kpis = computed(() => [
 	},
 ]);
 
-const approvedLine = (d) =>
+// The cell shows the approval date only; who approved it is in the tooltip (SOS-FIX-LISTS).
+const approvedOn = (d) => (d.approval_status === "Approved" ? formatDate(d.approved_on) : "");
+const approvedTip = (d) =>
 	d.approval_status === "Approved"
-		? `${formatDate(d.approved_on)} \u00b7 ${d.approved_by_name}`
+		? `Approved by ${d.approved_by_name} on ${formatDate(d.approved_on)}`
 		: "";
 const columns = [
 	{ key: "client_name", label: "Deal", primary: true, sortable: true, class: "w-[10rem]" },
@@ -532,15 +537,15 @@ const columns = [
 	{
 		key: "partners",
 		label: "Channel partners",
-		class: "w-[17.5rem]",
-		thClass: "w-[17.5rem]",
+		class: "w-[20rem]",
+		thClass: "w-[20rem]",
 		sortable: true,
 		sortValue: (d) => d.partner_splits.reduce((sum, p) => sum + Number(p.amount || 0), 0),
 	},
 	{
 		key: "agent_company",
 		label: "Commission",
-		class: "w-[10rem]",
+		class: "w-[12.5rem]",
 		sortable: true,
 		sortValue: (d) => Number(d.commission_amount || 0),
 	},

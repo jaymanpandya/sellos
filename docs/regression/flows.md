@@ -570,3 +570,10 @@ FLOW SOS-P6-10-1 | agent | /sellos/inventory/facebook-capture | Open Save a Face
 FLOW SOS-P6-10-2 | agent | /sellos/inventory/portal-listings | Open Regression Facebook Heights and look at the Poster section. | The poster's name shows and the phone is masked to its last three digits; the drawer says the details are deleted if the candidate is rejected.
 FLOW SOS-P6-10-3 | agent | /sellos/inventory/portal-listings | Open Regression Facebook Heights and press Reject, then open it on the Rejected tab. | "Candidate rejected." shows and the Rejected tab's drawer has no Poster section.
 FLOW SOS-P6-10-4 | agent | /sellos/inventory/facebook-capture | Paste a link and a text with no property in it and press Save to review queue. | A red message says no property was found and nothing is added to the queue.
+
+## SOS-FIX-LISTS: small fixes to the lists
+
+FLOW SOS-FIX-LISTS-1 | agent | /sellos/crm/visits | Open Site visits and look at the Project column of tomorrow's visits and the project in the calendar. | Every visit shows the project's name, such as Marine Crest, and never a code such as PRJ-00510.
+FLOW SOS-FIX-LISTS-2 | agent | /sellos/crm/queue | Open the Call queue and look at the stage of every lead. | No lead is on Closed won or Closed lost. A lead on Consent pending has Unknown consent, never Consented or Opted out.
+FLOW SOS-FIX-LISTS-3 | company_admin | /sellos/crm/deals | Open Deals and look at an approved deal's Status cell, hover it, then look at the Channel partners and Commission cells and the Commission split pill of a deal with no partner. | The Status cell shows the approval date only and the tooltip says who approved it. Partner names have more room, the Agent and Company labels have space before their shares and amounts, the No pill has no dotted icon, and a unit deal is named like Flat 1201, Marine Crest, Thane.
+FLOW SOS-FIX-LISTS-4 | company_admin | /sellos/crm/sellers | Open Sellers and look at the Last activity column. | The dates differ from seller to seller and only a few sellers read Never.

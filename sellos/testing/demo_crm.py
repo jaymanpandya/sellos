@@ -282,7 +282,10 @@ def _requirements(rng, region, projects, age_days) -> dict:
 	high = max(_round_money(low * rng.uniform(1.1, 1.35)), low + 100_000)
 	if projects and rng.random() < 0.7:
 		project = rng.choice(projects)
-		project_name, locality = project["name"], project.get("locality") or rng.choice(LOCALITIES[region])
+		project_name, locality = (
+			project["project_name"],
+			project.get("locality") or rng.choice(LOCALITIES[region]),
+		)
 	else:
 		project_name, locality = "", rng.choice(LOCALITIES[region])
 	localities = [locality]
@@ -352,6 +355,20 @@ def _times_for(rng, path, age, anchors) -> list:
 	for k in range(1, n):  # strictly rising, never after the end
 		times[k] = min(max(times[k], times[k - 1] + 0.02), max(age - 0.02, 0.02 * k))
 	return [round(t, 3) for t in times]
+
+
+def align_consent_with_stage(stages, kinds) -> None:
+	"""A lead on Consent pending is still waiting for consent, so it has none that is live and is not opted
+	out or on the DND register (SOS-FIX-LISTS). Swap its consent kind with a lead on another stage that has
+	no consent record, which keeps every consent count as it was. Changes `kinds` in place."""
+	waiting = ("unknown", "expired")
+	for i, stage in enumerate(stages):
+		if stage != "Consent pending" or kinds[i] in waiting:
+			continue
+		for j, other in enumerate(stages):
+			if other != "Consent pending" and kinds[j] in waiting:
+				kinds[i], kinds[j] = kinds[j], kinds[i]
+				break
 
 
 def _visit(day, hour, status, confirmation, project, outcome=None, rng=None) -> dict:
@@ -617,7 +634,8 @@ def generate_leads(rng, region, today, projects, agents, used=None) -> list:
 	rng.shuffle(sources)
 	kinds = _expand(CONSENT_COUNTS)
 	rng.shuffle(kinds)
-	project_names = [p["name"] for p in projects] or [f"{LOCALITIES[region][0]} Residency"]
+	align_consent_with_stage(stages, kinds)
+	project_names = [p["project_name"] for p in projects] or [f"{LOCALITIES[region][0]} Residency"]
 	leads = []
 	unassigned_left = 8
 	for i, person in enumerate(people):

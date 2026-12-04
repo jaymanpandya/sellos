@@ -484,6 +484,15 @@ def expected_price(spec):
 	return round(spec["property"]["carpet_area"] * rate, -5)
 
 
+def seller_activity_days_ago(spec):
+	"""How many days ago the agent last called this seller, or None for a seller never called (SOS-FIX-LISTS).
+	About one seller in seven is never called; the rest are spread over the last 40 days, never before the
+	lead was made, so the Sellers list's last activity column is not all one value."""
+	if spec["phone_seed"] % 7 == 0:
+		return None
+	return min(1 + (spec["phone_seed"] * 13) % 40, max(1, spec["created_days"] - 1))
+
+
 def _seller_activity(lead, spec, agent, ctx):
 	"""A call the agent logged some days ago, and the next follow up of a seller still open (see FOLLOW_UPS), so
 	the Sellers list shows a last activity and a next follow up that is overdue, soon, later or not set."""
@@ -491,8 +500,8 @@ def _seller_activity(lead, spec, agent, ctx):
 
 	import frappe
 
-	if spec["stage"] not in CLOSED_SELLER_STAGES and spec["phone_seed"] % 5:
-		ago = min(1 + spec["phone_seed"] % 11, max(1, spec["created_days"] - 1))
+	ago = seller_activity_days_ago(spec)
+	if ago is not None:
 		at = datetime.combine(ctx.today - timedelta(days=ago), time(11 + spec["phone_seed"] % 6, 20))
 		doc = frappe.get_doc(
 			{

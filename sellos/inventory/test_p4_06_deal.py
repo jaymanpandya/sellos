@@ -98,7 +98,10 @@ class TestDealLinks(DealCase):
 		)
 		self.assertEqual(doc.approval_status, "Pending approval")
 		row = self.row(name)
-		self.assertEqual((row["client_name"], row["target"]), ("P406 Buyer", "P406 Heights 1801"))
+		# SOS-FIX-LISTS: a unit is named like a property, "Flat 1801, P406 Heights, Mumbai".
+		self.assertEqual(
+			(row["client_name"], row["target"]), ("P406 Buyer", "Flat 1801, P406 Heights, Mumbai")
+		)
 
 	def test_a_deal_can_be_for_a_property_instead_of_a_unit(self):
 		as_user("company_admin")

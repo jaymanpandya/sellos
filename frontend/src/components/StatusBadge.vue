@@ -6,7 +6,7 @@
 		:class="['!rounded-round', tone === 'danger' ? 'ui-pill-flash' : '']"
 		v-bind="$attrs"
 	>
-		<template #prefix>
+		<template v-if="icon" #prefix>
 			<span
 				:class="toneIcon(tone)"
 				class="icon-inherit size-3.5 shrink-0"
@@ -28,5 +28,7 @@ defineProps({
 	label: { type: String, default: "" },
 	// success, warning, danger, info or neutral
 	tone: { type: String, default: "neutral" },
+	// The tone's icon. A pill whose word says it all (Yes, No) may leave it out (SOS-FIX-LISTS).
+	icon: { type: Boolean, default: true },
 });
 </script>

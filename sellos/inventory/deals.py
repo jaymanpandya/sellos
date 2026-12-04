@@ -77,8 +77,9 @@ def _firms() -> dict:
 def _target(doc) -> str:
 	if doc.unit:
 		project, number = frappe.db.get_value("Unit", doc.unit, ["project", "unit_number"])
-		name = frappe.db.get_value("Project", project, "project_name") or project
-		return f"{name} {number}"
+		name, locality, city = frappe.db.get_value("Project", project, ["project_name", "locality", "city"])
+		# Named like a property: "Flat 1201, Marine Crest, Thane" (SOS-FIX-LISTS).
+		return ", ".join(part for part in (f"Flat {number}", name or project, locality or city) if part)
 	return frappe.db.get_value("Property", doc.property, "title") or doc.property
 
 

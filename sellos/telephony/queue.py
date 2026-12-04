@@ -19,7 +19,14 @@ team's, a Company Admin everyone's), so the queue never widens it.
 import frappe
 from frappe.utils import get_datetime, now_datetime
 
-from sellos.crm import consent, lead_labels
+from sellos.crm import consent, lead_labels, pipeline
+
+# A lead that closed is no longer called (SOS-FIX-LISTS): Closed won and Closed lost, on both pipelines.
+CLOSED_STAGES = [
+	pipeline.stage_doc_name(kind, name)
+	for kind in (pipeline.BUYER, pipeline.SELLER)
+	for name in (pipeline.CLOSED_WON, pipeline.CLOSED_LOST)
+]
 
 # The order of the leads that are not Consented.
 _REST_ORDER = {consent.UNKNOWN: 0, consent.REGISTERED_DND: 1, consent.OPTED_OUT: 2}
@@ -69,7 +76,7 @@ def caller_queue(now=None) -> list[dict]:
 	on = get_datetime(now) if now else now_datetime()
 	leads = frappe.get_list(
 		"Lead",
-		filters={"archived": 0},
+		filters={"archived": 0, "stage": ["not in", CLOSED_STAGES]},
 		fields=[
 			"name",
 			"lead_title",

@@ -84,12 +84,16 @@ context("SOS-P4-06: deals and the commission split", () => {
 			cy.wait("@approve").its("response.statusCode").should("eq", 200);
 			row(made.client).should("have.attr", "data-status", "Approved");
 			row(made.client).find('[data-testid="sellos-deal-approved"]').should("be.visible");
-			// One line: the date, then who approved it. The long sentence is on the deal page, not in the cell.
+			// SOS-FIX-LISTS: the cell shows the date only; who approved it is in the tooltip.
 			row(made.client)
 				.find('[data-testid="sellos-deal-approved"]')
 				.invoke("text")
-				.should("match", /^\d{1,2} [A-Z][a-z]{2} \d{4} \u00b7 \S/)
+				.should("match", /^\s*\d{1,2} [A-Z][a-z]{2} \d{4}\s*$/)
 				.and("not.contain", "The split is kept");
+			row(made.client)
+				.find('[data-testid="sellos-deal-approved"]')
+				.should("have.attr", "title")
+				.and("match", /^Approved by \S.* on \d{1,2} [A-Z][a-z]{2} \d{4}$/);
 			rowAction(made.client, "Reopen the split");
 			cy.wait("@reopen").its("response.statusCode").should("eq", 200);
 			row(made.client).should("have.attr", "data-status", "Pending approval");
