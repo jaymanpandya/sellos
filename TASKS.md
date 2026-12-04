@@ -2752,7 +2752,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 3
 - **Dependencies:** SOS-P1-02
-- **Status:** Not Started
+- **Status:** In Progress
 
 ### SOS-P1-14D: Turn on nightly backups to Spaces and prove a restore on staging
 - **Epic:** Platform foundations and DevOps
