@@ -8,7 +8,9 @@
 
 import json
 import tempfile
+import threading
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -17,6 +19,23 @@ from frappe.tests import IntegrationTestCase
 from sellos.provisioning import platform_proof as proof
 from sellos.provisioning import tenant_sites
 from sellos.provisioning.test_tenant_multitenancy import drop_quietly
+
+
+class _Stub(ThreadingHTTPServer):
+	request_queue_size = 128
+	daemon_threads = True
+
+
+class _Ok(BaseHTTPRequestHandler):
+	def do_GET(self):
+		self.send_response(200)
+		self.send_header("Content-Length", "2")
+		self.end_headers()
+		self.wfile.write(b"ok")
+
+	def log_message(self, *args):
+		pass
+
 
 IDS = ("proofa", "proofb", "proofc")
 RESTORED = "proofrestored"
@@ -65,6 +84,16 @@ class TestProofRuns(IntegrationTestCase):
 		settings["upgrade"]["sites"] = 3
 		settings["load"]["concurrent_users"] = 10
 		settings["load"]["requests_per_user"] = 5
+		# CI has no SellOS server on 8004: the load runs against a local stub that answers 200.
+		stub = _Stub(("127.0.0.1", 0), _Ok)
+		threading.Thread(target=stub.serve_forever, daemon=True).start()
+		self.addCleanup(stub.server_close)
+		self.addCleanup(stub.shutdown)
+		port = stub.server_address[1]
+		patcher = mock.patch.object(proof, "SELLOS_PORT", port)
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		settings["load"]["base_url"] = f"http://127.0.0.1:{port}"
 		with tempfile.TemporaryDirectory() as tmp:
 			report = Path(tmp) / "report.json"
 
