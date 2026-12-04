@@ -96,6 +96,11 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.crm.api.set_archived": _READERS,
 	# SOS-P1-23: the bell, for every role that has leads. Each reads and changes its own only.
 	"sellos.crm.api.list_notifications": _READERS,
+	# SOS-P7-12: a person's own alert choices and quiet hours, and the company's defaults.
+	"sellos.crm.notification_preferences.get_my_preferences": _READERS,
+	"sellos.crm.notification_preferences.save_my_preferences": _READERS,
+	"sellos.crm.notification_preferences.get_company_defaults": _ADMIN_ONLY,
+	"sellos.crm.notification_preferences.save_company_defaults": _ADMIN_ONLY,
 	"sellos.crm.api.mark_notification_read": _READERS,
 	"sellos.crm.api.mark_all_notifications_read": _READERS,
 	# SOS-P2-04: Consent enforcement is the Company Admin's. Others may read whether it is on.

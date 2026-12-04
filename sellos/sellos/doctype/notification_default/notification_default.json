@@ -1,0 +1,39 @@
+{
+ "actions": [],
+ "autoname": "field:event",
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["event", "channel"],
+ "fields": [
+  {
+   "fieldname": "event",
+   "fieldtype": "Data",
+   "label": "Alert type",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "The company's default for this alert type (SOS-P7-12). A person's own choice overrides it."
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Reaches people",
+   "options": "In the app\nBy email\nBoth\nOff",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Notification Default",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [{"role": "System Manager", "permlevel": 0, "read": 1}],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

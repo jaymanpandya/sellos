@@ -1,0 +1,42 @@
+{
+ "actions": [],
+ "autoname": "field:user",
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["user", "quiet_from", "quiet_to"],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "The only person these quiet hours belong to (SOS-P7-12)."
+  },
+  {
+   "fieldname": "quiet_from",
+   "fieldtype": "Time",
+   "label": "No email from (India time)"
+  },
+  {
+   "fieldname": "quiet_to",
+   "fieldtype": "Time",
+   "label": "No email until (India time)"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Notification Quiet Hours",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [{"role": "System Manager", "permlevel": 0, "read": 1}],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

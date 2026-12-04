@@ -513,6 +513,18 @@ def remove_gate_notifications():
 	return removed
 
 
+def remove_gate_notification_preferences():
+	"""Remove what the notification settings spec saved (tests only, SOS-P7-12): every alert choice and
+	every quiet hours row of the test users, and the company's defaults. Preferences are settings, not CRM
+	records, so they are deleted from their tables."""
+	emails = [spec["email"] for spec in TEST_USERS.values()]
+	frappe.db.delete("Notification Preference", {"user": ["in", emails]})
+	frappe.db.delete("Notification Quiet Hours", {"user": ["in", emails]})
+	frappe.db.delete("Notification Default")
+	frappe.db.commit()  # nosemgrep
+	return True
+
+
 def remove_gate_lead_sources():
 	"""Remove what the lead source spec committed (tests only, SOS-P1-20): its clients, their leads and
 	the sources named Gate Source. The CRM refuses a delete through the app, so this goes to the tables."""

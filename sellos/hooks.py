@@ -222,6 +222,7 @@ scheduler_events = {
 	"all": [
 		"sellos.access.support.expire_due_grants",
 		"sellos.crm.notifications.notify_follow_ups",  # SOS-P1-23
+		"sellos.crm.notification_preferences.send_pending",  # SOS-P7-12: emails held for quiet hours
 		"sellos.inventory.holds.expire_holds",  # SOS-P7-06
 		"sellos.whatsapp.flows.triggers.tick",  # SOS-WA-1: due waits, schedules and mandate expiry
 	],

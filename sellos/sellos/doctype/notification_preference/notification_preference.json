@@ -1,0 +1,47 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["user", "event", "channel"],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "reqd": 1,
+   "search_index": 1,
+   "in_list_view": 1,
+   "description": "The only person this choice belongs to (SOS-P7-12)."
+  },
+  {
+   "fieldname": "event",
+   "fieldtype": "Data",
+   "label": "Alert type",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Reaches me",
+   "options": "In the app\nBy email\nBoth\nOff",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Notification Preference",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [{"role": "System Manager", "permlevel": 0, "read": 1}],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

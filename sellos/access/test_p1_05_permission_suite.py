@@ -143,6 +143,11 @@ SAMPLE_CALLS = {
 	"sellos.crm.api.save_follow_up_settings": {"untouched_days": 3},
 	# SOS-P1-23: a user's own notifications. Marking all read touches only the caller's.
 	"sellos.crm.api.list_notifications": {},
+	# SOS-P7-12: alert choices and quiet hours act on the caller only; the defaults are the admin's.
+	"sellos.crm.notification_preferences.get_my_preferences": {},
+	"sellos.crm.notification_preferences.save_my_preferences": {"alerts": {}},
+	"sellos.crm.notification_preferences.get_company_defaults": {},
+	"sellos.crm.notification_preferences.save_company_defaults": {"defaults": {}},
 	"sellos.crm.api.mark_notification_read": {"name": "{notification}"},
 	"sellos.crm.api.mark_all_notifications_read": {},
 	"sellos.crm.api.record_consent": {

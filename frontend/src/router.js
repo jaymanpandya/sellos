@@ -20,6 +20,7 @@ const CallQueuePage = () => import("./pages/CallQueuePage.vue");
 const SiteVisitsPage = () => import("./pages/SiteVisitsPage.vue");
 const SupportPage = () => import("./pages/SupportPage.vue");
 const UsersPage = () => import("./pages/UsersPage.vue");
+const NotificationSettingsPage = () => import("./pages/NotificationSettingsPage.vue");
 const CompanySettingsPage = () => import("./pages/CompanySettingsPage.vue");
 const IntegrationsPage = () => import("./pages/IntegrationsPage.vue");
 const CompanyProfilePage = () => import("./pages/CompanyProfilePage.vue");
@@ -195,6 +196,13 @@ export function createAppRouter() {
 				name: "users",
 				component: UsersPage,
 				meta: { area: "company", title: "Users" },
+			},
+			// SOS-P7-12: each person's alert channels and quiet hours. Not in the menu: the bell links to it.
+			{
+				path: "/notifications/settings",
+				name: "notification-settings",
+				component: NotificationSettingsPage,
+				meta: { area: "profile", title: "Notification settings" },
 			},
 			{
 				path: "/company/settings",

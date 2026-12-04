@@ -15,15 +15,18 @@ writes one.
 * The scheduler functions are safe to run again: a dedupe key stops the same thing being told twice.
 * Consent never blocks: nothing here looks at consent.
 
-Email copies (SOS-P0-13, SOS-P1-26): `send_copies` is the one place to add them. It runs once for each
-notification made, with the saved App Notification, and sends nothing today.
+Channels and email copies (SOS-P7-12): `notify` asks `sellos.crm.notification_preferences.channel_for` where
+the alert reaches the recipient. "Off" makes nothing, "By email" makes a notification the bell does not list,
+and "Both" makes one the bell lists. With no choice made it is in the app only. `send_copies` is the one place
+the email copy is sent: it runs once for each notification made, and quiet hours and record visibility are
+applied there (see `notification_preferences.deliver`).
 """
 
 import frappe
 from frappe import _
 from frappe.utils import add_days, add_to_date, cint, get_datetime, get_fullname, getdate, now_datetime
 
-from sellos.crm import follow_ups
+from sellos.crm import follow_ups, notification_preferences
 
 DOCTYPE = "App Notification"
 LEAD_ASSIGNED = "Lead assigned"
@@ -50,16 +53,22 @@ def can_see_lead(user, lead) -> bool:
 
 
 def send_copies(notification) -> None:
-	"""The one place to add the email copy of a notification (SOS-P0-13, SOS-P1-26). `notification` is the
-	saved App Notification. Nothing is sent until outgoing email exists."""
+	"""The one place the email copy of a notification is sent (SOS-P7-12). `notification` is the saved App
+	Notification. It is sent now, or left Pending inside the recipient's quiet hours for the scheduler."""
+	if notification.email_status == notification_preferences.PENDING:
+		notification_preferences.deliver(notification)
 
 
 def notify(recipient, event, title, message=None, lead=None, dedupe_key=None):
 	"""Make one notification for one user and return its name, or None when nothing was made: the lead
-	is not one the recipient may see, or the dedupe key was already used."""
+	is not one the recipient may see, the dedupe key was already used, or the recipient turned this alert
+	type off."""
 	if lead and not can_see_lead(recipient, lead):
 		return None
 	if dedupe_key and frappe.db.exists(DOCTYPE, {"dedupe_key": dedupe_key}):
+		return None
+	channel = notification_preferences.channel_for(recipient, event)
+	if channel == notification_preferences.OFF:
 		return None
 	doc = frappe.get_doc(
 		{
@@ -70,6 +79,10 @@ def notify(recipient, event, title, message=None, lead=None, dedupe_key=None):
 			"message": message,
 			"lead": lead,
 			"dedupe_key": dedupe_key,
+			"show_in_app": 1 if channel in notification_preferences.APP_CHANNELS else 0,
+			"email_status": notification_preferences.PENDING
+			if channel in notification_preferences.EMAIL_CHANNELS
+			else "",
 		}
 	).insert(ignore_permissions=True)
 	send_copies(doc)
@@ -195,7 +208,7 @@ def unread_for(user=None, limit=LIST_LIMIT) -> dict:
 	user = user or frappe.session.user
 	rows = frappe.get_all(
 		DOCTYPE,
-		filters={"recipient": user, "is_read": 0},
+		filters={"recipient": user, "is_read": 0, "show_in_app": 1},
 		fields=["name", "event", "title", "message", "lead", "creation"],
 		order_by="creation desc, name desc",
 		limit_page_length=0,

@@ -81,6 +81,16 @@
 					</Button>
 				</li>
 			</ul>
+			<div class="border-t border-line px-3 py-2">
+				<router-link
+					:to="{ name: 'notification-settings' }"
+					class="ui-link ui-text-small"
+					data-testid="sellos-notification-settings-link"
+					@click="open = false"
+				>
+					Notification settings
+				</router-link>
+			</div>
 		</div>
 	</div>
 </template>
