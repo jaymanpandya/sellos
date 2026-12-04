@@ -1,0 +1,18 @@
+{
+	"restore": {
+		"max_seconds": 3600
+	},
+	"upgrade": {
+		"sites": 20,
+		"counted_doctypes": ["User", "Role", "DocType", "File", "Note", "DocField"]
+	},
+	"load": {
+		"base_url": "http://sellos_test.localhost:8004",
+		"concurrent_users": 50,
+		"requests_per_user": 10,
+		"paths": ["/api/method/ping"],
+		"within_seconds": 1.0,
+		"percent_within": 95,
+		"timeout_seconds": 30
+	}
+}
