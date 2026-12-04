@@ -1818,8 +1818,6 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Dependencies:** SOS-P6-11, SOS-P0-06D, SOS-N23V
 - **Status:** Waiting
 
-
-
 ### SOS-P5-01: Build the report engine
 - **Epic:** Reporting
 - **Description:** As a Company Admin, I want a report engine, so that every report shares filters, scoping and drill down. Build Report Definition with filters, grouping and role scope, backed by nightly summary tables, with drill down to the underlying records.
@@ -2448,6 +2446,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Story Points:** 2
 - **Dependencies:** SOS-P6-08
 - **Status:** Waiting
+
 ### SOS-P6-09: Review each portal's terms
 - **Epic:** Listing sources and WhatsApp
 - **Description:** As Jayman, I want each listing portal's terms reviewed, so that we only use sources we are allowed to use. Review each portal's terms and any official feed or partner access, and switch on only the sources that pass.
@@ -2802,7 +2801,6 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Dependencies:** SOS-P0-08, SOS-P1-14
 - **Status:** Complete
 
-
 ### SOS-FIX-LISTS: Small fixes to the Site visits, Call queue, Deals, Sellers and list screens
 - **Epic:** Lists and screens
 - **Description:** As an Agent, I want a few wrong or confusing things on the lists corrected, so that the screens read right. Small fixes only, no new design work.
@@ -2821,6 +2819,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Dependencies:** SOS-P6-12
 - **Status:** Complete
 - **Browser spec:** required
+
 ### SOS-P6-12D: Run the restore, upgrade and load tests on staging
 - **Epic:** Platform foundations and DevOps
 - **Description:** As Jayman, I want the platform proven under restore, upgrade and load, so that we can onboard other agencies safely. The deploy half of SOS-P6-12: run SOS-P6-12's scripts on staging, a full restore, a rolling upgrade across 20 test sites and a load test at 50 concurrent users.
@@ -3569,6 +3568,21 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Dependencies:** SOS-N04
 - **Status:** Parked
 
+### SOS-GL-0: Approve or remove the go live tasks proposed on 4 December 2026
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want to decide on the fifteen go live tasks Claude Code proposed on 4 December 2026 (SOS-GL-1 to SOS-GL-15, listed in `docs/LAUNCH_CHECKLIST.md` Part C), so that nothing is built or chased that you did not approve. For each: delete its block to drop it, or change its Launch line to the proposed tier in its Notes to keep it. Then mark this task Complete.
+- **Acceptance Criteria:**
+  - Every SOS-GL block you want has Launch Dec 20 or Jan 1, and every one you do not want is deleted.
+  - Every remaining SOS-GL task's dependency on SOS-GL-0 is left in place.
+- **Test Criteria:** Verified by Jayman.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026. It is a Waiting gate: every proposed task depends on it, so the loop cannot reach any of them until you mark it Complete with `scripts/set-task-status.sh SOS-GL-0 Complete`.
+- **Owner:** Jayman
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 1
+- **Dependencies:** none
+- **Status:** Waiting
+
 ### SOS-GL-1: Write the go live runbook and the production readiness check
 - **Epic:** Launch readiness
 - **Description:** As Jayman, I want one runbook and one read only check for go live, so that nobody guesses what production needs. Write `docs/GO_LIVE_RUNBOOK.md` (order of steps, who does each, how to roll back) and a `scripts/preflight.py` that, given a site, reports whether production settings are present: pinned Frappe version, scheduler on, workers running, email settings, webhook secrets set (without printing them), backups present, error reporting set.
@@ -3577,12 +3591,12 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The check prints one line per item, PASS or FAIL with a reason, and never prints a secret.
   - The check changes nothing on the site.
 - **Test Criteria:** Backend tests of the check against a site with and without each setting, and a test that no secret value appears in its output.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20, because AMP Labs needs it before provisioning.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20, because AMP Labs needs it before provisioning.
 - **Owner:** Claude Code
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** none
+- **Dependencies:** SOS-GL-0
 - **Status:** Not Started
 
 ### SOS-GL-2: Start Meta WhatsApp go live: display name, number, templates and permanent token
@@ -3594,13 +3608,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The templates of SOS-GL-3 are submitted, and each is Approved or has a written reason.
   - The quality rating and the messaging limit are written down.
 - **Test Criteria:** Verified by Jayman in Meta's WhatsApp Manager.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20 because display name and template approvals can take days. Needs the verified business of SOS-N23V, so start both together.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20 because display name and template approvals can take days. Needs the verified business of SOS-N23V, so start both together.
 - **Owner:** Jayman
 - **Priority:** P6
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** none
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0
+- **Status:** Waiting
 
 ### SOS-GL-3: Prepare the WhatsApp template submission pack
 - **Epic:** Launch readiness
@@ -3610,12 +3624,12 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - Each template has name, category, language, body and example values in Meta's format.
   - No template text promises a return, a price or a legal outcome.
 - **Test Criteria:** A backend test that reads the flows and fails if a template step is missing from the pack.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20.
 - **Owner:** Claude Code
 - **Priority:** P6
 - **Launch:** Later
 - **Story Points:** 2
-- **Dependencies:** SOS-N23
+- **Dependencies:** SOS-GL-0, SOS-N23
 - **Status:** Not Started
 
 ### SOS-GL-4: Run the production services: workers, scheduler, voice agent, restarts and logs
@@ -3627,12 +3641,12 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The voice agent audio server answers over a public HTTPS and WSS address.
   - Logs rotate and hold no secret.
 - **Test Criteria:** Kill each process and reboot the server on staging, then check each came back and a scheduled job ran.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md: SOS-P0-06D installs the bench but nothing covers the processes around it. Proposed tier Dec 20, because SOS-P5-07L needs the audio server.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md: SOS-P0-06D installs the bench but nothing covers the processes around it. Proposed tier Dec 20, because SOS-P5-07L needs the audio server.
 - **Owner:** AMP Labs
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** SOS-P0-06D
+- **Dependencies:** SOS-GL-0, SOS-P0-06D
 - **Status:** Not Started
 
 ### SOS-GL-5: Supply the current CRM export and answer the migration questions
@@ -3643,13 +3657,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - A one page note names the CRM, the record counts and the user mapping.
   - The consent status for imported people is decided in writing.
 - **Test Criteria:** Verified by Jayman.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md: no task migrates the current CRM (SOS-P4-10 import of listings is Not Needed; SOS-P1-12 imports bought lists only). Proposed tier Dec 20. The data is personal data.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md: no task migrates the current CRM (SOS-P4-10 import of listings is Not Needed; SOS-P1-12 imports bought lists only). Proposed tier Dec 20. The data is personal data.
 - **Owner:** Jayman
 - **Priority:** P1
 - **Launch:** Later
 - **Story Points:** 1
-- **Dependencies:** none
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0
+- **Status:** Waiting
 
 ### SOS-GL-6: Build the CRM migration with a dry run report
 - **Epic:** Launch readiness
@@ -3660,12 +3674,12 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - Imported people take the consent status Jayman decided in SOS-GL-5, and nothing is deleted.
   - A reconciliation report compares source counts with loaded counts.
 - **Test Criteria:** Backend tests with a synthetic export (fake phones from `sellos.tests.phones`): dry run writes nothing, a real run twice changes nothing, rejects are reported, counts reconcile.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20. Touches personal data and the consent status, so stop and ask Jayman if anything is unclear (CLAUDE.md).
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20. Touches personal data and the consent status, so stop and ask Jayman if anything is unclear (CLAUDE.md).
 - **Owner:** Claude Code
 - **Priority:** P1
 - **Launch:** Later
 - **Story Points:** 5
-- **Dependencies:** SOS-GL-5
+- **Dependencies:** SOS-GL-0, SOS-GL-5
 - **Status:** Not Started
 
 ### SOS-GL-7: Domain for the Pandya company and the website: DNS, SSL and cross site calls
@@ -3676,13 +3690,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The website's address can call the intake and listings endpoints, and no other address can.
   - Both are recorded in the runbook.
 - **Test Criteria:** Open the address in a browser and call the endpoints from the website's address and from another address.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20.
 - **Owner:** AMP Labs, Jayman
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 2
-- **Dependencies:** SOS-P0-05D
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0, SOS-P0-05D
+- **Status:** Waiting
 
 ### SOS-GL-8: Error reporting without personal data
 - **Epic:** Launch readiness
@@ -3692,12 +3706,12 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - No phone number, email, name or message text appears in the report.
   - With no address set, nothing is sent and nothing fails.
 - **Test Criteria:** Backend tests that raise an error carrying a fake phone and email and check the outgoing payload holds neither.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Touches personal data, so stop and ask Jayman if anything is unclear. The shared bench gets no new package, so use the standard library.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Touches personal data, so stop and ask Jayman if anything is unclear. The shared bench gets no new package, so use the standard library.
 - **Owner:** Claude Code, AMP Labs
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** SOS-P0-06D
+- **Dependencies:** SOS-GL-0, SOS-P0-06D
 - **Status:** Not Started
 
 ### SOS-GL-9: Offsite encrypted backup copy and a restore drill you watch
@@ -3708,13 +3722,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The restore from the offsite copy is done once with Jayman watching, and the time is written down.
   - The recovery point and recovery time are written in the runbook.
 - **Test Criteria:** Restore the Pandya site from the offsite copy on staging and compare record counts.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md: SOS-P1-14D covers one Spaces bucket only. Proposed tier Jan 1.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md: SOS-P1-14D covers one Spaces bucket only. Proposed tier Jan 1.
 - **Owner:** AMP Labs, Jayman
 - **Priority:** P1
 - **Launch:** Later
 - **Story Points:** 2
-- **Dependencies:** SOS-P1-14D
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0, SOS-P1-14D
+- **Status:** Waiting
 
 ### SOS-GL-10: Write the user guides and in app help for each role
 - **Epic:** Launch readiness
@@ -3724,12 +3738,12 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - Every screen named in a guide opens in the demo.
   - The caller's quick start explains the consent warning and the 022 number purposes.
 - **Test Criteria:** A test that every route named in the guides exists in `frontend/src/router.js`.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Write no hyphens in prose.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Write no hyphens in prose.
 - **Owner:** Claude Code
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** none
+- **Dependencies:** SOS-GL-0
 - **Status:** Not Started
 
 ### SOS-GL-11: Staging rehearsal of the migration, then the production cutover
@@ -3741,13 +3755,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - A backup was taken just before the production run and its restore is known to work.
   - The old CRM is read only from the cutover.
 - **Test Criteria:** The reconciliation report of each run is stored with the runbook.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
 - **Owner:** AMP Labs, Jayman
 - **Priority:** P1
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** SOS-GL-6, SOS-P1-11, SOS-GL-9
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0, SOS-GL-6, SOS-P1-11, SOS-GL-9
+- **Status:** Waiting
 
 ### SOS-GL-12: Train the Pandya team and run the first two weeks of support
 - **Epic:** Launch readiness
@@ -3757,13 +3771,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - One session per role is held and its attendees are listed.
   - An issue log exists, and each issue is triaged within a day.
 - **Test Criteria:** Verified by Jayman from the sign in list and the issue log.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1; the two weeks run past 1 January.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1; the two weeks run past 1 January.
 - **Owner:** Jayman
 - **Priority:** P2
 - **Launch:** Later
 - **Story Points:** 3
-- **Dependencies:** SOS-GL-10, SOS-P1-11
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0, SOS-GL-10, SOS-P1-11
+- **Status:** Waiting
 
 ### SOS-GL-13: Incident and on call runbook
 - **Epic:** Launch readiness
@@ -3773,13 +3787,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The runbook has the first five checks and the rollback and restore steps.
   - One alert from SOS-P0-12 was followed through the runbook as a drill.
 - **Test Criteria:** Verified by Jayman from the drill.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
 - **Owner:** Jayman, AMP Labs
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 1
-- **Dependencies:** SOS-P0-12
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0, SOS-P0-12
+- **Status:** Waiting
 
 ### SOS-GL-14: Data protection basics for Pandya: notice, retention and breach steps
 - **Epic:** Launch readiness
@@ -3789,13 +3803,13 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - A retention rule for leads and recordings is written.
   - A breach response page names who is told and when.
 - **Test Criteria:** Verified by Jayman with Counsel's written approval.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Counsel's work.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Counsel's work.
 - **Owner:** Jayman, Counsel
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 2
-- **Dependencies:** none
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0
+- **Status:** Waiting
 
 ### SOS-GL-15: Go or no go meeting and the cutover day plan with rollback
 - **Epic:** Launch readiness
@@ -3805,10 +3819,10 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
   - The cutover day plan lists every step with a time and an owner.
   - The rollback trigger is stated in numbers (for example the site is down for 15 minutes).
 - **Test Criteria:** Verified by the recorded decision.
-- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. It depends on SOS-GL-0, which only you can mark Complete, so the loop never picks it before then (the loop does pick Launch Later tasks after the tiered ones, so the tier alone is not a guard). It is Waiting because it is your work or AMP Labs work, not the agent's. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
 - **Owner:** Jayman
 - **Priority:** P0
 - **Launch:** Later
 - **Story Points:** 2
-- **Dependencies:** SOS-GL-11, SOS-GL-12, SOS-GL-13
-- **Status:** Not Started
+- **Dependencies:** SOS-GL-0, SOS-GL-11, SOS-GL-12, SOS-GL-13
+- **Status:** Waiting

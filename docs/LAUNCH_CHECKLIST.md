@@ -9,16 +9,15 @@ other tasks wait behind them (the "Unblocks" count includes everything downstrea
 
 Three things in TASKS.md that you should know before you start:
 
-1. The build queue is not empty. SOS-P6-08 (listing scraper) and SOS-P1-14 (backups) are Not Started, tier Jan 1, with
-   every dependency Complete, so the loop will pick them. SOS-P6-10 (Facebook capture) follows the scraper,
-   SOS-P6-12 follows SOS-P1-14, and SOS-FIX-LISTS follows SOS-P6-12.
-2. Four Waiting rows below depend on a task with Launch Later, which the loop never builds, so they cannot be finished as
-   written: SOS-P7-12L (needs SOS-P7-12), SOS-P6-02A (needs SOS-P6-02), SOS-P6-06A (needs SOS-P6-06 and SOS-N15) and
-   SOS-P6-13 (needs SOS-P6-07). Billing is Later on purpose, so for launch you can mark them Not Needed, or move the
-   Later task up. The decision is yours.
-3. SOS-P7-12L is the real alert email test, and its parent SOS-P7-12 (the email queue) is Later. Digests and mandate
-   alerts by email (SOS-P7-11, SOS-P7-14, both Complete) rely on production mail, so SOS-P0-13 matters even if
-   SOS-P7-12L is dropped.
+1. The build loop is running and the queue was not empty today. Between 06:49 and 18:47 on 4 December it built SOS-P6-08
+   (scraper), SOS-P6-10 (Facebook capture), SOS-P1-14 (backups), SOS-P6-12, SOS-FIX-LISTS and SOS-P7-12.
+2. The loop does not skip Launch Later. `select_next` in `scripts/lib/tasks.py` picks Later tasks after the tiered ones,
+   and today it built SOS-P6-01, SOS-P6-02, SOS-N15, SOS-P6-03 and SOS-P6-15, all Later. The next pick is SOS-P6-04. If you
+   want billing left alone, set those tasks Parked. The "Later is out of the loop" rule in TASKS.md is a convention, not code.
+3. Two Waiting rows still wait on Later tasks that are not built: SOS-P6-06A (needs SOS-P6-06) and SOS-P6-13 (needs
+   SOS-P6-07). Billing is not for sale yet, so you can mark them Not Needed. SOS-P7-12L and SOS-P6-02A are now unblocked.
+4. Digests and mandate alerts by email (SOS-P7-11, SOS-P7-14, both Complete) rely on production mail, so SOS-P0-13
+   matters most for them.
 
 ## Part A. Waiting tasks, one row each
 
@@ -41,16 +40,16 @@ Three things in TASKS.md that you should know before you start:
 
 | Task | Name | Who | What you must do or supply | Steps or command | How you will know it worked | Unblocks |
 |---|---|---|---|---|---|---|
-| SOS-P1-14D | Nightly backups to Spaces and a restore proven on staging | AMP Labs | Spaces access key and secret given to AMP Labs through a password manager. Needs SOS-P1-14 built first (it is Not Started and the loop will build it). | 1) After SOS-P1-14 is Complete, AMP Labs schedules its backup command on production with cron or a systemd timer. 2) They run its restore command to bring a Pandya test site up on staging. 3) Compare record counts of the original and the restored site. | One backup per site in Spaces each night, 30 days kept. The restored site has the same counts. | 3 tasks. SOS-P0-12, SOS-P6-12D. |
+| SOS-P1-14D | Nightly backups to Spaces and a restore proven on staging | AMP Labs | Spaces access key and secret given to AMP Labs through a password manager. SOS-P1-14 (the code) is Complete. | 1) AMP Labs schedules its backup command on production with cron or a systemd timer. 2) They run its restore command to bring a Pandya test site up on staging. 3) Compare record counts of the original and the restored site. | One backup per site in Spaces each night, 30 days kept. The restored site has the same counts. | 3 tasks. SOS-P0-12, SOS-P6-12D. |
 | SOS-P2-14 | Onboard the first caller and start the baseline | You | Pick the first caller and give them 4 weeks. Needs SOS-P2-13. | 1) Create the caller's agent user. 2) Train on the caller queue and the script. 3) The caller works from the queue and reads each lead's consent warning. 4) Pull the weekly baseline report from Reports, Calls (`/sellos/reports/calls`) once a week. | Four weekly reports exist. Note: four weeks from 1 January ends on 29 January, so the pilot decision lands in February. | 2 tasks. SOS-P5-08, SOS-P5-09A. |
 | SOS-N23V | Complete Meta business verification | You | Your Meta business account, the company's legal documents (registration certificate, GST, address proof, website domain). This takes days to weeks, so start now even though it is tiered Jan 1. | 1) Open business.facebook.com, Business settings, Security centre, Start verification. 2) Upload the documents and verify the domain. 3) Answer the confirmation call or email. | The security centre shows the business as Verified. | 1 task, SOS-P6-11L. Also the WhatsApp go live (see Part C). |
 | SOS-P3-01L | Ingest the first real batch from the chosen source | You | LegiScore API key, the ready reckoner rates file, and written answers from LegiScore on four questions: store results permanently, use in derived analytics, show derived figures to several companies, and upstream terms. | 1) Sign in as Platform Admin on the control site, open Market data (`/sellos/control/market-data`). 2) Paste the key in the Market data source panel. 3) Run the first small batch (docs/LEGISCORE.md suggests 20 buildings, up to 3,000 credits). 4) Note the balance before and after. 5) Load the ready reckoner file. | Records appear in the raw transaction table. Credit price per year of Index II and per RERA check is recorded from the panel balance. LegiScore's written reply is on file. | 1 task, SOS-P3-13. |
 | SOS-P3-04A | Supply and verify the corridor micro markets and buildings | You | The Bandra to Andheri micro market boundaries and the seed list of buildings, in the file format of SOS-P3-04. | 1) On the Pandya site open Buildings (`/sellos/inventory/buildings`). 2) Use Load a list for the micro markets, then for the buildings. 3) Review each system built building (name, CTS, RERA, micro market) and Confirm or Correct. 4) Confirm twenty. | Micro Markets card is above zero, Confirmed shows 20 or more, each correction is in the building's change history. In the demo today all three counts are zero. | 1 task, SOS-P3-13. |
 | SOS-P5-08 | Run the AI pilot | You | 400 AI calls over about four weeks, limited to site visit confirmations and follow ups for existing clients. Needs SOS-P5-07L and SOS-P2-14. | Review transcripts weekly and keep the weekly review log. Any complaint stops the pilot. | 400 calls done or a recorded reason for stopping. Zero complaints. Not possible before late January. | 1 task, SOS-P5-09A. |
 | SOS-P5-10 | Commission a security review | AMP Labs | Choose the reviewer and approve the cost. | Brief the reviewer to cover API methods, roles, company isolation, file uploads, webhooks and secrets. They rate findings, you fix all highs and add a regression test for each. | A written report. Every high finding has a regression test. | 1 task, SOS-P6-14 (parked). Recommended before real customer data goes live all the same. |
-| SOS-P6-02A | Approve the plan limits and prices | You | A decision. Needs SOS-P6-02, which is Launch Later. | Read the proposal in SOS-P6-02, approve or change the limits and prices in writing. | The data file holds your values. | 1 task. Not needed to go live (not selling yet). |
+| SOS-P6-02A | Approve the plan limits and prices | You | A decision. SOS-P6-02 (the proposal) is Complete. | Read the proposal in SOS-P6-02, approve or change the limits and prices in writing. | The data file holds your values. | 1 task. Not needed to go live (not selling yet). |
 | SOS-P6-06A | The accountant approves sample invoices | Accountant | Needs SOS-N15 and SOS-P6-06, both Launch Later. | Accountant confirms the GST fields and approves sample invoices. | Written approval of an Indian invoice, an overseas invoice and a credit note. | 1 task. Not needed to go live. |
-| SOS-P6-12D | Restore, upgrade and load tests on staging | AMP Labs, You | Needs SOS-P6-12 built (Not Started), SOS-P0-08D and SOS-P1-14D. | Run the scripts of SOS-P6-12: full restore, rolling upgrade across 20 test sites, load test with 50 users. | One site restored within 1 hour. No data lost in the upgrade. 95 percent of list screens under 1 second. | 1 task, SOS-P6-14 (parked). |
+| SOS-P6-12D | Restore, upgrade and load tests on staging | AMP Labs, You | SOS-P6-12 (the scripts) is Complete. Needs SOS-P0-08D and SOS-P1-14D. | Run the scripts of SOS-P6-12: full restore, rolling upgrade across 20 test sites, load test with 50 users. | One site restored within 1 hour. No data lost in the upgrade. 95 percent of list screens under 1 second. | 1 task, SOS-P6-14 (parked). |
 | SOS-P6-13 | Prepare legal terms and the support process | You, Counsel | Needs SOS-P6-07, Launch Later. The terms and privacy policy and data processing text, a support channel and a status page. | Counsel writes the texts, you enter them in the Legal and Support section (SOS-P6-18, Later). | Counsel's written approval. A live status page. | 1 task, SOS-P6-14 (parked). Needed only when an outside agency joins. |
 | SOS-P0-12 | Set up monitoring and alerts | AMP Labs | Name the people who get alerts (email and a phone number for each). Needs SOS-P1-14D. | AMP Labs sets an uptime check per site hostname, alerts on errors, disk over 80 percent and a failed backup. | Stop a service on staging and an alert reaches a named person within 5 minutes. | Nothing downstream. Required for a safe go live. |
 | SOS-P1-10 | Connect the Pandya website forms | AMP Labs | Access to the WordPress site, the Lead intake key (Campaign forms page, `/sellos/campaign-forms`), and the default consent wording from SOS-N22 (Complete). | Point each form handler at the intake endpoint with the key in the header, show the consent wording beside each form, keep the website's own copy of the lead, retry and alert on failure. | Submit a form on the website and see the lead in SellOS within a minute. | Nothing downstream. This is how Pandya's enquiries arrive. |
@@ -59,11 +58,11 @@ Three things in TASKS.md that you should know before you start:
 | SOS-P3-17L | Check the PDF reader on a real Index II abstract and a real disclosure | You | One real Index II abstract PDF, one real sold and booked inventory disclosure PDF, Sarvam key. | Run both through the normaliser and Sarvam Vision, compare figures with the page, record in `docs/MARKET_DATA.md`. | A recorded result per reader per file, and a chosen reader, or manual entry stays. | None. |
 | SOS-P4-09 | Switch the website to read listings from SellOS | AMP Labs | WordPress access and a Listings read key. | Build the theme or plugin snippet that renders from the listings endpoint, keeps the last good copy, and removes an unpublished listing within 15 minutes. | Toggle a listing and see it appear and vanish on the site. Simulate an outage and see the last good copy. | None. |
 | SOS-P5-09A | Record the AI go or no go decision | You | Needs SOS-P5-08. | Run the comparison report of SOS-P5-09 against the baseline and write the decision with reasons. | Recorded decision. | None. Falls after go live. |
-| SOS-P6-08L | Run one scraper adapter against a real portal | You | Needs SOS-P6-08 built first. | Run one adapter on one micro market, compare the review queue with the portal's pages, record misses. | A recorded comparison, and any captcha or block noted. | None. |
+| SOS-P6-08L | Run one scraper adapter against a real portal | You | SOS-P6-08 is built. The Portal listings screen opens at `/sellos/inventory/portal-listings`. | Run one adapter on one micro market, compare the review queue with the portal's pages, record misses. | A recorded comparison, and any captcha or block noted. | None. |
 | SOS-P6-09 | Review each portal's terms | You, Counsel | A note only, not a gate. | Read each portal's terms and record a decision per source. | A decision log. | None. |
-| SOS-P6-10L | Live test the Facebook capture assist | You | Your own Facebook sign in. Needs SOS-P6-10 built first. | Save 20 real group posts with the assist and check each. | Each saved in two taps and a draft appears in the review queue. | None. |
+| SOS-P6-10L | Live test the Facebook capture assist | You | Your own Facebook sign in. SOS-P6-10 is built. The capture form opens at `/sellos/inventory/facebook-capture`. | Save 20 real group posts with the assist and check each. | Each saved in two taps and a draft appears in the review queue. | None. |
 | SOS-P6-11L | Live test WhatsApp on a real number | You | A real test number, Meta Cloud API token, phone number ID, app secret, verify token. Needs SOS-N23V and SOS-P0-06D. | 1) Enter them on Integrations, WhatsApp, press Test connection. 2) Paste the Webhook URL shown there into Meta (the staging URL, not the demo). 3) From your phone: write in, opt in, send STOP, write again. 4) Hand a conversation to a human. | Inbound message makes a lead. Opt in makes a Consent Record. STOP is recorded as Opted out, gets one confirmation reply and an advisor task, suppresses unprompted sends, and a later message from you still gets a reply. | None. |
-| SOS-P7-12L | Send a real alert email from a company site | AMP Labs | Needs SOS-P7-12 (Later) and SOS-P0-13. | See the Later note at the top. | Message headers. | None. |
+| SOS-P7-12L | Send a real alert email from a company site | AMP Labs | SOS-P7-12 (the email queue) is Complete. Needs SOS-P0-13. | After SOS-P0-13, send an alert from a company site and read the headers. | The mail arrives branded, with a link to the record, not in spam, and quiet hours hold it. | None. |
 
 ### Scheduled by Claude in chat (not yours)
 
@@ -100,19 +99,22 @@ enter any key.
 | Market assistant | `/inventory/assistant` | Opens with the question box. I did not ask a question. | Needs the Anthropic key (SOS-P3-10L) and market records. |
 | Market data panel | `/control/market-data` | Not opened as asked. As a Company Admin it correctly answers "No access", because it is for the Platform Admin on the control site. | Needs the LegiScore key and the Platform Admin sign in. |
 | LegiScore adapters | none | No screen of their own. The key is entered in the LegiScore card on Integrations (opened) and the Market data panel (not opened). | All real use needs the key (SOS-P3-01L). |
-| Listing scraper | none | Does not exist yet. SOS-P6-08 is Not Started, so there is no screen to open. | Real portal run is SOS-P6-08L. |
-| Facebook capture | none | Does not exist yet. SOS-P6-10 is Not Started, so there is no screen to open. | Real posts are SOS-P6-10L. |
+| Listing scraper | `/inventory/portal-listings` | Built after I started and it opens in the demo: Portal listings with To review 0, Approved 0, Rejected 0, a Sources tab, Schedule and areas, and "No candidate listings here". No candidates exist, so I saw the empty state only. I did not open Sources or Schedule. | Needs a real portal run (SOS-P6-08L) and the scraper's own browser environment from `docs/SCRAPER_RUNTIME.md` on the production server. |
+| Facebook capture | `/inventory/facebook-capture` | Opens: a link field, a post text field and Save to review queue. I did not submit it. | Real posts (SOS-P6-10L). The phone share target needs the app installed on a phone. |
 
 Also opened and working with seeded data: Home, Inventory (12 projects, 796 units) and Listings (50 published).
 
 ## Part C. What go live needs that no task covers
 
-The proposed tasks are added to TASKS.md under "Proposed by Claude Code on 4 December 2026" with status Not Started and
-Launch Later, so the loop cannot pick them. To approve one, change its Launch line to the tier shown in its "Proposed
-launch tier" line. To drop one, delete its block. Points are my estimate.
+The proposed tasks are in TASKS.md, each marked "PROPOSED by Claude Code on 4 December 2026". Each is Launch Later and
+depends on SOS-GL-0, a Waiting task that only you can mark Complete, so the loop cannot reach any of them first (Launch Later
+alone would not stop it, see the top of this page). The ones that are your work or AMP Labs work are Waiting, the ones the
+agent builds are Not Started. To approve one, change its Launch line to the tier in its Notes. To drop one, delete its
+block. When done run `scripts/set-task-status.sh SOS-GL-0 Complete`. Points are my estimate.
 
 | Order | ID | Title | Owner | Points | Proposed tier |
 |---|---|---|---|---|---|
+| 0 | SOS-GL-0 | Approve or remove these proposed tasks (the gate) | You | 1 | now |
 | 1 | SOS-GL-1 | Write the go live runbook and the production readiness check | Claude Code | 3 | Dec 20 |
 | 2 | SOS-GL-2 | Start Meta WhatsApp go live: display name, number, templates, permanent token | You | 3 | Dec 20 |
 | 3 | SOS-GL-3 | Prepare the WhatsApp template submission pack | Claude Code | 2 | Dec 20 |
@@ -129,5 +131,5 @@ launch tier" line. To drop one, delete its block. Points are my estimate.
 | 14 | SOS-GL-14 | Data protection basics for Pandya: notice, retention and breach steps | You, Counsel | 2 | Jan 1 |
 | 15 | SOS-GL-15 | Go or no go meeting and the cutover day plan with rollback | You | 2 | Jan 1 |
 
-Total 38 points. The order is the dependency order: runbook first, then servers and services, then the domain, then the
+Total 38 points (SOS-GL-0 is 1 more). The order is the dependency order: runbook first, then servers and services, then the domain, then the
 migration, then the rehearsal and training, then the go or no go.
