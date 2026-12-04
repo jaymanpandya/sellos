@@ -10,7 +10,7 @@ from frappe.utils import cint, flt
 
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN
-from sellos.scraper import candidates, sources
+from sellos.scraper import candidates, facebook, sources
 from sellos.scraper.adapters import ADAPTERS
 
 FREQUENCIES = ("Nightly", "Twice a day", "Weekly")
@@ -138,3 +138,10 @@ def approve_listing_candidate(name, kind):
 @sellos_api(COMPANY_ADMIN, AGENT, methods=["POST"])
 def reject_listing_candidate(name):
 	return candidates.reject(name)
+
+
+@sellos_api(COMPANY_ADMIN, AGENT, methods=["POST"])
+def save_facebook_post(url, text):
+	"""SOS-P6-10: save a Facebook group post an agent shared or pasted as a candidate listing in the review queue.
+	Nothing is read from Facebook: the link and the text are what the agent brought."""
+	return facebook.save_post(url, text)

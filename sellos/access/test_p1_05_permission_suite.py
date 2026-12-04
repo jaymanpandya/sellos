@@ -652,6 +652,11 @@ SAMPLE_CALLS = {
 	"sellos.scraper.api.list_listing_candidates": {},
 	"sellos.scraper.api.approve_listing_candidate": {"name": "{cand_approve}", "kind": "Draft listing"},
 	"sellos.scraper.api.reject_listing_candidate": {"name": "{cand_reject}"},
+	# SOS-P6-10: a shared Facebook post. The text has no phone number and the link is a made up post.
+	"sellos.scraper.api.save_facebook_post": {
+		"url": "https://www.facebook.com/groups/matrix1/posts/matrix2/",
+		"text": "2 BHK flat for sale in Matrix Heights, Powai. 900 sq ft. 1.5 Cr.",
+	},
 	# SOS-P3-12: the Index II names of one registration record, a Company Admin only.
 	"sellos.intel.party_names.get_party_names": {"source_record_id": "P105-none"},
 	"sellos.access.field_history.getdoc": {"doctype": "Client", "name": "{client}"},

@@ -759,6 +759,9 @@ def seed_regression_data():
 	* Portal listings (SOS-P6-08): two candidate listings read by the production 99acres adapter from its saved
 	  sample page (Regression Portal Heights and Regression Portal Lotus), the first also seen on MagicBricks,
 	  loaded through the production queue function. No portal is called and every source stays Off.
+	* Facebook capture (SOS-P6-10): two Facebook group posts saved through the production capture function,
+	  Regression Facebook Heights (poster name and masked phone kept on the candidate) and Regression Facebook
+	  Towers (a rent post with no poster). Nothing is read from Facebook.
 
 	* RERA checks (SOS-P3-16): Fixture Heights (RERA P51800009901), with two dated snapshots of its sold and
 	  booked inventory from two runs of the adapter on saved responses. The RERA check schedule stays Off.
@@ -1166,6 +1169,7 @@ def seed_regression_data():
 	_seed_inbound_opt_in()
 	_seed_buildings(admin)
 	_seed_portal_candidates("Regression Portal ")
+	_seed_facebook_posts()
 	_seed_market_profile(admin)
 	_seed_whatsapp(admin, agent_one)
 	_seed_campaign_forms(admin)
@@ -5737,6 +5741,56 @@ def remove_portal_candidates():
 	frappe.db.delete("Lead Stage Change", {"parent": ["in", leads or [""]]})
 	frappe.db.delete("Lead", {"name": ["in", leads or [""]]})
 	frappe.db.delete("Client", {"client_name": ["like", f"Seller of {GATE_PORTAL_PREFIX}%"]})
+	frappe.db.delete("Listing Candidate Sighting", {"parent": ["in", names or [""]]})
+	frappe.db.delete("Listing Candidate", {"name": ["in", names or [""]]})
+	frappe.db.commit()  # nosemgrep
+	return {"candidates": len(names)}
+
+
+GATE_FACEBOOK_BUILDING = "Gate Facebook Heights"
+
+
+def _facebook_post_sample(building, tag, seed):
+	"""A made up Facebook group post for a building, its link, and the poster's number from sellos.tests.phones."""
+	from sellos.tests.phones import in_mobile
+
+	phone = in_mobile(seed)
+	return {
+		"url": f"https://www.facebook.com/groups/gate{tag}/posts/{tag}9/",
+		"text": f"2 BHK flat for sale in {building}, Powai. 950 sq ft, 12th floor. Price 2.5 Cr. "
+		f"Owner posting. Contact: Gate Poster {phone}",
+		"building": building,
+		"phone_last3": phone[-3:],
+		"phone_digits": phone[-10:],
+	}
+
+
+def _seed_facebook_posts():
+	"""Two posts for the review queue through the production capture function (SOS-P6-10). Safe to run again: the
+	same link is the same candidate."""
+	from sellos.scraper import facebook
+
+	one = _facebook_post_sample("Regression Facebook Heights", "regfb1", 4101)
+	facebook.save_post(one["url"], one["text"])
+	facebook.save_post(
+		"https://www.facebook.com/groups/regfb2/posts/regfb29/",
+		"Office for rent in Regression Facebook Towers, Bandra. 1,200 sq ft. Rent 90,000 per month.",
+	)
+
+
+def facebook_post_sample():
+	"""A fresh post and link for the Facebook capture spec (tests only, SOS-P6-10). remove_facebook_captures takes
+	what the spec saved away."""
+	remove_facebook_captures()
+	return _facebook_post_sample(GATE_FACEBOOK_BUILDING, frappe.generate_hash(length=6), 4201)
+
+
+def remove_facebook_captures():
+	"""Remove the candidates and posters the Facebook capture spec committed (tests only, SOS-P6-10)."""
+	names = frappe.get_all(
+		"Listing Candidate", filters={"building_text": GATE_FACEBOOK_BUILDING}, pluck="name"
+	)
+	frappe.db.delete("Listing Candidate Poster", {"candidate": ["in", names or [""]]})
 	frappe.db.delete("Listing Candidate Sighting", {"parent": ["in", names or [""]]})
 	frappe.db.delete("Listing Candidate", {"name": ["in", names or [""]]})
 	frappe.db.commit()  # nosemgrep

@@ -563,3 +563,10 @@ FLOW SOS-P6-08-2 | agent | /sellos/inventory/portal-listings | Open Regression P
 FLOW SOS-P6-08-3 | company_admin | /sellos/inventory/portal-listings | Open the Sources tab, open Housing.com, switch it On, set the page loads per run to 12 and Save source. | "Source saved." shows and Housing.com reads On.
 FLOW SOS-P6-08-4 | company_admin | /sellos/inventory/portal-listings | Press Schedule and areas, choose Weekly, tick one micro market and Save settings. | "Settings saved." shows and reopening the drawer keeps Weekly and the ticked micro market; a saved proxy is never shown.
 FLOW SOS-P6-08-5 | agent | /sellos/inventory/portal-listings | Look at the tabs. | There is no Sources tab and no Schedule and areas button.
+
+## SOS-P6-10: the Facebook capture assist
+
+FLOW SOS-P6-10-1 | agent | /sellos/inventory/facebook-capture | Open Save a Facebook post, paste the link and text of a property post, press Save to review queue. | "Saved to the review queue." shows with the listing and the poster phone masked, and Open the review queue lists it on the To review tab.
+FLOW SOS-P6-10-2 | agent | /sellos/inventory/portal-listings | Open Regression Facebook Heights and look at the Poster section. | The poster's name shows and the phone is masked to its last three digits; the drawer says the details are deleted if the candidate is rejected.
+FLOW SOS-P6-10-3 | agent | /sellos/inventory/portal-listings | Open Regression Facebook Heights and press Reject, then open it on the Rejected tab. | "Candidate rejected." shows and the Rejected tab's drawer has no Poster section.
+FLOW SOS-P6-10-4 | agent | /sellos/inventory/facebook-capture | Paste a link and a text with no property in it and press Save to review queue. | A red message says no property was found and nothing is added to the queue.

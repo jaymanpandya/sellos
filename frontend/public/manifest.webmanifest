@@ -1,0 +1,16 @@
+{
+	"name": "SellOS",
+	"short_name": "SellOS",
+	"description": "SellOS for real estate agents",
+	"start_url": "/sellos",
+	"scope": "/sellos",
+	"display": "standalone",
+	"icons": [
+		{ "src": "/assets/sellos/frontend/sellos-favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+	],
+	"share_target": {
+		"action": "/sellos/inventory/facebook-capture",
+		"method": "GET",
+		"params": { "title": "title", "text": "text", "url": "url" }
+	}
+}

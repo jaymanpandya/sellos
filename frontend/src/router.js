@@ -34,6 +34,7 @@ const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
 const PortalListingsPage = () => import("./pages/PortalListingsPage.vue");
+const FacebookCapturePage = () => import("./pages/FacebookCapturePage.vue");
 const WhatsNewPage = () => import("./pages/WhatsNewPage.vue");
 const CampaignFormsPage = () => import("./pages/CampaignFormsPage.vue");
 const AssignmentRulesPage = () => import("./pages/AssignmentRulesPage.vue");
@@ -299,6 +300,13 @@ export function createAppRouter() {
 				name: "portal-listings",
 				component: PortalListingsPage,
 				meta: { area: "inventory", title: "Portal listings", crumb: "Inventory" },
+			},
+			{
+				// SOS-P6-10: the share target of the web app and the paste form for a Facebook group post.
+				path: "/inventory/facebook-capture",
+				name: "facebook-capture",
+				component: FacebookCapturePage,
+				meta: { area: "inventory", title: "Save a Facebook post", crumb: "Inventory" },
 			},
 			{
 				path: "/inventory/listings",

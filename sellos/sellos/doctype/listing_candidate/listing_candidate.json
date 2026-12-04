@@ -24,6 +24,7 @@
   "furnishing",
   "posted_date",
   "poster_type",
+  "deal_type",
   "photo_urls",
   "section_seen",
   "first_seen",
@@ -150,6 +151,12 @@
    "fieldtype": "Select",
    "label": "Poster",
    "options": "\nOwner\nAgent\nBuilder"
+  },
+  {
+   "fieldname": "deal_type",
+   "fieldtype": "Select",
+   "label": "Sale or rent",
+   "options": "\nSale\nRent"
   },
   {
    "fieldname": "photo_urls",

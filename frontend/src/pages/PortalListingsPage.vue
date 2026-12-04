@@ -7,6 +7,14 @@
 				icon="lucide-globe"
 			>
 				<AppButton
+					type="button"
+					variant="primary"
+					data-testid="sellos-portal-facebook"
+					@click="router.push('/inventory/facebook-capture')"
+				>
+					Save a Facebook post
+				</AppButton>
+				<AppButton
 					v-if="isAdmin"
 					type="button"
 					data-testid="sellos-portal-settings"
@@ -127,7 +135,25 @@
 					<ReadField label="Furnishing" :value="candidate.furnishing || ''" />
 					<ReadField label="Posted" :value="candidate.posted_date || ''" />
 					<ReadField label="Posted by" :value="candidate.poster_type || ''" />
+					<ReadField label="Sale or rent" :value="candidate.deal_type || ''" />
 				</FieldGrid>
+			</FormSection>
+			<FormSection v-if="candidate.poster" title="Poster">
+				<FieldGrid data-testid="sellos-candidate-poster">
+					<ReadField
+						label="Name"
+						:value="candidate.poster.name"
+						data-testid="sellos-candidate-poster-name"
+					/>
+					<ReadField
+						label="Phone"
+						:value="candidate.poster.phone || candidate.poster.phone_masked"
+						data-testid="sellos-candidate-poster-phone"
+					/>
+				</FieldGrid>
+				<p class="ui-text-secondary md:col-span-2">
+					Kept only on this candidate, and deleted if you reject it.
+				</p>
 			</FormSection>
 			<FormSection title="Seen on">
 				<ul class="md:col-span-2" data-testid="sellos-candidate-sightings">
@@ -322,6 +348,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 
 import AppButton from "../components/AppButton.vue";
 import CellText from "../components/CellText.vue";
@@ -347,6 +374,7 @@ import { session } from "../session";
 // The review queue of listings read from the property portals (SOS-P6-08). A Company Admin or Agent approves a
 // candidate as a draft listing or a seller lead, or rejects it; a Company Admin also switches each portal on or
 // off, sets its limits, the schedule, the search areas and the proxy. The scraper runs on the worker, not here.
+const router = useRouter();
 const isAdmin = computed(() => session.roles.includes("SellOS Company Admin"));
 
 const tab = ref("New");
@@ -375,6 +403,7 @@ const labels = {
 	magicbricks: "MagicBricks",
 	housing: "Housing.com",
 	nobroker: "NoBroker",
+	facebook: "Facebook group",
 };
 const label = (key) => labels[key] || key;
 const money = (n) => (n ? formatMoney(n) : "");

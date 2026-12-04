@@ -115,6 +115,7 @@ def ingest(source_key, listing: dict, place: Place | None, run=None, now=None) -
 			"furnishing": listing.get("furnishing"),
 			"posted_date": listing.get("posted_date"),
 			"poster_type": listing.get("poster_type"),
+			"deal_type": listing.get("deal_type"),
 			"photo_urls": json.dumps(listing.get("photos") or []),
 			"first_seen": now,
 			"last_seen": now,
@@ -197,9 +198,19 @@ def reject(name) -> dict:
 	if c.status != "New":
 		frappe.throw(_("This candidate was already decided."))
 	c.status = "Rejected"
+	from sellos.scraper import facebook
+
+	facebook.erase_poster(c.name)  # SOS-P6-10: a rejected post keeps no name or number
 	c.decided_by, c.decided_on = frappe.session.user, now_datetime()
 	c.save(ignore_permissions=True)
 	return view(c)
+
+
+def _poster(name):
+	"""The poster of a Facebook post (SOS-P6-10), phone masked. Only a Company Admin also gets the full number."""
+	from sellos.scraper import facebook
+
+	return facebook.poster_view(name)
 
 
 def view(c) -> dict:
@@ -221,6 +232,8 @@ def view(c) -> dict:
 		"furnishing": c.furnishing,
 		"posted_date": c.posted_date,
 		"poster_type": c.poster_type,
+		"deal_type": c.deal_type,
+		"poster": _poster(c.name),
 		"photos": json.loads(c.photo_urls or "[]"),
 		"first_seen": c.first_seen,
 		"sources": sorted({s.source for s in c.sightings}),

@@ -17,4 +17,5 @@ export const scraperApi = {
 	candidates: (status = "New") => call("list_listing_candidates", { status }),
 	approve: (name, kind) => call("approve_listing_candidate", { name, kind }),
 	reject: (name) => call("reject_listing_candidate", { name }),
+	saveFacebookPost: (url, text) => call("save_facebook_post", { url, text }),
 };
