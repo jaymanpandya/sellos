@@ -1,0 +1,32 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "micro_market"
+ ],
+ "fields": [
+  {
+   "fieldname": "micro_market",
+   "fieldtype": "Link",
+   "label": "Micro market",
+   "options": "Micro Market",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Scraper Search Area",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1
+}

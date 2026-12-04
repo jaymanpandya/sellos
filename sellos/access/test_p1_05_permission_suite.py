@@ -645,6 +645,13 @@ SAMPLE_CALLS = {
 	# SOS-P3-10: under the test runner no real model is built, so an allowed role gets a logged refusal.
 	"sellos.intel.assistant.ask_assistant": {"question": "Matrix check"},
 	"sellos.intel.comparables_api.load_ready_reckoner": {"file_name": "p308-matrix-none.csv"},
+	# SOS-P6-08: the listing sources and the review queue. Each decision has its own spare candidate.
+	"sellos.scraper.api.get_scraper_panel": {},
+	"sellos.scraper.api.save_scraper_settings": {"values": {"run_hour": 3}},
+	"sellos.scraper.api.save_scraper_source": {"source_key": "housing", "values": {"run_cap": 30}},
+	"sellos.scraper.api.list_listing_candidates": {},
+	"sellos.scraper.api.approve_listing_candidate": {"name": "{cand_approve}", "kind": "Draft listing"},
+	"sellos.scraper.api.reject_listing_candidate": {"name": "{cand_reject}"},
 	# SOS-P3-12: the Index II names of one registration record, a Company Admin only.
 	"sellos.intel.party_names.get_party_names": {"source_record_id": "P105-none"},
 	"sellos.access.field_history.getdoc": {"doctype": "Client", "name": "{client}"},
@@ -1219,6 +1226,21 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 					"parent_area": "P304 City",
 				}
 			).insert()
+		# SOS-P6-08: two candidate listings, one to approve and one to reject.
+		spare_candidates = [
+			frappe.get_doc(
+				{
+					"doctype": "Listing Candidate",
+					"title": f"P608 Matrix Candidate {n}",
+					"source": "99acres",
+					"source_url": f"https://p608-matrix.invalid/{n}",
+					"price": 5000000,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+			for n in (1, 2)
+		]
 		spare_building = frappe.get_doc(
 			{
 				"doctype": "Building",
@@ -1247,6 +1269,8 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 			"market_merge": spare_markets["merge"].name,
 			"market_archive": spare_markets["archive"].name,
 			"spare_building": spare_building.name,
+			"cand_approve": spare_candidates[0],
+			"cand_reject": spare_candidates[1],
 			"market_split_building": spare_building.name,
 			"spare_source": spare.name,
 			"spare_outcome": spare_outcome.name,

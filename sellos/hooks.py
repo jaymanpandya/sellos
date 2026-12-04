@@ -247,6 +247,7 @@ scheduler_events = {
 		"sellos.inventory.mandate_expiry.send_expiry_alerts",  # SOS-P7-11
 		"sellos.intel.watches.run_scheduled",  # SOS-P3-11
 		"sellos.intel.legiscore.rera.run_scheduled",  # SOS-P3-16: due only when the schedule says so
+		"sellos.scraper.runner.run_scheduled",  # SOS-P6-08: starts a run on the long queue when one is due
 	],
 }
 # scheduler_events = {

@@ -360,6 +360,13 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.intel.buildings_api.confirm_building": _INVENTORY_EDITORS,
 	"sellos.intel.buildings_api.load_building_seed_list": _ADMIN_ONLY,
 	"sellos.intel.buildings_api.load_platform_master": frozenset({PLATFORM_ADMIN}),
+	# SOS-P6-08: listing sources and the review queue of candidate listings.
+	"sellos.scraper.api.get_scraper_panel": _ADMIN_ONLY,
+	"sellos.scraper.api.save_scraper_settings": _ADMIN_ONLY,
+	"sellos.scraper.api.save_scraper_source": _ADMIN_ONLY,
+	"sellos.scraper.api.list_listing_candidates": frozenset({COMPANY_ADMIN, AGENT}),
+	"sellos.scraper.api.approve_listing_candidate": frozenset({COMPANY_ADMIN, AGENT}),
+	"sellos.scraper.api.reject_listing_candidate": frozenset({COMPANY_ADMIN, AGENT}),
 	# SOS-P3-12: Index II party names, for a Company Admin only, every view logged.
 	"sellos.intel.party_names.get_party_names": _ADMIN_ONLY,
 	"sellos.intel.legiscore.api.get_market_data_panel": frozenset({PLATFORM_ADMIN}),

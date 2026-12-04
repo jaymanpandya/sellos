@@ -1,0 +1,222 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source_key",
+  "label",
+  "enabled",
+  "section_limits",
+  "delay_min",
+  "delay_max",
+  "run_cap",
+  "day_cap",
+  "column_break_1",
+  "quiet_start",
+  "quiet_end",
+  "section_state",
+  "status",
+  "pause_reason",
+  "paused_on",
+  "last_run_on",
+  "last_result",
+  "pages_today",
+  "pages_date",
+  "scope_cursor",
+  "session_started",
+  "session_id",
+  "section_health",
+  "health_status",
+  "health_detail",
+  "health_checked_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "label": "Source",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Portal",
+   "reqd": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "On",
+   "default": "0"
+  },
+  {
+   "fieldname": "section_limits",
+   "fieldtype": "Section Break",
+   "label": "Rate limits"
+  },
+  {
+   "fieldname": "delay_min",
+   "fieldtype": "Float",
+   "label": "Delay between pages, from (seconds)",
+   "default": "6"
+  },
+  {
+   "fieldname": "delay_max",
+   "fieldtype": "Float",
+   "label": "Delay between pages, to (seconds)",
+   "default": "12"
+  },
+  {
+   "fieldname": "run_cap",
+   "fieldtype": "Int",
+   "label": "Page loads per run",
+   "default": "40"
+  },
+  {
+   "fieldname": "day_cap",
+   "fieldtype": "Int",
+   "label": "Page loads per day",
+   "default": "150"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "quiet_start",
+   "fieldtype": "Time",
+   "label": "Quiet window from",
+   "default": "09:00:00"
+  },
+  {
+   "fieldname": "quiet_end",
+   "fieldtype": "Time",
+   "label": "Quiet window to",
+   "default": "21:00:00"
+  },
+  {
+   "fieldname": "section_state",
+   "fieldtype": "Section Break",
+   "label": "State"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Idle\nRunning\nPaused",
+   "default": "Idle",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pause_reason",
+   "fieldtype": "Small Text",
+   "label": "Why it is paused",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paused_on",
+   "fieldtype": "Datetime",
+   "label": "Paused on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_run_on",
+   "fieldtype": "Datetime",
+   "label": "Last run",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_result",
+   "fieldtype": "Data",
+   "label": "Last result",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pages_today",
+   "fieldtype": "Int",
+   "label": "Page loads today",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pages_date",
+   "fieldtype": "Date",
+   "label": "Count is for",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scope_cursor",
+   "fieldtype": "Int",
+   "label": "Next place to search",
+   "read_only": 1
+  },
+  {
+   "fieldname": "session_started",
+   "fieldtype": "Datetime",
+   "label": "Session started",
+   "read_only": 1
+  },
+  {
+   "fieldname": "session_id",
+   "fieldtype": "Data",
+   "label": "Session",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_health",
+   "fieldtype": "Section Break",
+   "label": "Health"
+  },
+  {
+   "fieldname": "health_status",
+   "fieldtype": "Select",
+   "label": "Health",
+   "options": "Not checked\nOK\nFailing",
+   "default": "Not checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "health_detail",
+   "fieldtype": "Small Text",
+   "label": "Health detail",
+   "read_only": 1
+  },
+  {
+   "fieldname": "health_checked_on",
+   "fieldtype": "Datetime",
+   "label": "Health checked on",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Scraper Source",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "SellOS Agent",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:source_key",
+ "title_field": "label"
+}

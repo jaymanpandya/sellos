@@ -8,6 +8,7 @@ purpose: the spec that needs it then fails loudly instead of passing on nothing.
 import json
 import random
 from contextlib import contextmanager
+from pathlib import Path
 
 import frappe
 from frappe.utils import add_days, add_months, add_to_date, get_datetime, now_datetime, today
@@ -755,6 +756,10 @@ def seed_regression_data():
 	* Index II searches (SOS-P3-15): Fixture Tower Mumbai (Truncated, at the 25 document cap), Fixture Tower
 	  Pune FX-201 (Not searched, still running after 20 minutes) and FX-202 (Complete), from saved responses.
 
+	* Portal listings (SOS-P6-08): two candidate listings read by the production 99acres adapter from its saved
+	  sample page (Regression Portal Heights and Regression Portal Lotus), the first also seen on MagicBricks,
+	  loaded through the production queue function. No portal is called and every source stays Off.
+
 	* RERA checks (SOS-P3-16): Fixture Heights (RERA P51800009901), with two dated snapshots of its sold and
 	  booked inventory from two runs of the adapter on saved responses. The RERA check schedule stays Off.
 
@@ -1160,6 +1165,7 @@ def seed_regression_data():
 	_seed_client_views(admin, agent_one)
 	_seed_inbound_opt_in()
 	_seed_buildings(admin)
+	_seed_portal_candidates("Regression Portal ")
 	_seed_market_profile(admin)
 	_seed_whatsapp(admin, agent_one)
 	_seed_campaign_forms(admin)
@@ -5180,6 +5186,7 @@ def remove_party_names():
 	return {"removed": True}
 
 
+GATE_PORTAL_PREFIX = "Gate Portal "
 GATE_BUILDING_PREFIX = "Gate Tower "
 GATE_MARKET_PREFIX = "Gate Market "
 
@@ -5675,3 +5682,62 @@ def remove_legiscore_fixture():
 	frappe.db.delete("Market Search")
 	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
 	return {"fixture": False}
+
+
+def _seed_portal_candidates(prefix):
+	"""Two candidate listings for the review queue (SOS-P6-08): the 99acres adapter reads its saved sample page and
+	`sellos.scraper.candidates.ingest` queues them, the first again as MagicBricks's copy of the same flat."""
+	from datetime import date
+
+	from sellos.scraper import candidates, health, sources
+	from sellos.scraper.adapters import ADAPTERS
+
+	sources.ensure_sources()
+	html = Path(frappe.get_app_path("sellos", "scraper", "fixtures", "99acres", "results.html")).read_text(
+		encoding="utf-8"
+	)
+	html = html.replace("Sea View Heights", f"{prefix}Heights").replace("Lotus Residency", f"{prefix}Lotus")
+	tag = frappe.generate_hash(length=6)
+	rows = ADAPTERS["99acres"].extract(html, "https://www.99acres.com/search", date.today())
+	rows = [r for r in rows if health.row_problem(r) is None]
+	for row in rows:
+		row["title"] = f"{prefix}{row['title']}"
+		row["url"] = f"{row['url']}?ref={tag}"
+		candidates.ingest("99acres", row, None)
+	twin = {**rows[0], "url": f"https://www.magicbricks.com/twin-{tag}", "area_sqft": 1460.0}
+	candidates.ingest("magicbricks", twin, None)
+	return {"titles": [r["title"] for r in rows], "prefix": prefix}
+
+
+def seed_portal_candidates():
+	"""Two candidates for the portal listings spec (tests only, SOS-P6-08). remove_portal_candidates takes them away."""
+	remove_portal_candidates()
+	made = _seed_portal_candidates(GATE_PORTAL_PREFIX)
+	frappe.db.commit()  # nosemgrep
+	return made
+
+
+def remove_portal_candidates():
+	"""Remove what the portal spec committed, with the drafts and leads it approved (tests only, SOS-P6-08)."""
+	names = frappe.get_all(
+		"Listing Candidate", filters={"title": ["like", f"{GATE_PORTAL_PREFIX}%"]}, pluck="name"
+	)
+	listings = [
+		n
+		for n in frappe.get_all("Listing Candidate", filters={"name": ["in", names or [""]]}, pluck="listing")
+		if n
+	]
+	leads = [
+		n
+		for n in frappe.get_all("Listing Candidate", filters={"name": ["in", names or [""]]}, pluck="lead")
+		if n
+	]
+	frappe.db.delete("Listing Change", {"parent": ["in", listings or [""]]})
+	frappe.db.delete("Listing", {"name": ["in", listings or [""]]})
+	frappe.db.delete("Lead Stage Change", {"parent": ["in", leads or [""]]})
+	frappe.db.delete("Lead", {"name": ["in", leads or [""]]})
+	frappe.db.delete("Client", {"client_name": ["like", f"Seller of {GATE_PORTAL_PREFIX}%"]})
+	frappe.db.delete("Listing Candidate Sighting", {"parent": ["in", names or [""]]})
+	frappe.db.delete("Listing Candidate", {"name": ["in", names or [""]]})
+	frappe.db.commit()  # nosemgrep
+	return {"candidates": len(names)}

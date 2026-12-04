@@ -1,0 +1,258 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "status",
+  "source",
+  "source_url",
+  "column_break_1",
+  "price",
+  "area_sqft",
+  "bhk",
+  "property_type",
+  "section_where",
+  "locality",
+  "building_text",
+  "building",
+  "micro_market",
+  "building_key",
+  "floor",
+  "section_more",
+  "furnishing",
+  "posted_date",
+  "poster_type",
+  "photo_urls",
+  "section_seen",
+  "first_seen",
+  "last_seen",
+  "run",
+  "sightings",
+  "section_decision",
+  "approved_as",
+  "listing",
+  "lead",
+  "decided_by",
+  "decided_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "New\nApproved\nRejected",
+   "default": "New",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "label": "First seen on",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "source_url",
+   "fieldtype": "Small Text",
+   "label": "Listing URL"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "price",
+   "fieldtype": "Currency",
+   "label": "Price"
+  },
+  {
+   "fieldname": "area_sqft",
+   "fieldtype": "Float",
+   "label": "Area (sq ft)"
+  },
+  {
+   "fieldname": "bhk",
+   "fieldtype": "Int",
+   "label": "BHK"
+  },
+  {
+   "fieldname": "property_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "\nApartment\nVilla\nPlot\nOffice\nShop\nOther"
+  },
+  {
+   "fieldname": "section_where",
+   "fieldtype": "Section Break",
+   "label": "Where"
+  },
+  {
+   "fieldname": "locality",
+   "fieldtype": "Data",
+   "label": "Locality"
+  },
+  {
+   "fieldname": "building_text",
+   "fieldtype": "Data",
+   "label": "Building or project as the portal wrote it"
+  },
+  {
+   "fieldname": "building",
+   "fieldtype": "Link",
+   "label": "Building",
+   "options": "Building"
+  },
+  {
+   "fieldname": "micro_market",
+   "fieldtype": "Link",
+   "label": "Micro market",
+   "options": "Micro Market"
+  },
+  {
+   "fieldname": "building_key",
+   "fieldtype": "Data",
+   "label": "Building key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "floor",
+   "fieldtype": "Data",
+   "label": "Floor"
+  },
+  {
+   "fieldname": "section_more",
+   "fieldtype": "Section Break",
+   "label": "More"
+  },
+  {
+   "fieldname": "furnishing",
+   "fieldtype": "Select",
+   "label": "Furnishing",
+   "options": "\nUnfurnished\nSemi-furnished\nFurnished"
+  },
+  {
+   "fieldname": "posted_date",
+   "fieldtype": "Date",
+   "label": "Posted"
+  },
+  {
+   "fieldname": "poster_type",
+   "fieldtype": "Select",
+   "label": "Poster",
+   "options": "\nOwner\nAgent\nBuilder"
+  },
+  {
+   "fieldname": "photo_urls",
+   "fieldtype": "Long Text",
+   "label": "Photo URLs",
+   "description": "A JSON list."
+  },
+  {
+   "fieldname": "section_seen",
+   "fieldtype": "Section Break",
+   "label": "Seen"
+  },
+  {
+   "fieldname": "first_seen",
+   "fieldtype": "Datetime",
+   "label": "First seen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_seen",
+   "fieldtype": "Datetime",
+   "label": "Last seen",
+   "read_only": 1
+  },
+  {
+   "fieldname": "run",
+   "fieldtype": "Link",
+   "label": "First run",
+   "options": "Scraper Run",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sightings",
+   "fieldtype": "Table",
+   "label": "Where it was seen",
+   "options": "Listing Candidate Sighting"
+  },
+  {
+   "fieldname": "section_decision",
+   "fieldtype": "Section Break",
+   "label": "Decision"
+  },
+  {
+   "fieldname": "approved_as",
+   "fieldtype": "Select",
+   "label": "Approved as",
+   "options": "\nDraft listing\nSeller lead",
+   "read_only": 1
+  },
+  {
+   "fieldname": "listing",
+   "fieldtype": "Link",
+   "label": "Draft listing",
+   "options": "Listing",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lead",
+   "fieldtype": "Link",
+   "label": "Seller lead",
+   "options": "Lead",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decided_by",
+   "fieldtype": "Link",
+   "label": "Decided by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "decided_on",
+   "fieldtype": "Datetime",
+   "label": "Decided on",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Listing Candidate",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "SellOS Agent",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:LC-{#####}",
+ "title_field": "title",
+ "track_changes": 1
+}

@@ -61,6 +61,13 @@ export const PERSONAS = [
 				to: "/inventory/buildings",
 				area: "inventory",
 			},
+			// SOS-P6-08: listings read from the property portals, waiting for review.
+			{
+				key: "portal-listings",
+				label: "Portal listings",
+				to: "/inventory/portal-listings",
+				area: "inventory",
+			},
 			{
 				key: "inventory-import",
 				label: "Import inventory",
@@ -202,6 +209,13 @@ export const PERSONAS = [
 				key: "buildings",
 				label: "Buildings",
 				to: "/inventory/buildings",
+				area: "inventory",
+			},
+			// SOS-P6-08: listings read from the property portals, waiting for review.
+			{
+				key: "portal-listings",
+				label: "Portal listings",
+				to: "/inventory/portal-listings",
 				area: "inventory",
 			},
 			{ key: "reports", label: "Reports", to: "/reports", area: "insights" },

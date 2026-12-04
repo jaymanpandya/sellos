@@ -77,6 +77,7 @@ context("SOS-P0-10: app shell", () => {
 					"Leads",
 					"Mandates", // SOS-P4-05
 					"Mandates ending", // SOS-P7-11
+					"Portal listings", // SOS-P6-08
 					"Projects and listings", // SOS-P4-01
 					"Reports", // SOS-P5-01
 					"Sellers", // SOS-P4-04

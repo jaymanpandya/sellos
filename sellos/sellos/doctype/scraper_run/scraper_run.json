@@ -1,0 +1,119 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "source",
+  "status",
+  "started_at",
+  "finished_at",
+  "pages",
+  "listings_read",
+  "new_candidates",
+  "merged",
+  "out_of_scope",
+  "skipped_rows",
+  "detail"
+ ],
+ "fields": [
+  {
+   "fieldname": "source",
+   "fieldtype": "Link",
+   "label": "Source",
+   "options": "Scraper Source",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Result",
+   "options": "Running\nCompleted\nStopped at a cap\nQuiet window\nBlocked by the portal\nPaused\nHealth check failed\nFailed",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "started_at",
+   "fieldtype": "Datetime",
+   "label": "Started",
+   "read_only": 1
+  },
+  {
+   "fieldname": "finished_at",
+   "fieldtype": "Datetime",
+   "label": "Finished",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pages",
+   "fieldtype": "Int",
+   "label": "Page loads",
+   "read_only": 1
+  },
+  {
+   "fieldname": "listings_read",
+   "fieldtype": "Int",
+   "label": "Listings read",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_candidates",
+   "fieldtype": "Int",
+   "label": "New candidates",
+   "read_only": 1
+  },
+  {
+   "fieldname": "merged",
+   "fieldtype": "Int",
+   "label": "Already known",
+   "read_only": 1
+  },
+  {
+   "fieldname": "out_of_scope",
+   "fieldtype": "Int",
+   "label": "Outside the search areas",
+   "read_only": 1
+  },
+  {
+   "fieldname": "skipped_rows",
+   "fieldtype": "Int",
+   "label": "Rows not loaded",
+   "read_only": 1
+  },
+  {
+   "fieldname": "detail",
+   "fieldtype": "Small Text",
+   "label": "Detail",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Scraper Run",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "SellOS Agent",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:SCR-{#####}"
+}

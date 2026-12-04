@@ -1,0 +1,80 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "schedule_frequency",
+  "run_hour",
+  "last_run_started",
+  "section_areas",
+  "areas",
+  "section_proxy",
+  "proxy_url"
+ ],
+ "fields": [
+  {
+   "fieldname": "schedule_frequency",
+   "fieldtype": "Select",
+   "label": "Schedule",
+   "options": "Nightly\nTwice a day\nWeekly",
+   "default": "Nightly"
+  },
+  {
+   "fieldname": "run_hour",
+   "fieldtype": "Int",
+   "label": "Hour of day to run",
+   "default": "2",
+   "description": "0 to 23, site time. Twice a day also runs 12 hours later; Weekly runs on Sunday."
+  },
+  {
+   "fieldname": "last_run_started",
+   "fieldtype": "Datetime",
+   "label": "Last run started",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_areas",
+   "fieldtype": "Section Break",
+   "label": "Search areas"
+  },
+  {
+   "fieldname": "areas",
+   "fieldtype": "Table",
+   "label": "Micro markets to search",
+   "options": "Scraper Search Area",
+   "description": "Leave empty to search every active micro market."
+  },
+  {
+   "fieldname": "section_proxy",
+   "fieldtype": "Section Break",
+   "label": "Network"
+  },
+  {
+   "fieldname": "proxy_url",
+   "fieldtype": "Password",
+   "label": "Proxy URL",
+   "description": "Optional. Stored encrypted and never shown again."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Scraper Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

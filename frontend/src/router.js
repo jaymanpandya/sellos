@@ -33,6 +33,7 @@ const FlowStartersPage = () => import("./pages/FlowStartersPage.vue");
 const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
+const PortalListingsPage = () => import("./pages/PortalListingsPage.vue");
 const WhatsNewPage = () => import("./pages/WhatsNewPage.vue");
 const CampaignFormsPage = () => import("./pages/CampaignFormsPage.vue");
 const AssignmentRulesPage = () => import("./pages/AssignmentRulesPage.vue");
@@ -292,6 +293,12 @@ export function createAppRouter() {
 				name: "buildings",
 				component: BuildingsPage,
 				meta: { area: "inventory", title: "Buildings", crumb: "Inventory" },
+			},
+			{
+				path: "/inventory/portal-listings",
+				name: "portal-listings",
+				component: PortalListingsPage,
+				meta: { area: "inventory", title: "Portal listings", crumb: "Inventory" },
 			},
 			{
 				path: "/inventory/listings",
