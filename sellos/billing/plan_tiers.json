@@ -1,0 +1,42 @@
+{
+	"status": "Proposal, awaiting approval in SOS-P6-02A. Change the numbers here and run the patch again.",
+	"currency": "INR",
+	"plans": [
+		{
+			"plan_name": "Starter",
+			"enabled": 1,
+			"description": "A small team getting started: a handful of users, one or two projects.",
+			"max_users": 5,
+			"max_listings": 100,
+			"max_projects": 3,
+			"max_leads": 1000,
+			"max_storage_mb": 5120,
+			"monthly_price": 2999,
+			"yearly_price": 29990
+		},
+		{
+			"plan_name": "Growth",
+			"enabled": 1,
+			"description": "An established agency with a sales team and several live projects.",
+			"max_users": 15,
+			"max_listings": 500,
+			"max_projects": 10,
+			"max_leads": 10000,
+			"max_storage_mb": 25600,
+			"monthly_price": 7999,
+			"yearly_price": 79990
+		},
+		{
+			"plan_name": "Scale",
+			"enabled": 1,
+			"description": "A large brokerage or developer sales office with many users and a big lead flow.",
+			"max_users": 50,
+			"max_listings": 2000,
+			"max_projects": 40,
+			"max_leads": 50000,
+			"max_storage_mb": 102400,
+			"monthly_price": 19999,
+			"yearly_price": 199990
+		}
+	]
+}
