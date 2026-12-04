@@ -1,0 +1,29 @@
+{
+ "actions": [],
+ "autoname": "PFAIL-.#####",
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["subscription", "tenant", "gateway_payment_id", "amount", "failed_on", "reason"],
+ "fields": [
+  {"fieldname": "subscription", "fieldtype": "Link", "label": "Subscription", "options": "Subscription", "reqd": 1, "in_list_view": 1, "read_only": 1},
+  {"fieldname": "tenant", "fieldtype": "Link", "label": "Company", "options": "Tenant", "read_only": 1},
+  {"fieldname": "gateway_payment_id", "fieldtype": "Data", "label": "Gateway payment id", "reqd": 1, "unique": 1, "read_only": 1},
+  {"fieldname": "amount", "fieldtype": "Currency", "label": "Amount", "read_only": 1},
+  {"fieldname": "failed_on", "fieldtype": "Datetime", "label": "Failed on", "in_list_view": 1, "read_only": 1},
+  {"fieldname": "reason", "fieldtype": "Small Text", "label": "Reason", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Payment Failure",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "SellOS Platform Admin", "read": 1, "report": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

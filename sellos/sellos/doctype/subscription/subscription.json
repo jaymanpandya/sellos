@@ -12,7 +12,12 @@
   "start_date",
   "current_period_end",
   "coupon",
-  "cancelled_on"
+  "cancelled_on",
+  "section_gateway",
+  "gateway",
+  "gateway_subscription_id",
+  "gateway_status",
+  "last_event_at"
  ],
  "fields": [
   {
@@ -73,6 +78,38 @@
    "fieldtype": "Date",
    "label": "Cancelled on",
    "read_only": 1
+  },
+  {
+   "fieldname": "section_gateway",
+   "fieldtype": "Section Break",
+   "label": "Payment gateway"
+  },
+  {
+   "fieldname": "gateway",
+   "fieldtype": "Select",
+   "label": "Gateway",
+   "options": "\nRazorpay",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gateway_subscription_id",
+   "fieldtype": "Data",
+   "label": "Gateway subscription id",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "gateway_status",
+   "fieldtype": "Data",
+   "label": "Gateway status",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_event_at",
+   "fieldtype": "Datetime",
+   "label": "Last gateway event",
+   "read_only": 1,
+   "description": "The provider's time of the newest event applied. An older event is ignored."
   }
  ],
  "index_web_pages_for_search": 0,

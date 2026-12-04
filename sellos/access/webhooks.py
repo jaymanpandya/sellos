@@ -42,6 +42,7 @@ WEBHOOK_MODULES = (
 	"sellos.telephony.webhook",
 	"sellos.whatsapp.webhook",
 	"sellos.inventory.docuseal_webhook",  # SOS-LOOP
+	"sellos.billing.razorpay_webhook",  # SOS-P6-03
 )
 
 

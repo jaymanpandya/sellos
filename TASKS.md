@@ -2596,7 +2596,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Later
 - **Story Points:** 8
 - **Dependencies:** SOS-P6-01
-- **Status:** In Progress
+- **Status:** Complete
 
 ### SOS-P6-03L: Live test Razorpay in test mode
 - **Epic:** Billing and subscriptions

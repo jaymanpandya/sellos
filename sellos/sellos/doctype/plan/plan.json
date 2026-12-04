@@ -17,7 +17,8 @@
   "section_prices",
   "currency",
   "monthly_price",
-  "yearly_price"
+  "yearly_price",
+  "gateway_plan_id"
  ],
  "fields": [
   {
@@ -105,6 +106,12 @@
    "label": "Yearly price",
    "options": "currency",
    "non_negative": 1
+  },
+  {
+   "fieldname": "gateway_plan_id",
+   "fieldtype": "Data",
+   "label": "Razorpay plan id",
+   "description": "The plan as created in the Razorpay dashboard. Needed to start a recurring subscription."
   }
  ],
  "index_web_pages_for_search": 0,

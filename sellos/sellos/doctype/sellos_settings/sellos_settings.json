@@ -51,7 +51,11 @@
   "stamp_duty_percent",
   "registration_percent",
   "gst_percent",
-  "cost_rates_saved"
+  "cost_rates_saved",
+  "section_razorpay",
+  "razorpay_key_id",
+  "razorpay_key_secret",
+  "razorpay_webhook_secret"
  ],
  "fields": [
   {
@@ -357,6 +361,26 @@
    "label": "Most times one run may visit a step",
    "default": "20",
    "description": "A run that visits one step more often is stopped and handed to a human. Empty or 0 uses the default."
+  },
+  {
+   "fieldname": "section_razorpay",
+   "fieldtype": "Section Break",
+   "label": "Razorpay"
+  },
+  {
+   "fieldname": "razorpay_key_id",
+   "fieldtype": "Data",
+   "label": "Razorpay key id"
+  },
+  {
+   "fieldname": "razorpay_key_secret",
+   "fieldtype": "Password",
+   "label": "Razorpay key secret"
+  },
+  {
+   "fieldname": "razorpay_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Razorpay webhook secret"
   }
  ],
  "index_web_pages_for_search": 0,
