@@ -1,4 +1,5 @@
-"""Recurring payments on a gateway (SOS-P6-03): start and cancel a Subscription, and apply the gateway's events.
+"""Recurring payments on a gateway (SOS-P6-03, SOS-P6-15): start and cancel a Subscription, and apply the gateway's
+events, Razorpay's or Stripe's.
 
 The records are SOS-P6-01's (Subscription, Invoice, Payment) plus Payment Failure. A gateway event moves a
 Subscription forward only: an event older than the last one applied is ignored, and a cancelled subscription
@@ -35,9 +36,9 @@ def start_subscription(subscription: str, gateway: Gateway):
 	doc = frappe.get_doc("Subscription", subscription)
 	if doc.gateway_subscription_id:
 		frappe.throw(_("{0} is already set up for automatic payments.").format(doc.name))
-	plan_id = frappe.db.get_value("Plan", doc.plan, "gateway_plan_id")
+	plan_id = frappe.db.get_value("Plan", doc.plan, gateway.plan_field)
 	if not plan_id:
-		frappe.throw(_("Plan {0} has no Razorpay plan id.").format(doc.plan))
+		frappe.throw(_("Plan {0} has no {1} plan id.").format(doc.plan, gateway.name))
 	created = gateway.create_subscription(plan_id, CYCLES[doc.billing_cycle], {"subscription": doc.name})
 	doc.update(
 		{"gateway": gateway.name, "gateway_subscription_id": created.id, "gateway_status": created.status}
@@ -80,7 +81,34 @@ def apply_event(event: dict) -> str:
 	at = event.get("created_at")
 	if not status or not remote or not isinstance(at, int):
 		return "ignored"
-	name = frappe.db.get_value("Subscription", {"gateway_subscription_id": remote.get("id")})
+	payment = _entity(event, "payment")
+	charge = failure = None
+	if kind == "subscription.charged" and payment:
+		charge = {
+			"id": payment["id"],
+			"amount": payment.get("amount"),
+			"method": METHODS.get(payment.get("method"), "Other"),
+			"paid_at": payment.get("created_at") or remote.get("current_start") or 0,
+			"period_start": remote.get("current_start"),
+			"period_end": remote.get("current_end"),
+		}
+	elif kind == "payment.failed" and payment:
+		failure = {
+			"id": payment["id"],
+			"amount": payment.get("amount"),
+			"reason": payment.get("error_description") or payment.get("error_code") or "",
+		}
+	return apply_gateway_event(remote.get("id"), status, at, remote.get("status"), charge, failure)
+
+
+def apply_gateway_event(
+	remote_id, status: str, at: int, remote_status, charge: dict | None = None, failure: dict | None = None
+) -> str:
+	"""The provider independent part: move the Subscription that holds `remote_id` to `status`.
+
+	`charge` is a renewal (id, amount in the smallest unit, method, paid_at, period_start and period_end as unix
+	times) and `failure` a failed payment (id, amount, reason). Both are recorded once per id."""
+	name = frappe.db.get_value("Subscription", {"gateway_subscription_id": remote_id}) if remote_id else None
 	if not name:
 		return "ignored"
 	doc = frappe.get_doc("Subscription", name)
@@ -89,30 +117,29 @@ def apply_event(event: dict) -> str:
 	if doc.status == "Cancelled" and status != "Cancelled":
 		return "ignored"
 
-	payment = _entity(event, "payment")
-	if kind == "subscription.charged" and payment:
-		_record_charge(doc, remote, payment)
-	elif kind == "payment.failed" and payment:
-		_record_failure(doc, payment, at)
+	if charge:
+		_record_charge(doc, charge)
+	elif failure:
+		_record_failure(doc, failure, at)
 	doc.status = status
-	doc.gateway_status = remote.get("status")
+	doc.gateway_status = remote_status
 	doc.last_event_at = _utc(at)
 	doc.save(ignore_permissions=True)
 	return "ok"
 
 
-def _rupees(paise) -> float:
+def _rupees(paise) -> float:  # the smallest unit of a two decimal currency (paise, cents)
 	return flt(paise) / 100
 
 
-def _record_charge(doc, remote: dict, payment: dict):
+def _record_charge(doc, charge: dict):
 	"""Renewal: move the period on, issue the invoice for it and take the payment against it."""
-	paid_on = getdate(_utc(payment.get("created_at") or remote.get("current_start") or 0))
-	if remote.get("current_end"):
-		doc.current_period_end = getdate(_utc(remote["current_end"]))
-	if frappe.db.exists("Payment", {"reference": payment["id"]}):
+	paid_on = getdate(_utc(charge.get("paid_at") or 0))
+	if charge.get("period_end"):
+		doc.current_period_end = getdate(_utc(charge["period_end"]))
+	if frappe.db.exists("Payment", {"reference": charge["id"]}):
 		return
-	amount = _rupees(payment.get("amount"))
+	amount = _rupees(charge.get("amount"))
 	invoice = frappe.get_doc(
 		{
 			"doctype": "Invoice",
@@ -120,9 +147,7 @@ def _record_charge(doc, remote: dict, payment: dict):
 			"status": "Issued",
 			"invoice_date": paid_on,
 			"due_date": paid_on,
-			"period_start": getdate(_utc(remote["current_start"]))
-			if remote.get("current_start")
-			else paid_on,
+			"period_start": getdate(_utc(charge["period_start"])) if charge.get("period_start") else paid_on,
 			"period_end": doc.current_period_end or paid_on,
 			"amount": amount,
 		}
@@ -133,23 +158,23 @@ def _record_charge(doc, remote: dict, payment: dict):
 			"invoice": invoice.name,
 			"amount": amount,
 			"paid_on": paid_on,
-			"method": METHODS.get(payment.get("method"), "Other"),
-			"reference": payment["id"],
+			"method": charge.get("method") or "Other",
+			"reference": charge["id"],
 		}
 	).insert(ignore_permissions=True)
 
 
-def _record_failure(doc, payment: dict, at: int):
-	if frappe.db.exists("Payment Failure", {"gateway_payment_id": payment["id"]}):
+def _record_failure(doc, failure: dict, at: int):
+	if frappe.db.exists("Payment Failure", {"gateway_payment_id": failure["id"]}):
 		return
 	frappe.get_doc(
 		{
 			"doctype": "Payment Failure",
 			"subscription": doc.name,
 			"tenant": doc.tenant,
-			"gateway_payment_id": payment["id"],
-			"amount": _rupees(payment.get("amount")),
+			"gateway_payment_id": failure["id"],
+			"amount": _rupees(failure.get("amount")),
 			"failed_on": _utc(at),
-			"reason": (payment.get("error_description") or payment.get("error_code") or "")[:500],
+			"reason": (failure.get("reason") or "")[:500],
 		}
 	).insert(ignore_permissions=True)

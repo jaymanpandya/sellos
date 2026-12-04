@@ -55,7 +55,10 @@
   "section_razorpay",
   "razorpay_key_id",
   "razorpay_key_secret",
-  "razorpay_webhook_secret"
+  "razorpay_webhook_secret",
+  "section_stripe",
+  "stripe_secret_key",
+  "stripe_webhook_secret"
  ],
  "fields": [
   {
@@ -381,12 +384,27 @@
    "fieldname": "razorpay_webhook_secret",
    "fieldtype": "Password",
    "label": "Razorpay webhook secret"
+  },
+  {
+   "fieldname": "section_stripe",
+   "fieldtype": "Section Break",
+   "label": "Stripe"
+  },
+  {
+   "fieldname": "stripe_secret_key",
+   "fieldtype": "Password",
+   "label": "Stripe secret key"
+  },
+  {
+   "fieldname": "stripe_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Stripe webhook signing secret"
   }
  ],
  "index_web_pages_for_search": 0,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-04 00:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "SellOS Settings",

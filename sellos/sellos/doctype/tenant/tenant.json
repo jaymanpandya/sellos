@@ -9,6 +9,7 @@
   "company_name",
   "status",
   "plan",
+  "billing_country",
   "section_admin",
   "admin_name",
   "admin_email",
@@ -53,6 +54,13 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "billing_country",
+   "fieldtype": "Link",
+   "label": "Billing country",
+   "options": "Country",
+   "description": "Decides the payment gateway: India is billed through Razorpay, every other country through Stripe. Empty means India."
+  },
+  {
    "fieldname": "section_admin",
    "fieldtype": "Section Break",
    "label": "Company admin"
@@ -94,7 +102,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-11 00:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "Tenant",

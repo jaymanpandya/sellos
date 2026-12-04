@@ -18,7 +18,8 @@
   "currency",
   "monthly_price",
   "yearly_price",
-  "gateway_plan_id"
+  "gateway_plan_id",
+  "stripe_price_id"
  ],
  "fields": [
   {
@@ -112,11 +113,17 @@
    "fieldtype": "Data",
    "label": "Razorpay plan id",
    "description": "The plan as created in the Razorpay dashboard. Needed to start a recurring subscription."
+  },
+  {
+   "fieldname": "stripe_price_id",
+   "fieldtype": "Data",
+   "label": "Stripe price id",
+   "description": "The recurring price as created in the Stripe dashboard. Needed to start a Stripe subscription."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-11 00:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "Plan",
