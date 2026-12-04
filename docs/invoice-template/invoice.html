@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>{{ document_title }} {{ invoice_number }}</title>
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="invoice.css" />
+	</head>
+	<body>
+		<!-- SOS-N15: placeholders only. Every double brace placeholder is read from a company setting, the subscription,
+		     the payment or a rule (docs/INVOICE_FORMAT.md). Items marked "To be confirmed by the accountant"
+		     are not decided yet. -->
+		<main class="invoice">
+			<!-- 1. Issuer block, document title, number and date -->
+			<header class="band">
+				<div>
+					<p class="issuer-name">{{ issuer_name }}</p>
+					<p class="issuer-lines">
+						{{ issuer_address }}<br />
+						{{ issuer_email }} · {{ issuer_phone }}<br />
+						PAN {{ issuer_pan }} · GSTIN {{ issuer_gstin }}
+						<span class="tbc">To be confirmed by the accountant</span>
+					</p>
+				</div>
+				<div class="title-block">
+					<p class="doc-title">{{ document_title }}</p>
+					<dl class="meta">
+						<dt>Number</dt>
+						<dd>{{ invoice_number }}</dd>
+						<dt>Date</dt>
+						<dd>{{ invoice_date }}</dd>
+						<dt>Terms</dt>
+						<dd>{{ payment_terms }}</dd>
+						<dt>Due date</dt>
+						<dd>{{ due_date }}</dd>
+						<!-- Credit note only -->
+						<dt>Against invoice</dt>
+						<dd>{{ original_invoice_number }}</dd>
+					</dl>
+				</div>
+			</header>
+
+			<!-- 2. Bill to and the place of supply -->
+			<section class="parties">
+				<div class="card">
+					<p class="label">Bill to</p>
+					<p class="party-name">{{ customer_name }}</p>
+					<p class="party-lines">
+						{{ customer_address }}<br />
+						{{ customer_country }}<br />
+						GSTIN {{ customer_gstin }}
+						<span class="tbc">To be confirmed by the accountant</span>
+					</p>
+				</div>
+				<div class="card">
+					<p class="label">Supply</p>
+					<p class="party-lines">
+						Place of supply: {{ place_of_supply }}
+						<span class="tbc">To be confirmed by the accountant</span><br />
+						Tax code (SAC): {{ tax_code }}
+						<span class="tbc">To be confirmed by the accountant</span><br />
+						Currency: {{ currency }}
+					</p>
+				</div>
+			</section>
+
+			<!-- 3. Numbered particulars: description, period, rate, amount -->
+			<table class="particulars">
+				<thead>
+					<tr>
+						<th>#</th>
+						<th>Particulars</th>
+						<th class="num">Rate</th>
+						<th class="num">Amount</th>
+					</tr>
+				</thead>
+				<tbody>
+					<!-- One row for each line of the payment -->
+					<tr>
+						<td>{{ line_number }}</td>
+						<td>
+							<div class="item-title">{{ line_description }}</div>
+							<div class="item-period">{{ line_period_from }} to {{ line_period_to }}</div>
+						</td>
+						<td class="num">{{ line_rate }}</td>
+						<td class="num">{{ line_amount }}</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<!-- 4. Totals and the amount in words -->
+			<section class="totals">
+				<div class="words">
+					<p class="label">Amount in words</p>
+					{{ amount_in_words }}
+				</div>
+				<table>
+					<tbody>
+						<tr>
+							<td>Sub total</td>
+							<td>{{ sub_total }}</td>
+						</tr>
+						<!-- The tax split: CGST and SGST, or IGST -->
+						<tr>
+							<td>
+								{{ tax_label }}
+								<span class="tbc">To be confirmed by the accountant</span>
+							</td>
+							<td>{{ tax_amount }}</td>
+						</tr>
+						<tr>
+							<td>Round off</td>
+							<td>{{ round_off }}</td>
+						</tr>
+						<tr class="grand">
+							<td>Total</td>
+							<td>{{ total }}</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<!-- 5. Bank details and remarks -->
+			<section class="foot">
+				<div class="card bank">
+					<p class="label">Bank details</p>
+					<dl>
+						<dt>Account name</dt>
+						<dd>{{ bank_account_name }}</dd>
+						<dt>Account number</dt>
+						<dd>{{ bank_account_number }}</dd>
+						<dt>Bank and branch</dt>
+						<dd>{{ bank_name }}, {{ bank_branch }}</dd>
+						<dt>IFSC</dt>
+						<dd>{{ bank_ifsc }}</dd>
+						<dt>SWIFT (overseas)</dt>
+						<dd>{{ bank_swift }}</dd>
+					</dl>
+				</div>
+				<div class="card">
+					<p class="label">Remarks</p>
+					<p class="party-lines">{{ remarks }}</p>
+					<p class="party-lines">
+						{{ export_wording }}
+						<span class="tbc">To be confirmed by the accountant</span>
+					</p>
+				</div>
+			</section>
+
+			<!-- 6. The computer generated line -->
+			<footer class="generated">This is a computer generated {{ document_title_lower }} and needs no signature.</footer>
+		</main>
+	</body>
+</html>
