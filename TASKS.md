@@ -2515,7 +2515,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Later
 - **Story Points:** 5
 - **Dependencies:** SOS-P1-01
-- **Status:** Not Started
+- **Status:** In Progress
 
 ### SOS-P6-02: Define the plan tiers
 - **Epic:** Billing and subscriptions
