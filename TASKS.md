@@ -2800,7 +2800,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 5
 - **Dependencies:** SOS-P0-08, SOS-P1-14
-- **Status:** Not Started
+- **Status:** In Progress
 
 
 ### SOS-FIX-LISTS: Small fixes to the Site visits, Call queue, Deals, Sellers and list screens
