@@ -87,9 +87,10 @@ class TestAssignmentEvents(NotificationCase):
 		self.assertEqual(self.rows(recipient=email("company_admin")), [])
 
 	def test_a_lead_with_nobody_assigned_or_assigned_to_oneself_notifies_nobody(self):
+		before = {row.name for row in self.rows()}
 		self.make_lead()
 		self.make_lead(who="agent", assigned_to="agent", name="P123 Own")
-		self.assertEqual(self.rows(), [])
+		self.assertEqual([row for row in self.rows() if row.name not in before], [])
 
 	def test_saving_a_lead_without_changing_its_assignee_notifies_nobody(self):
 		lead = self.make_lead(assigned_to="agent")
