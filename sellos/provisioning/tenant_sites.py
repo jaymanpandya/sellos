@@ -155,11 +155,17 @@ def template_sql():
 	return str(path)
 
 
-def create(tenant_id):
+def create(tenant_id, source_sql=None):
+	"""Create a tenant site. With source_sql (a backup's database dump, SOS-P1-14) the site is built from it."""
 	site, db_name = names(tenant_id)
 	args = ["new-site", site, "--db-name", db_name, "--db-root-username", provisioner_user()]
-	template = template_sql()
-	if template:
+	template = None if source_sql else template_sql()
+	if source_sql:
+		source = Path(source_sql).resolve()
+		if not source.is_file():
+			raise TenantSiteError(f"The database dump {source_sql} is not a file.")
+		args += ["--source-sql", str(source)]
+	elif template:
 		print(f"Building {site} {TEMPLATE_NOTE} {template}, not a full install (SOS-SETUP-28).")
 		args += ["--source-sql", template]
 	# The admin password is made inline, so no frame a traceback shows holds it.
