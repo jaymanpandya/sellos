@@ -283,7 +283,7 @@ def _requirements(rng, region, projects, age_days) -> dict:
 	if projects and rng.random() < 0.7:
 		project = rng.choice(projects)
 		project_name, locality = (
-			project["project_name"],
+			project.get("project_name") or project["name"],
 			project.get("locality") or rng.choice(LOCALITIES[region]),
 		)
 	else:
@@ -635,7 +635,9 @@ def generate_leads(rng, region, today, projects, agents, used=None) -> list:
 	kinds = _expand(CONSENT_COUNTS)
 	rng.shuffle(kinds)
 	align_consent_with_stage(stages, kinds)
-	project_names = [p["project_name"] for p in projects] or [f"{LOCALITIES[region][0]} Residency"]
+	project_names = [p.get("project_name") or p["name"] for p in projects] or [
+		f"{LOCALITIES[region][0]} Residency"
+	]
 	leads = []
 	unassigned_left = 8
 	for i, person in enumerate(people):
