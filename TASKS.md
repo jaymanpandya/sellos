@@ -2430,7 +2430,7 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Launch:** Jan 1
 - **Story Points:** 8
 - **Dependencies:** SOS-P4-02, SOS-P3-04, SOS-WA-8
-- **Status:** Not Started
+- **Status:** In Progress
 - **Browser spec:** required
 
 ### SOS-P6-08L: Run one scraper adapter against a real portal
