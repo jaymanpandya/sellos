@@ -3568,3 +3568,247 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Story Points:** 3
 - **Dependencies:** SOS-N04
 - **Status:** Parked
+
+### SOS-GL-1: Write the go live runbook and the production readiness check
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want one runbook and one read only check for go live, so that nobody guesses what production needs. Write `docs/GO_LIVE_RUNBOOK.md` (order of steps, who does each, how to roll back) and a `scripts/preflight.py` that, given a site, reports whether production settings are present: pinned Frappe version, scheduler on, workers running, email settings, webhook secrets set (without printing them), backups present, error reporting set.
+- **Acceptance Criteria:**
+  - The runbook lists every step from an empty server to the Pandya site being used, with the owner and the command of each.
+  - The check prints one line per item, PASS or FAIL with a reason, and never prints a secret.
+  - The check changes nothing on the site.
+- **Test Criteria:** Backend tests of the check against a site with and without each setting, and a test that no secret value appears in its output.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20, because AMP Labs needs it before provisioning.
+- **Owner:** Claude Code
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** none
+- **Status:** Not Started
+
+### SOS-GL-2: Start Meta WhatsApp go live: display name, number, templates and permanent token
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the Meta side of WhatsApp ready, so that SOS-P6-11L and go live are not held by Meta's waiting times. In the Meta business account: add the WhatsApp Business account, register the Pandya number (it must not be on a personal WhatsApp), get the display name approved, create a system user with a permanent access token, subscribe the webhook once staging is live, add a payment method, and submit the templates from SOS-GL-3. Meta's business verification itself is SOS-N23V.
+- **Acceptance Criteria:**
+  - The number is registered and the display name is approved.
+  - A permanent token exists and is stored in the password manager, never in chat.
+  - The templates of SOS-GL-3 are submitted, and each is Approved or has a written reason.
+  - The quality rating and the messaging limit are written down.
+- **Test Criteria:** Verified by Jayman in Meta's WhatsApp Manager.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20 because display name and template approvals can take days. Needs the verified business of SOS-N23V, so start both together.
+- **Owner:** Jayman
+- **Priority:** P6
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** none
+- **Status:** Not Started
+
+### SOS-GL-3: Prepare the WhatsApp template submission pack
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the exact templates the ten flows need, so that they can be submitted to Meta in one go. Read `docs/whatsapp/` and the built flows, and write `docs/whatsapp/TEMPLATES.md`: for every message a flow sends outside the 24 hour window, the template name, category (utility or marketing), language, body text with numbered variables, example values, and which flow sends it.
+- **Acceptance Criteria:**
+  - Every template step in every built flow appears once in the pack.
+  - Each template has name, category, language, body and example values in Meta's format.
+  - No template text promises a return, a price or a legal outcome.
+- **Test Criteria:** A backend test that reads the flows and fails if a template step is missing from the pack.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20.
+- **Owner:** Claude Code
+- **Priority:** P6
+- **Launch:** Later
+- **Story Points:** 2
+- **Dependencies:** SOS-N23
+- **Status:** Not Started
+
+### SOS-GL-4: Run the production services: workers, scheduler, voice agent, restarts and logs
+- **Epic:** Launch readiness
+- **Description:** As the platform team, I want every background part of SellOS running on its own on production, so that alerts, digests, mandate alerts, the provisioning worker and calls keep working after a reboot. Set up supervised processes for web, workers, scheduler, socket server, the provisioning worker and the voice agent audio server (it needs the `websockets` package, which the shared development bench does not have), with log rotation.
+- **Acceptance Criteria:**
+  - Every process restarts by itself after a crash and after a reboot.
+  - The scheduler runs on every company site and the daily digest job fires on a test site.
+  - The voice agent audio server answers over a public HTTPS and WSS address.
+  - Logs rotate and hold no secret.
+- **Test Criteria:** Kill each process and reboot the server on staging, then check each came back and a scheduled job ran.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md: SOS-P0-06D installs the bench but nothing covers the processes around it. Proposed tier Dec 20, because SOS-P5-07L needs the audio server.
+- **Owner:** AMP Labs
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** SOS-P0-06D
+- **Status:** Not Started
+
+### SOS-GL-5: Supply the current CRM export and answer the migration questions
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the current CRM's data handed over, so that the migration can be built from a real file. Export the current CRM (leads, clients, notes and activities, site visits, sellers and their listings, users) as files, remove nothing, and write down: which CRM it is, how many records of each kind, which fields are free text, the user to agent mapping, and what the consent status of imported people should be.
+- **Acceptance Criteria:**
+  - Export files are placed in a private folder outside the repository, never committed.
+  - A one page note names the CRM, the record counts and the user mapping.
+  - The consent status for imported people is decided in writing.
+- **Test Criteria:** Verified by Jayman.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md: no task migrates the current CRM (SOS-P4-10 import of listings is Not Needed; SOS-P1-12 imports bought lists only). Proposed tier Dec 20. The data is personal data.
+- **Owner:** Jayman
+- **Priority:** P1
+- **Launch:** Later
+- **Story Points:** 1
+- **Dependencies:** none
+- **Status:** Not Started
+
+### SOS-GL-6: Build the CRM migration with a dry run report
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the current CRM loaded into SellOS safely, so that Pandya starts with its history. Build an import that maps the export of SOS-GL-5 to Lead, Client, activities, notes, site visits, sellers and listings through the existing CRM functions (duplicate matching of SOS-P1-16, sources of SOS-P1-20, masking, change tracking). It has a dry run that writes nothing and reports counts, rejects and duplicates, and a real run that can be repeated without duplicating anything.
+- **Acceptance Criteria:**
+  - A dry run prints counts per record kind, rows rejected with the reason, and duplicates found, and writes nothing.
+  - A second real run changes nothing.
+  - Imported people take the consent status Jayman decided in SOS-GL-5, and nothing is deleted.
+  - A reconciliation report compares source counts with loaded counts.
+- **Test Criteria:** Backend tests with a synthetic export (fake phones from `sellos.tests.phones`): dry run writes nothing, a real run twice changes nothing, rejects are reported, counts reconcile.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20. Touches personal data and the consent status, so stop and ask Jayman if anything is unclear (CLAUDE.md).
+- **Owner:** Claude Code
+- **Priority:** P1
+- **Launch:** Later
+- **Story Points:** 5
+- **Dependencies:** SOS-GL-5
+- **Status:** Not Started
+
+### SOS-GL-7: Domain for the Pandya company and the website: DNS, SSL and cross site calls
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want Pandya to use its own address if it wants one, and its WordPress site to reach SellOS safely. Decide the address of the Pandya company site (the subdomain of SOS-P0-05D, or a Pandya domain such as a crm name), add the DNS record and certificate if it is a Pandya domain, and allow the Pandya website's address to call the intake and listings endpoints.
+- **Acceptance Criteria:**
+  - The chosen address opens the Pandya site over HTTPS with a valid certificate and renewal.
+  - The website's address can call the intake and listings endpoints, and no other address can.
+  - Both are recorded in the runbook.
+- **Test Criteria:** Open the address in a browser and call the endpoints from the website's address and from another address.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Dec 20. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Dec 20.
+- **Owner:** AMP Labs, Jayman
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 2
+- **Dependencies:** SOS-P0-05D
+- **Status:** Not Started
+
+### SOS-GL-8: Error reporting without personal data
+- **Epic:** Launch readiness
+- **Description:** As the platform team, I want unhandled errors on every company site sent to one place, so that we hear about a crash before a user does. Add an error reporter that sends the error type, the method name, the site name and a request id, and strips phone numbers, emails, names and message text. AMP Labs picks and sets up the destination (a hosted service or a self hosted one) and enters its address as an environment variable.
+- **Acceptance Criteria:**
+  - An unhandled error on a test site reaches the destination within a minute.
+  - No phone number, email, name or message text appears in the report.
+  - With no address set, nothing is sent and nothing fails.
+- **Test Criteria:** Backend tests that raise an error carrying a fake phone and email and check the outgoing payload holds neither.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Touches personal data, so stop and ask Jayman if anything is unclear. The shared bench gets no new package, so use the standard library.
+- **Owner:** Claude Code, AMP Labs
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** SOS-P0-06D
+- **Status:** Not Started
+
+### SOS-GL-9: Offsite encrypted backup copy and a restore drill you watch
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the backups to survive the loss of the DigitalOcean account's bucket, so that no company's data depends on one place. Copy each night's backups, encrypted, to a second provider or region, write the recovery point (how much data may be lost) and recovery time (how long a restore takes), and watch one restore of the Pandya site from the offsite copy.
+- **Acceptance Criteria:**
+  - Each night's backup exists in a second place and is encrypted, and the decryption key is held in the password manager by two people.
+  - The restore from the offsite copy is done once with Jayman watching, and the time is written down.
+  - The recovery point and recovery time are written in the runbook.
+- **Test Criteria:** Restore the Pandya site from the offsite copy on staging and compare record counts.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md: SOS-P1-14D covers one Spaces bucket only. Proposed tier Jan 1.
+- **Owner:** AMP Labs, Jayman
+- **Priority:** P1
+- **Launch:** Later
+- **Story Points:** 2
+- **Dependencies:** SOS-P1-14D
+- **Status:** Not Started
+
+### SOS-GL-10: Write the user guides and in app help for each role
+- **Epic:** Launch readiness
+- **Description:** As an Agent, a Sales Manager or a Company Admin, I want a short guide for my own day, so that I can start without a call. Write `docs/guides/` with one page per role (Company Admin, Sales Manager, Agent, Channel Partner, Client) from the screens that exist, with screenshots taken from the demo, and a one page quick start for the caller. Link them from the What's new page.
+- **Acceptance Criteria:**
+  - One guide per role, each under two pages, covering only screens that exist and work.
+  - Every screen named in a guide opens in the demo.
+  - The caller's quick start explains the consent warning and the 022 number purposes.
+- **Test Criteria:** A test that every route named in the guides exists in `frontend/src/router.js`.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Write no hyphens in prose.
+- **Owner:** Claude Code
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** none
+- **Status:** Not Started
+
+### SOS-GL-11: Staging rehearsal of the migration, then the production cutover
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the migration rehearsed before the real one, so that go live day has no surprises. Run the migration of SOS-GL-6 on a staging copy of the Pandya site, have two agents check their own leads against the old CRM, fix what they find, then run it on production in a freeze window and stop using the old CRM for new entries.
+- **Acceptance Criteria:**
+  - The staging run reconciles and two agents confirm their own leads match.
+  - The production run reconciles with the source counts.
+  - A backup was taken just before the production run and its restore is known to work.
+  - The old CRM is read only from the cutover.
+- **Test Criteria:** The reconciliation report of each run is stored with the runbook.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
+- **Owner:** AMP Labs, Jayman
+- **Priority:** P1
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** SOS-GL-6, SOS-P1-11, SOS-GL-9
+- **Status:** Not Started
+
+### SOS-GL-12: Train the Pandya team and run the first two weeks of support
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want every Pandya user trained and supported through the first two weeks, so that the team uses SellOS and not the old CRM. Invite every user, run one session per role using the guides of SOS-GL-10, name one person who answers questions, and keep an issue log.
+- **Acceptance Criteria:**
+  - Every user has signed in at least once.
+  - One session per role is held and its attendees are listed.
+  - An issue log exists, and each issue is triaged within a day.
+- **Test Criteria:** Verified by Jayman from the sign in list and the issue log.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1; the two weeks run past 1 January.
+- **Owner:** Jayman
+- **Priority:** P2
+- **Launch:** Later
+- **Story Points:** 3
+- **Dependencies:** SOS-GL-10, SOS-P1-11
+- **Status:** Not Started
+
+### SOS-GL-13: Incident and on call runbook
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want to know who acts when the site is down, so that Pandya is never left waiting. Name an on call person and a backup for the first month, write what to check first, how to roll back (`docs/DEPLOYMENT.md`), how to restore, who to tell, and how to write the after action note.
+- **Acceptance Criteria:**
+  - Two named people, with a phone number each, are on call for January.
+  - The runbook has the first five checks and the rollback and restore steps.
+  - One alert from SOS-P0-12 was followed through the runbook as a drill.
+- **Test Criteria:** Verified by Jayman from the drill.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
+- **Owner:** Jayman, AMP Labs
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 1
+- **Dependencies:** SOS-P0-12
+- **Status:** Not Started
+
+### SOS-GL-14: Data protection basics for Pandya: notice, retention and breach steps
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want the basic data protection papers for Pandya's own use, so that the team knows what to promise and what to do if data leaks. Counsel reviews the privacy notice shown with the website forms, a retention rule for leads and call recordings, and a breach response page (who is told, within what time). Counsel's review of the consent wording itself was moved to after launch (SOS-P1-10), so this covers only these three papers.
+- **Acceptance Criteria:**
+  - A privacy notice text is approved and shown beside the forms.
+  - A retention rule for leads and recordings is written.
+  - A breach response page names who is told and when.
+- **Test Criteria:** Verified by Jayman with Counsel's written approval.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1. Counsel's work.
+- **Owner:** Jayman, Counsel
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 2
+- **Dependencies:** none
+- **Status:** Not Started
+
+### SOS-GL-15: Go or no go meeting and the cutover day plan with rollback
+- **Epic:** Launch readiness
+- **Description:** As Jayman, I want a go or no go decision made on a checklist, so that 1 January is a plan and not a hope. Meet on about 29 December with the launch regression report (SOS-REG-L), the preflight check (SOS-GL-1), the migration reconciliation and the open issue list, decide go or no go, and write the cutover day plan with times, owners and the rollback trigger.
+- **Acceptance Criteria:**
+  - The decision and its reasons are recorded.
+  - The cutover day plan lists every step with a time and an owner.
+  - The rollback trigger is stated in numbers (for example the site is down for 15 minutes).
+- **Test Criteria:** Verified by the recorded decision.
+- **Notes:** PROPOSED by Claude Code on 4 December 2026, not approved. Jayman: to approve, change the Launch line to the proposed tier below; to drop it, delete this block. Launch is Later until then, so the loop never picks it. Proposed launch tier: Jan 1. Gap found while writing docs/LAUNCH_CHECKLIST.md. Proposed tier Jan 1.
+- **Owner:** Jayman
+- **Priority:** P0
+- **Launch:** Later
+- **Story Points:** 2
+- **Dependencies:** SOS-GL-11, SOS-GL-12, SOS-GL-13
+- **Status:** Not Started
