@@ -1,0 +1,111 @@
+{
+ "actions": [],
+ "autoname": "field:code",
+ "creation": "2026-12-04 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "code",
+  "enabled",
+  "discount_type",
+  "value",
+  "expires_on",
+  "redemption_limit",
+  "redeemed",
+  "cycles",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "label": "Code",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "discount_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Percent\nFixed amount",
+   "default": "Percent",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Value",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "A percent from 0 to 100, or an amount in rupees."
+  },
+  {
+   "fieldname": "expires_on",
+   "fieldtype": "Date",
+   "label": "Expires on"
+  },
+  {
+   "fieldname": "redemption_limit",
+   "fieldtype": "Int",
+   "label": "Redemption limit",
+   "description": "0 means no limit.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "redeemed",
+   "fieldtype": "Int",
+   "label": "Times redeemed",
+   "read_only": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "cycles",
+   "fieldtype": "Int",
+   "label": "Billing cycles",
+   "description": "How many billing cycles the discount lasts. 0 means every cycle.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Coupon",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Platform Admin",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "export": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

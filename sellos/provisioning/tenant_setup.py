@@ -22,7 +22,7 @@ def _check_site(tenant_id):
 		raise RuntimeError(f"This step belongs to {site}, not {frappe.local.site}.")
 
 
-def configure(tenant_id, company_name, admin_email, admin_name=None, plan=None, max_users=0):
+def configure(tenant_id, company_name, admin_email, admin_name=None, plan=None, max_users=0, limits=None):
 	"""Roles, company name, the Company Admin user and the plan limits. Printed back as one JSON line."""
 	from frappe.installer import update_site_config
 
@@ -61,7 +61,9 @@ def configure(tenant_id, company_name, admin_email, admin_name=None, plan=None, 
 	finally:
 		frappe.flags.in_install = previous
 
-	update_site_config(LIMITS_KEY, {"plan": plan or "", "max_users": int(max_users or 0)})
+	# SOS-P6-01: every other plan limit (listings, projects, ...) is written the same way as max_users.
+	extra = {str(k): int(v or 0) for k, v in (limits or {}).items()}
+	update_site_config(LIMITS_KEY, {**extra, "plan": plan or "", "max_users": int(max_users or 0)})
 	frappe.db.commit()  # nosemgrep  bench execute commits too; the read back below must see it
 	return report(tenant_id, admin_email)
 

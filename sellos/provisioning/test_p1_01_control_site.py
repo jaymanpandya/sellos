@@ -188,6 +188,10 @@ class TestControlRecords(IntegrationTestCase):
 	def test_a_plan_is_made_and_a_tenant_may_not_use_a_switched_off_plan(self):
 		frappe.get_doc({"doctype": "Plan", "plan_name": "P101 Trial", "max_users": 5}).insert()
 		self.assertEqual(self.tenant(plan="P101 Trial").plan, "P101 Trial")
+		# SOS-P6-01: the stub fields keep their names; a new limit is empty (no limit) on an old plan
+		fields = {f.fieldname for f in frappe.get_meta("Plan").fields}
+		self.assertTrue({"plan_name", "enabled", "max_users"} <= fields)
+		self.assertEqual(frappe.get_doc("Plan", "P101 Trial").max_listings, 0)
 		frappe.get_doc({"doctype": "Plan", "plan_name": "P101 Old", "enabled": 0}).insert()
 		with self.assertRaises(frappe.ValidationError):
 			self.tenant("p101second", plan="P101 Old")

@@ -189,14 +189,20 @@ class TestWorkerQueue(WorkerCase):
 					"admin": kwargs["admin_email"],
 					"admin_enabled": True,
 					"admin_roles": ["SellOS Company Admin"],
-					"limits": {"plan": kwargs["plan"] or "", "max_users": kwargs["max_users"]},
+					"limits": {
+						**kwargs.get("limits", {}),
+						"plan": kwargs["plan"] or "",
+						"max_users": kwargs["max_users"],
+					},
 				}
 			)
 		return tenant_setup.RESULT_MARK + json.dumps({"path": "/update-password?key=abc123"})
 
 	def test_a_queued_job_becomes_a_ready_tenant_and_the_admin_is_emailed(self):
 		self.fake_steps()
-		frappe.get_doc({"doctype": "Plan", "plan_name": "P102 Small", "max_users": 7}).insert()
+		frappe.get_doc(
+			{"doctype": "Plan", "plan_name": "P102 Small", "max_users": 7, "max_listings": 40}
+		).insert()
 		frappe.db.commit()  # nosemgrep
 		job_name = make_tenant("p102fakea", plan="P102 Small")
 		job = work_until_done(job_name)
@@ -205,6 +211,9 @@ class TestWorkerQueue(WorkerCase):
 		self.assertEqual(frappe.db.get_value("Tenant", "p102fakea", "status"), "Active")
 		self.assertEqual(self.created, ["p102fakea"])
 		self.assertEqual((self.configured["plan"], self.configured["max_users"]), ("P102 Small", 7))
+		# SOS-P6-01: every other limit goes through the same call
+		self.assertEqual(self.configured["limits"]["max_listings"], 40)
+		self.assertEqual(self.configured["limits"]["max_projects"], 0)
 		queued = frappe.get_all(
 			"Email Queue", filters={"reference_name": job_name}, fields=["name", "message"], limit=1
 		)
@@ -405,7 +414,9 @@ class TestRealProvisioning(WorkerCase):
 		"""SOS-SETUP-28: the one real provisioning test. Every other test site in CI is built from
 		the template dump, and this one goes through Frappe's full install, so that path is covered on
 		every run. sellos/provisioning/test_tenant_template.py checks there is exactly one."""
-		frappe.get_doc({"doctype": "Plan", "plan_name": "P102 Real", "max_users": 3}).insert()
+		frappe.get_doc(
+			{"doctype": "Plan", "plan_name": "P102 Real", "max_users": 3, "max_listings": 12}
+		).insert()
 		make_tenant("p102plan", plan="P102 Real")
 		frappe.db.commit()  # nosemgrep
 		with full_install(), templates_used() as used:
@@ -413,7 +424,9 @@ class TestRealProvisioning(WorkerCase):
 		self.assertEqual(job.status, "Active", job.log)
 		self.assertEqual(used, [None])  # one site, made with Frappe's full install
 		_site, info = self.read_back("p102plan")
-		self.assertEqual(info["limits"], {"plan": "P102 Real", "max_users": 3})
+		self.assertEqual(info["limits"]["plan"], "P102 Real")
+		self.assertEqual(info["limits"]["max_users"], 3)
+		self.assertEqual(info["limits"]["max_listings"], 12)  # SOS-P6-01
 
 	def test_a_worker_killed_during_a_job_is_recovered(self):
 		tenant_id = "p102kill"

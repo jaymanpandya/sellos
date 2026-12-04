@@ -37,6 +37,7 @@ from frappe.utils import add_to_date, cint, now_datetime
 
 from sellos.provisioning import site_script, status, tenant_setup, tenant_sites
 from sellos.provisioning.credentials import PASSWORD_ENV, ProvisionerPasswordMissing
+from sellos.sellos.doctype.plan import plan as plan_limits
 
 MAX_ATTEMPTS = 3
 RETRY_DELAY = 30  # seconds between a failure and the next try
@@ -237,9 +238,12 @@ def _provision(job_name, log):
 			site_script._site_command(site, "install-app", site_script.APP)
 		log.step(STEP_APP)
 		plan = (
-			frappe.db.get_value("Plan", tenant.plan, ["plan_name", "max_users"], as_dict=True)
+			frappe.db.get_value("Plan", tenant.plan, ["plan_name", *plan_limits.LIMIT_FIELDS], as_dict=True)
 			if tenant.plan
 			else None
+		)
+		other_limits = (
+			{k: v for k, v in plan_limits.limits_of(plan).items() if k != "max_users"} if plan else {}
 		)
 		with _captured(log):
 			info = _tenant_command(
@@ -251,6 +255,7 @@ def _provision(job_name, log):
 				admin_name=tenant.admin_name,
 				plan=plan.plan_name if plan else None,
 				max_users=cint(plan.max_users) if plan else 0,
+				limits=other_limits,
 			)
 		if (
 			info["admin"] != tenant.admin_email

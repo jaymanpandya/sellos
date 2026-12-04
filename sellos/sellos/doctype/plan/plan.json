@@ -7,8 +7,17 @@
  "field_order": [
   "plan_name",
   "enabled",
+  "description",
+  "section_limits",
   "max_users",
-  "description"
+  "max_listings",
+  "max_projects",
+  "max_leads",
+  "max_storage_mb",
+  "section_prices",
+  "currency",
+  "monthly_price",
+  "yearly_price"
  ],
  "fields": [
   {
@@ -30,13 +39,72 @@
    "fieldname": "max_users",
    "fieldtype": "Int",
    "label": "Most users",
-   "description": "0 means no limit. A stub: the plan tiers arrive with P6.02.",
+   "description": "0 means no limit.",
    "in_list_view": 1
   },
   {
    "fieldname": "description",
    "fieldtype": "Small Text",
    "label": "Description"
+  },
+  {
+   "fieldname": "section_limits",
+   "fieldtype": "Section Break",
+   "label": "Limits"
+  },
+  {
+   "fieldname": "max_listings",
+   "fieldtype": "Int",
+   "label": "Most listings",
+   "description": "0 means no limit.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "max_projects",
+   "fieldtype": "Int",
+   "label": "Most projects",
+   "description": "0 means no limit.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "max_leads",
+   "fieldtype": "Int",
+   "label": "Most leads",
+   "description": "0 means no limit.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "max_storage_mb",
+   "fieldtype": "Int",
+   "label": "Most storage (MB)",
+   "description": "0 means no limit.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "section_prices",
+   "fieldtype": "Section Break",
+   "label": "Prices"
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "default": "INR"
+  },
+  {
+   "fieldname": "monthly_price",
+   "fieldtype": "Currency",
+   "label": "Monthly price",
+   "options": "currency",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "yearly_price",
+   "fieldtype": "Currency",
+   "label": "Yearly price",
+   "options": "currency",
+   "non_negative": 1
   }
  ],
  "index_web_pages_for_search": 0,

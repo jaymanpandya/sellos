@@ -693,7 +693,16 @@ def remove_control_records():
 	The app never deletes them, so this goes to the tables. A spec that creates tenants runs it in its
 	before and after hooks, so no tenant stays behind for the backend tests that run next.
 	"""
-	for doctype in ("Company Usage", "Provisioning Job", "Tenant", "Plan"):
+	for doctype in (
+		"Company Usage",
+		"Payment",
+		"Invoice",
+		"Subscription",
+		"Coupon",
+		"Provisioning Job",
+		"Tenant",
+		"Plan",
+	):
 		frappe.db.delete("Version", {"ref_doctype": doctype})
 		frappe.db.delete(doctype)
 	frappe.db.commit()  # nosemgrep
