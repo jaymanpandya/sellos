@@ -1,0 +1,77 @@
+{
+	"story": "story02",
+	"title": "Story 2: a buyer enquires and is called",
+	"site": "demoalpha",
+	"covers": [
+		"SOS-P2-08-1",
+		"SOS-P2-08-3",
+		"SOS-P1-19-3",
+		"SOS-P2-07-3"
+	],
+	"partial": [
+		"SOS-P2-08-4",
+		"SOS-P1-23-1",
+		"SOS-P1-23-2",
+		"SOS-P1-26-1",
+		"SOS-P1-26-2",
+		"SOS-P1-26-4",
+		"SOS-P2-07-4",
+		"SOS-P1-25-4",
+		"SOS-P1-25-6"
+	],
+	"acts": [
+		{
+			"role": "guest",
+			"who": "{buyer}"
+		},
+		{
+			"role": "company_admin",
+			"who": "Skyline Admin"
+		},
+		{
+			"role": "agent",
+			"who": "Asha"
+		},
+		{
+			"role": "sales_manager",
+			"who": "Skyline Sales Manager"
+		}
+	],
+	"captions": {
+		"g_open": "{buyer} sees an enquiry link on the Skyline Realty website and opens it.",
+		"g_wording": "Before anything is sent, the page says how Skyline Realty may contact {buyer}.",
+		"g_fill": "{buyer} types a name and a phone number.",
+		"g_send": "{buyer} sends the form.",
+		"g_thanks": "{buyer} gets a thank you and a reference code.",
+		"g_not_known": "The page must not say whether {buyer} was already known to the company.",
+		"g_badkey": "A copy of the link with a wrong key is refused with one plain line, and no lead is made.",
+		"signin": "{who} signs in as {role}.",
+		"a_leads": "{who} opens Leads to look for the new enquiry.",
+		"a_search": "{who} searches for {buyer}.",
+		"a_row": "The new lead is on the New stage. {who} opens it.",
+		"a_consent": "The consent shows as Consented, as an Inquiry record that expires in 7 days.",
+		"a_timeline": "The timeline says the enquiry page sent it, and the stage is still New.",
+		"a_pick": "Back in the list, {who} ticks the lead to give it to an agent.",
+		"a_agent": "{who} chooses Asha Agent to take the lead.",
+		"a_reassign": "{who} gives the selected lead to Asha Agent.",
+		"a_done": "The reassignment is done.",
+		"a_log": "The assignment log records the move: Bulk, nobody to Asha Agent.",
+		"b_today": "Asha opens the day. New leads lists {buyer}.",
+		"b_masked": "Asha clicks Call on the row. The number is masked, never shown in full.",
+		"b_bell": "The bell has a notice for {buyer}. Asha opens it.",
+		"b_lead": "The lead opens from the notice. Asha clicks Call.",
+		"b_dialog": "The call window shows Consented and no warning, before anything is dialled.",
+		"b_start": "Asha starts the call. Asha's own phone rings first.",
+		"b_answer": "Asha answers, and the provider connects {buyer}.",
+		"b_hangup": "The call ends after 42 seconds. The window asks how it went, and will not close without an outcome.",
+		"b_outcome": "Asha records Call back later with a note.",
+		"b_follow": "A follow up date is required for this outcome. Asha picks tomorrow at 11 am.",
+		"b_saved": "The outcome and the note are on the lead's timeline.",
+		"b_visit": "Asha books a site visit for tomorrow, and the lead moves to Site visit booked.",
+		"b_visit_done": "The visit is on the timeline as Not confirmed, with Asha named.",
+		"c_today": "The Sales Manager's day is the team's day, grouped by agent.",
+		"c_group": "Each list is grouped by agent. Asha's work is under Asha's name, with a count beside it.",
+		"c_visits": "Site visits shows the team's visits, and tomorrow's list holds {buyer}'s visit.",
+		"c_must": "The Sales Manager must not see company settings. Users, Telephony and Channel partners are not in the navigation."
+	}
+}

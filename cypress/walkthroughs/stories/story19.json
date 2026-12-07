@@ -1,0 +1,146 @@
+{
+	"story": "story19",
+	"title": "Story 19: who sees what, ten addresses typed by seven people",
+	"site": "demoalpha",
+	"covers": [
+		"SOS-P0-10-7",
+		"SOS-P0-10-10",
+		"SOS-P1-06A-3",
+		"SOS-P1-01-5",
+		"SOS-P5-03-4",
+		"SOS-P7-01-5"
+	],
+	"partial": [
+		"SOS-P1-01-4"
+	],
+	"acts": [
+		{
+			"role": "guest",
+			"who": "A visitor"
+		},
+		{
+			"role": "client",
+			"who": "Dev"
+		},
+		{
+			"role": "channel_partner",
+			"who": "Chitra"
+		},
+		{
+			"role": "agent",
+			"who": "Asha"
+		},
+		{
+			"role": "sales_manager",
+			"who": "Skyline Sales Manager"
+		},
+		{
+			"role": "company_admin",
+			"who": "Skyline Admin"
+		},
+		{
+			"role": "platform_admin",
+			"who": "Demo Platform Admin"
+		}
+	],
+	"addresses": [
+		{
+			"key": "leads",
+			"path": "/sellos/crm/leads",
+			"name": "the company's Leads",
+			"marker": "leads-page"
+		},
+		{
+			"key": "users",
+			"path": "/sellos/company/users",
+			"name": "Users",
+			"marker": "users-page"
+		},
+		{
+			"key": "telephony",
+			"path": "/sellos/company/telephony",
+			"name": "Telephony",
+			"marker": "telephony-page"
+		},
+		{
+			"key": "partners",
+			"path": "/sellos/company/partners",
+			"name": "Channel partners",
+			"marker": "partners-page"
+		},
+		{
+			"key": "partner_leads",
+			"path": "/sellos/partner/leads",
+			"name": "the partner's Leads",
+			"marker": "leads-page"
+		},
+		{
+			"key": "partner_results",
+			"path": "/sellos/partner/reports",
+			"name": "Your results",
+			"marker": "partner-reports-page"
+		},
+		{
+			"key": "team_report",
+			"path": "/sellos/reports/team",
+			"name": "the Team report",
+			"marker": "teamreport-page"
+		},
+		{
+			"key": "shortlists",
+			"path": "/sellos/client/shortlists",
+			"name": "Shortlists",
+			"marker": "client-shortlists-page"
+		},
+		{
+			"key": "companies",
+			"path": "/sellos/control/tenants",
+			"name": "Companies",
+			"marker": "tenants-page"
+		},
+		{
+			"key": "desk",
+			"path": "/desk",
+			"name": "the Frappe desk",
+			"marker": ""
+		}
+	],
+	"opens": {
+		"guest": [],
+		"client": [
+			"shortlists"
+		],
+		"channel_partner": [
+			"partner_leads",
+			"partner_results"
+		],
+		"agent": [
+			"leads"
+		],
+		"sales_manager": [
+			"leads",
+			"team_report"
+		],
+		"company_admin": [
+			"leads",
+			"users",
+			"telephony",
+			"partners",
+			"team_report"
+		],
+		"platform_admin": [
+			"companies",
+			"desk"
+		]
+	},
+	"captions": {
+		"signin": "{who} signs in as {role}.",
+		"intro": "{who} will type the same ten addresses into the browser, one after another.",
+		"opens": "{name} opens for {who}.",
+		"refused": "{who} must not see {name}. The page says they do not have access.",
+		"login": "{who} must not see {name}. The sign in page opens instead.",
+		"desk_home": "{who} must not see the Frappe desk. The app opens instead.",
+		"desk_opens": "The Frappe desk opens for {who}, because the Platform Admin runs the control site from it.",
+		"done": "{who} has tried all ten addresses."
+	}
+}

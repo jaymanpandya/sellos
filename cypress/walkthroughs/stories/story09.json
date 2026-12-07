@@ -1,0 +1,93 @@
+{
+	"story": "story09",
+	"title": "Story 9: a partner from invite to protected lead",
+	"site": "demoalpha",
+	"covers": [
+		"SOS-P7-01-1",
+		"SOS-P7-01-5",
+		"SOS-P7-02-1",
+		"SOS-P7-02-2",
+		"SOS-P5-03-3",
+		"SOS-P5-03-4"
+	],
+	"partial": [
+		"SOS-P7-01-2",
+		"SOS-P7-01-4",
+		"SOS-P7-02-3",
+		"SOS-P7-02-6",
+		"SOS-P7-03-2",
+		"SOS-P7-03-4",
+		"SOS-P5-03-1"
+	],
+	"acts": [
+		{
+			"role": "company_admin",
+			"who": "Skyline Admin"
+		},
+		{
+			"role": "channel_partner",
+			"who": "{partner}"
+		},
+		{
+			"role": "company_admin",
+			"who": "Skyline Admin"
+		},
+		{
+			"role": "channel_partner",
+			"who": "{partner}"
+		},
+		{
+			"role": "company_admin",
+			"who": "Skyline Admin"
+		},
+		{
+			"role": "channel_partner",
+			"who": "{partner}"
+		},
+		{
+			"role": "agent",
+			"who": "Asha"
+		}
+	],
+	"captions": {
+		"signin": "{who} signs in as {role}.",
+		"a_partners": "{who} opens Channel partners to invite a new firm.",
+		"a_fill": "{who} types the firm {firm}, the contact person {partner} and an email address.",
+		"a_invite": "{who} clicks Invite firm.",
+		"a_invited": "The firm joins the list as Invited with its own partner code, and there is no Approve button yet.",
+		"a_mail": "The invitation email carries a link to set a password. This demo sends no email, so the walkthrough sets the password for {partner}.",
+		"p_try": "{partner} lands on Home and tries Leads. Until the firm is approved, the app sends {partner} to Your firm.",
+		"p_firm": "Your firm says the firm is Invited and what is still needed. The company approves the firm before any lead can be registered.",
+		"p_must": "{partner} must not see any lead or any inventory from here.",
+		"p_fill": "{partner} types a phone number, the RERA number and the PAN. Only the company will see the PAN.",
+		"p_file": "{partner} attaches the signed agreement.",
+		"p_save": "{partner} saves the details.",
+		"p_pending": "The firm is now Pending approval, waiting for the company.",
+		"a_pending": "{firm} is waiting in the list as Pending approval, with its details and its signed agreement.",
+		"a_approve": "{who} clicks Approve.",
+		"a_approved": "The firm is Approved, and its status log holds the move from Pending approval.",
+		"a_shares": "{who} opens Share with partners to give {firm} a project.",
+		"a_share_pick": "{who} chooses the project {project} and the firm {firm}.",
+		"a_share": "{who} clicks Share.",
+		"a_shared": "The share is listed as Active for {firm}.",
+		"p_shared": "{partner} opens Shared projects. {project} is there, and none of the projects that were not shared with this firm.",
+		"p_register": "{partner} opens Register a buyer, reads the consent wording and types the buyer {buyer} and a phone number.",
+		"p_agreed": "{partner} ticks that the buyer agreed, and clicks Register buyer.",
+		"p_registered": "The buyer is Registered, and the phone is masked, never shown in full.",
+		"p_dup": "{partner} now tries a buyer the company already has.",
+		"p_dup_result": "The answer is one plain line: not accepted. It names nobody.",
+		"p_dup_must": "The page must not show who registered that buyer, the buyer's agent or their stage.",
+		"a_regs": "{who} opens Partner registrations. {buyer} is waiting, with the full phone and the firm.",
+		"a_reg_approve": "{who} clicks Approve on the registration.",
+		"a_reg_approved": "The buyer is Approved and Protected for the number of days the company set.",
+		"a_assign": "{who} gives the protected lead to Asha, so the lead is worked.",
+		"p_protected": "{partner} sees the registration is Protected in the firm's name, with the date.",
+		"p_results": "{partner} opens Your results. The page says Your own records only, and counts the firm's leads.",
+		"p_not_live": "Deals and Commission statements say Not live yet. Nothing is invented.",
+		"p_must_regs": "{partner} must not see the company's Partner registrations.",
+		"g_leads": "Asha opens Leads. {buyer} is there, from the Channel partner source.",
+		"g_masked": "Asha sees the phone masked. Only the Company Admin sees it in full.",
+		"g_must_partners": "Asha must not see Channel partners.",
+		"g_must_results": "Asha must not see the partner results page, and no figure is shown."
+	}
+}
