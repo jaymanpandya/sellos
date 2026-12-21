@@ -79,6 +79,11 @@ export const ROUTE_GATES = {
 	"not-found": [],
 };
 
+// The partner pages whose methods refuse a partner unless their firm is Approved (sellos/access/partner_registrations.py
+// `_approved_partner`, sellos/inventory/partner_shares.py `_approved_firm`). Unlike the other partner pages, a login with
+// no firm at all is refused here too, so the router does not let it in (it would show the frame and a refusal).
+export const APPROVED_FIRM_ROUTES = new Set(["partner-register", "partner-shared"]);
+
 // Does a user holding these roles pass the gate? Every method of the gate must allow one of the roles. A
 // method the matrix does not list is refused, so a mistyped gate fails closed.
 export function gateAllows(methodRoles, gate, roles) {

@@ -3,8 +3,8 @@ import { createRouter, createWebHistory } from "vue-router";
 import { base, session } from "./session";
 import { inAreas, personaFor, routeArea } from "./personas";
 import { METHOD_ROLES } from "./routeAccess";
-import { ROUTE_GATES, gateAllows } from "./routeGates";
-import { loadPartnerState, partnerMayWork } from "./partnerState";
+import { APPROVED_FIRM_ROUTES, ROUTE_GATES, gateAllows } from "./routeGates";
+import { loadPartnerState, partnerMayWork, partnerState } from "./partnerState";
 import { setPageTitle } from "./shell";
 
 const HomePage = () => import("./pages/HomePage.vue");
@@ -553,6 +553,9 @@ export function createAppRouter() {
 		) {
 			await loadPartnerState(true);
 			if (!partnerMayWork()) return { name: "partner-firm" };
+			// SOS-AGENT-1: some partner pages need an Approved firm, and a login with no firm is refused there.
+			if (APPROVED_FIRM_ROUTES.has(to.name) && partnerState.status !== "Approved")
+				return { name: "no-access" };
 		}
 		return true;
 	});
