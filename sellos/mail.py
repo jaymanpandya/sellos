@@ -123,9 +123,11 @@ def _save(account) -> None:
 	"""Save the account, or leave nothing behind and raise one plain message. Frappe logs in to the SMTP host when
 	an outgoing account is saved; whatever it says, it may hold the password, so none of it is passed on."""
 	frappe.db.savepoint("sellos_mail")
-	previous = frappe.local.flags.in_test
+	previous = (frappe.local.flags.in_test, frappe.in_test)
 	if _capture(account.smtp_server):
-		frappe.local.flags.in_test = True  # Frappe then skips the SMTP login
+		# Frappe then skips the SMTP login. Frappe 16 reads the module flag, older code the local one.
+		frappe.local.flags.in_test = True
+		frappe.in_test = True
 	try:
 		account.flags.ignore_permissions = True
 		account.save()
@@ -137,7 +139,7 @@ def _save(account) -> None:
 			frappe.ValidationError,
 		)
 	finally:
-		frappe.local.flags.in_test = previous
+		frappe.local.flags.in_test, frappe.in_test = previous
 	frappe.clear_document_cache("Email Account", ACCOUNT)
 
 

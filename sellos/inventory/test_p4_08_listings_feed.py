@@ -226,9 +226,9 @@ class TestLimitsPagesCacheAndCookies(FeedCase):
 
 	def test_it_is_a_get_only_guest_method_with_every_check_declared(self):
 		self.assertIn(listings_feed.published_listings, frappe.guest_methods)
-		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func[listings_feed.published_listings], ["GET"]
-		)
+		# Frappe adds QUERY (a safe read method) next to GET; nothing that writes may be allowed.
+		allowed = set(frappe.allowed_http_methods_for_whitelisted_func[listings_feed.published_listings])
+		self.assertEqual(allowed - {"QUERY"}, {"GET"})
 		self.assertTrue(public_listings.is_public_listings(METHOD))
 		self.assertFalse(public_listings.is_public_listings("sellos.inventory.listings.save_listing"))
 
