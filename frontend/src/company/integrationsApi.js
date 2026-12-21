@@ -13,4 +13,5 @@ export const integrationsApi = {
 	list: () => call("list_integrations"),
 	save: (provider, values) => call("save_integration", { provider, values }),
 	check: (provider) => call("check_integration", { provider }),
+	sendTestEmail: () => call("send_test_email"),
 };

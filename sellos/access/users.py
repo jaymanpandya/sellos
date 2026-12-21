@@ -186,6 +186,7 @@ def _state() -> dict:
 		"users": _list(),
 		"roles": GRANTABLE_ROLES,
 		"mail_ready": mail_ready(),
+		"mail_reason": mail.state_reason(),
 		"max_users": _max_users(),
 	}
 
@@ -222,27 +223,24 @@ def mail_ready() -> bool:
 	return mail.mail_state() == mail.READY
 
 
-def _send_invitation(user) -> bool:
-	"""Email the user a link to set a password. False when this site can not send mail yet."""
+def _send_invitation(user) -> tuple[bool, str]:
+	"""Email the user a link to set a password. (True, "") only when the message really left (SOS-INT-3: the Email
+	Queue row is read after sending); otherwise (False, a plain reason with no secret in it)."""
 	if not mail_ready():
-		return False
+		return False, mail.state_reason()
 	link = user._reset_password()
 	company = frappe.db.get_single_value("SellOS Settings", "company_name") or "SellOS"
 	message = _(
 		"Hello {0},<br><br>You have been invited to {1} on SellOS. Open this link to set your password "
 		"and sign in:<br><br><a href='{2}'>{2}</a><br><br>If you were not expecting this, ignore this email."
 	).format(frappe.utils.escape_html(user.first_name or "there"), frappe.utils.escape_html(company), link)
-	try:
-		mail.send_mail(
-			recipients=[user.email],
-			subject=_("You are invited to {0} on SellOS").format(company),
-			message=message,
-			now=True,
-		)
-	except Exception:
-		frappe.log_error("Invitation email failed")
-		return False
-	return True
+	result = mail.send_mail(
+		recipients=[user.email],
+		subject=_("You are invited to {0} on SellOS").format(company),
+		message=message,
+		now=True,
+	)
+	return result.ok, result.reason
 
 
 @sellos_api(COMPANY_ADMIN)
@@ -272,8 +270,8 @@ def invite_user(email, first_name, role, last_name="", mobile_no=""):
 	)
 	user.flags.ignore_permissions = True
 	_save_user(user, insert=True)
-	invited = _send_invitation(user)
-	return {**_state(), "invited": invited, "email": email}
+	invited, reason = _send_invitation(user)
+	return {**_state(), "invited": invited, "reason": reason, "email": email}
 
 
 @sellos_api(COMPANY_ADMIN)
@@ -284,7 +282,8 @@ def resend_invitation(email):
 		frappe.throw(_("Turn this user back on before sending an invitation."))
 	if frappe.db.get_value("User", user.name, "last_login"):
 		frappe.throw(_("{0} has already signed in.").format(user.name))
-	return {**_state(), "invited": _send_invitation(user), "email": user.name}
+	invited, reason = _send_invitation(user)
+	return {**_state(), "invited": invited, "reason": reason, "email": user.name}
 
 
 def _save_user(user, insert=False):

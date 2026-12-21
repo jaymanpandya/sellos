@@ -9,11 +9,30 @@ A guard test fails the build if any other module calls `frappe.sendmail`.
 Capture host (tests only): on a site where `allow_tests` is set, an account whose SMTP host ends in `.invalid` is
 not logged in to when it is saved, and mail sent through it is muted, never delivered. The browser spec of
 SOS-INT-2 uses it. On any other site that host is treated like any other.
+
+SOS-INT-3: "saved" never means "works". Frappe skips its own SMTP login check inside a patch, and `frappe.sendmail`
+with `now=True` only queues the send for after the commit, so the first version reported mail ready and an
+invitation sent for an account that could not log in. Now:
+
+* `apply_email_settings` always puts the login and the password of the saved details on the account, marks the
+  account as awaiting its password when there is none, and then makes a real SMTP login (`verify_login`), recording
+  the plain result in Integration Settings (`check_results`, key `email_account`) next to a keyed hash of the details.
+* `mail_state` is `ready` only when the account has a login, a decryptable password and a passed login check that
+  belongs to the details now saved. Otherwise it is `failed`, and `state_reason` says why in plain words.
+* `send_mail` sends at once, reads the Email Queue row afterwards and returns a `SendResult` that is true only when
+  the row is Sent. It never raises and the reason never holds a secret.
 """
+
+import hashlib
+import hmac
+import json
+import re
+import smtplib
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, now_datetime
+from frappe.utils.password import get_decrypted_password, get_encryption_key
 
 ACCOUNT = "SellOS Outgoing"
 STORE = "Integration Settings"
@@ -23,6 +42,9 @@ READY, NOT_SET, FAILED = "ready", "not_set", "failed"
 DEFAULT_PORT = 587
 SSL_PORT = 465
 PLAIN_PORT = 25  # no STARTTLS asked for on 25, as most relays on it are internal
+
+CHECK_KEY = "email_account"  # the key of the last real login check in Integration Settings `check_results`
+LOGIN_TIMEOUT = 15
 
 
 def _saved() -> dict:
@@ -52,30 +74,161 @@ def _effective():
 	return frappe.db.get_value(
 		"Email Account",
 		{"enable_outgoing": 1, "default_outgoing": 1},
-		["name", "smtp_server", "awaiting_password"],
+		list(_effective_fields()),
 		as_dict=True,
 	)
 
 
+def _fingerprint(saved) -> str:
+	"""A keyed hash of the saved details, so a recorded check is ignored once any of them changes."""
+	body = json.dumps(saved, sort_keys=True).encode()
+	return hmac.new(get_encryption_key().encode(), body, hashlib.sha256).hexdigest()
+
+
+def _results() -> dict:
+	raw = frappe.db.get_single_value(STORE, "check_results") or "{}"
+	try:
+		data = json.loads(raw)
+	except ValueError:
+		return {}
+	return data if isinstance(data, dict) else {}
+
+
+def record_check(ok, reason="") -> None:
+	"""Record the outcome of a real login or a real send for the details saved now. The record holds a plain
+	reason and a keyed hash, never a password."""
+	results = _results()
+	results[CHECK_KEY] = {
+		"ok": bool(ok),
+		"reason": "" if ok else str(reason or "")[:300],
+		"at": str(now_datetime()),
+		"fingerprint": _fingerprint(_saved()),
+	}
+	frappe.db.set_single_value(STORE, "check_results", json.dumps(results))
+
+
+def _account_password(name) -> str:
+	return get_decrypted_password("Email Account", name, "password", raise_exception=False) or ""
+
+
+def _credentials_problem(row) -> str:
+	"""Why an outgoing account can not log in, in a plain sentence, or "" when it carries a login and a password."""
+	if not row.smtp_server:
+		return _("The outgoing account has no SMTP host.")
+	if row.awaiting_password and not row.no_smtp_authentication:
+		return _("The outgoing account is waiting for its SMTP password. Enter it on the Email card and save.")
+	if row.no_smtp_authentication:
+		return ""
+	if not (row.login_id or row.email_id):
+		return _("The outgoing account has no login.")
+	if not _account_password(row.name):
+		return _("The outgoing account has no SMTP password. Enter it on the Email card and save.")
+	return ""
+
+
+def _assess() -> tuple[str, str]:
+	"""(state, plain reason). The reason is empty when ready and never holds a secret."""
+	row = _effective()
+	if not row:
+		if _has_details(_saved()):
+			return FAILED, _(
+				"The email details are saved, but no working outgoing account uses them. Save the Email card again."
+			)
+		return NOT_SET, _("Enter the SMTP details and save them. Only SMTP sends mail today.")
+	problem = _credentials_problem(row)
+	if problem:
+		return FAILED, problem
+	if row.name == ACCOUNT:
+		record = _results().get(CHECK_KEY)
+		if not record or not hmac.compare_digest(record.get("fingerprint", ""), _fingerprint(_saved())):
+			return FAILED, _(
+				"The login to the mail server has not been checked with these details. Press Send test email, or save the Email card again."
+			)
+		if not record.get("ok"):
+			return FAILED, record.get("reason") or _("The mail server did not accept the login.")
+	return READY, ""
+
+
 def mail_state() -> str:
-	"""`ready` when the account mail goes through can send, `failed` when the company's details are saved but that
-	account is missing, off, waiting for a password or not the default, `not_set` when nothing is set up."""
-	effective = _effective()
-	if effective and effective.smtp_server and not effective.awaiting_password:
-		return READY
-	return FAILED if (effective or _has_details(_saved())) else NOT_SET
+	"""`ready` only when the account mail goes through has a login, a decryptable password and a passed real login
+	check. `failed` when the company's details are saved (or an account exists) but that does not hold, `not_set`
+	when nothing is set up."""
+	return _assess()[0]
 
 
 def state_reason(state=None) -> str:
 	"""A plain sentence for a state that is not ready, with no detail of the account in it."""
-	state = state or mail_state()
-	if state == READY:
-		return ""
-	if state == FAILED:
-		return _(
-			"The email details are saved, but no working outgoing account uses them. Save the Email card again."
-		)
-	return _("Enter the SMTP details and save them. Only SMTP sends mail today.")
+	current, reason = _assess()
+	return "" if (state or current) == READY else reason
+
+
+class CheckFailed(Exception):
+	"""A login or send check that failed; its text is a plain reason with no secret in it."""
+
+
+def _probe(row) -> None:
+	"""Log in to the account's SMTP host the way Frappe will, or raise CheckFailed with a plain reason."""
+	login = None if row.no_smtp_authentication else (row.login_id or row.email_id)
+	password = None if row.no_smtp_authentication else _account_password(row.name)
+	try:
+		port = cint(row.smtp_port) or (SSL_PORT if row.use_ssl_for_outgoing else DEFAULT_PORT)
+		if row.use_ssl_for_outgoing:
+			server = smtplib.SMTP_SSL(row.smtp_server, port, timeout=LOGIN_TIMEOUT)
+		else:
+			server = smtplib.SMTP(row.smtp_server, port, timeout=LOGIN_TIMEOUT)
+		try:
+			if row.use_tls and not row.use_ssl_for_outgoing:
+				server.ehlo()
+				server.starttls()
+			server.ehlo()
+			if login and password:
+				server.login(login, password)
+			server.noop()
+		finally:
+			try:
+				server.quit()
+			except (smtplib.SMTPException, OSError):
+				pass
+	except smtplib.SMTPAuthenticationError:
+		raise CheckFailed(_("The mail server refused the SMTP user and password.")) from None
+	except (smtplib.SMTPException, OSError):
+		raise CheckFailed(_("The mail server could not be reached with this host and port.")) from None
+
+
+def verify_login() -> tuple[bool, str]:
+	"""Make a real SMTP login with what the `SellOS Outgoing` account carries and record the result. A capture host
+	(tests only) counts as passed without a connection."""
+	row = frappe.db.get_value(
+		"Email Account", {"name": ACCOUNT, "enable_outgoing": 1}, list(_effective_fields()), as_dict=True
+	)
+	if not row:
+		return False, _("There is no outgoing account to log in with.")
+	problem = _credentials_problem(row)
+	try:
+		if problem:
+			raise CheckFailed(problem)
+		if not _capture(row.smtp_server):
+			_probe(row)
+	except CheckFailed as error:
+		reason = str(error)
+		record_check(False, reason)
+		return False, reason
+	record_check(True)
+	return True, ""
+
+
+def _effective_fields():
+	return (
+		"name",
+		"smtp_server",
+		"smtp_port",
+		"awaiting_password",
+		"login_id",
+		"email_id",
+		"no_smtp_authentication",
+		"use_tls",
+		"use_ssl_for_outgoing",
+	)
 
 
 def apply_email_settings() -> str:
@@ -94,6 +247,8 @@ def apply_email_settings() -> str:
 
 	account = frappe.get_doc("Email Account", ACCOUNT) if exists else frappe.new_doc("Email Account")
 	port = saved["port"]
+	authenticated = bool(saved["user"] or saved["password"])
+	login = saved["user"] or saved["from_address"]
 	account.update(
 		{
 			"email_account_name": ACCOUNT,
@@ -102,20 +257,27 @@ def apply_email_settings() -> str:
 			"smtp_port": str(port),
 			"use_tls": 1 if port not in (SSL_PORT, PLAIN_PORT) else 0,
 			"use_ssl_for_outgoing": 1 if port == SSL_PORT else 0,
-			"login_id_is_different": 1 if saved["user"] and saved["user"] != saved["from_address"] else 0,
-			"login_id": saved["user"] if saved["user"] != saved["from_address"] else None,
-			"no_smtp_authentication": 0 if (saved["user"] or saved["password"]) else 1,
+			# The login is always written out, never left to Frappe's default, so the account carries exactly
+			# the saved user (or, with a password but no user, the from address).
+			"login_id_is_different": 1 if authenticated else 0,
+			"login_id": login if authenticated else None,
+			"no_smtp_authentication": 0 if authenticated else 1,
 			"always_use_account_email_id_as_sender": 1,
 			"always_use_account_name_as_sender_name": 1 if saved["from_name"] else 0,
 			"enable_outgoing": 1,
 			"default_outgoing": 1,
 			"enable_incoming": 0,
-			"awaiting_password": 0,
+			# Frappe's own signal for "the login is set but the password is not yet".
+			"awaiting_password": 1 if authenticated and not saved["password"] else 0,
 		}
 	)
 	if saved["password"]:
 		account.password = saved["password"]
 	_save(account)
+	if authenticated and not saved["password"]:
+		# A password saved earlier must not outlive the details it belonged to.
+		frappe.db.delete("__Auth", {"doctype": "Email Account", "name": ACCOUNT, "fieldname": "password"})
+	verify_login()
 	return mail_state()
 
 
@@ -143,15 +305,67 @@ def _save(account) -> None:
 	frappe.clear_document_cache("Email Account", ACCOUNT)
 
 
-def send_mail(**kwargs):
+class SendResult:
+	"""What `send_mail` returns: `ok` is true only when the Email Queue row ended Sent. `reason` is a plain
+	sentence with no secret in it. It is truthy when ok."""
+
+	def __init__(self, ok, reason="", queue=None, muted=False):
+		self.ok, self.reason, self.queue, self.muted = bool(ok), str(reason or ""), queue, muted
+
+	def __bool__(self):
+		return self.ok
+
+	def as_dict(self) -> dict:
+		return {"ok": self.ok, "reason": self.reason}
+
+
+def _plain_error(error, secrets=()) -> str:
+	"""A plain sentence for the error text Frappe keeps on an Email Queue row (a traceback)."""
+	text = str(error or "")
+	for secret in secrets:
+		if secret:
+			text = text.replace(secret, "***")
+	refused = re.search(r"\((\d{3}),\s*b?['\"]([^'\"]{1,120})['\"]", text)
+	if "AuthenticationError" in text or "credentials" in text.lower():
+		return _("The mail server refused the SMTP user and password.")
+	if refused:
+		return _("The mail server refused the message ({0}: {1}).").format(refused.group(1), refused.group(2))
+	if "OSError" in text or "Connection" in text or "timed out" in text:
+		return _("The mail server could not be reached.")
+	return _("The mail server did not accept the message.")
+
+
+def send_mail(**kwargs) -> SendResult:
 	"""The one place the product sends email. It leaves through the default outgoing account, which
-	`apply_email_settings` keeps in step with the Email card."""
-	effective = _effective()
-	if effective and _capture(effective.smtp_server):
-		previous = frappe.flags.mute_emails
-		frappe.flags.mute_emails = True
-		try:
-			return frappe.sendmail(**kwargs)
-		finally:
-			frappe.flags.mute_emails = previous
-	return frappe.sendmail(**kwargs)
+	`apply_email_settings` keeps in step with the Email card. The message is sent now, not after the commit, and the
+	Email Queue row is read afterwards: the result is ok only when that row is Sent. This never raises."""
+	kwargs["now"] = False  # Frappe would send after the commit and report nothing; it is sent below
+	try:
+		effective = _effective()
+		if effective and _capture(effective.smtp_server):
+			previous = frappe.flags.mute_emails
+			frappe.flags.mute_emails = True
+			try:
+				frappe.sendmail(**kwargs)
+			finally:
+				frappe.flags.mute_emails = previous
+			return SendResult(True, muted=True)
+		if frappe.are_emails_muted():
+			return SendResult(False, _("Email sending is switched off on this site."))
+		queued = frappe.sendmail(**kwargs)
+		queues = [q for q in (queued if isinstance(queued, list | tuple) else [queued]) if q]
+		if not queues:
+			return SendResult(False, _("There was nobody to send the message to."))
+		secrets = (_account_password(effective.name),) if effective else ()
+		for queue in queues:
+			try:
+				queue.send()
+			except Exception:
+				pass  # Frappe keeps the failure on the queue row, which is read next
+			row = frappe.db.get_value("Email Queue", queue.name, ["status", "error"], as_dict=True)
+			if not row or row.status != "Sent":
+				return SendResult(False, _plain_error(row.error if row else "", secrets), queue.name)
+		return SendResult(True, queue=queues[-1].name)
+	except Exception:
+		frappe.log_error(title="Sending an email failed")
+		return SendResult(False, _("The message could not be sent."))

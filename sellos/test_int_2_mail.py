@@ -203,7 +203,8 @@ class TestSending(MailCase):
 	def test_send_mail_passes_everything_to_frappe_sendmail(self):
 		with patch("frappe.sendmail") as sendmail:
 			mail.send_mail(recipients=["a@example.com"], subject="s", message="m", now=True)
-		sendmail.assert_called_once_with(recipients=["a@example.com"], subject="s", message="m", now=True)
+		# SOS-INT-3: it is sent at once and read back, so Frappe is told not to defer it to after the commit.
+		sendmail.assert_called_once_with(recipients=["a@example.com"], subject="s", message="m", now=False)
 
 	def test_a_capture_host_mutes_the_mail_only_on_a_test_site(self):
 		self.save()

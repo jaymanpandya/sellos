@@ -210,17 +210,15 @@ def deliver(notification, now=None) -> str:
 		return _finish(notification, NOT_SENT)
 	subject, html = render_email(notification, user)
 	address = frappe.db.get_value("User", user, "email") or user
-	try:
-		mail.send_mail(
-			recipients=[address],
-			subject=subject,
-			message=html,
-			reference_doctype=NOTIFICATION,
-			reference_name=notification.name,
-		)
-	except Exception:
-		frappe.log_error(title="Notification email failed")
-		return _finish(notification, NOT_SENT)
+	result = mail.send_mail(
+		recipients=[address],
+		subject=subject,
+		message=html,
+		reference_doctype=NOTIFICATION,
+		reference_name=notification.name,
+	)
+	if not result.ok:
+		return _finish(notification, NOT_SENT)  # the Email Queue row did not end Sent (SOS-INT-3)
 	return _finish(notification, SENT)
 
 

@@ -588,3 +588,9 @@ FLOW SOS-P7-12-4 | company_admin | /sellos/notifications/settings | Set Lead ass
 ## SOS-INT-2: the Email card sends mail
 
 FLOW SOS-INT-2-1 | company_admin | /sellos/company/integrations | Open the Email card, type a test SMTP host, port, user, password and from address, press Save, then open Users and press Add user, fill in a new email and first name and press Send invitation. | After the save the Email card reads Not tested and says Only SMTP sends mail today under the Provider API key. The Users page shows no line saying the company can not send email, and the invitation line reads "Invitation sent to" the new address, not "not sent".
+
+## SOS-INT-3: Email says only what is true
+
+FLOW SOS-INT-3-1 | company_admin | /sellos/company/integrations | Open the Email card, type a test SMTP host, port, user, password and from address, press Save, then press Send test email. | A line "A test email was sent to" the signed in admin's address shows and no error shows.
+
+FLOW SOS-INT-3-2 | company_admin | /sellos/company/integrations | Open the Email card, type a test SMTP host, user and from address with no password, press Send test email. | A red line says the outgoing account has no SMTP password, and no "test email was sent" line shows.

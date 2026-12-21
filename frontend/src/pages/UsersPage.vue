@@ -158,6 +158,7 @@
 		<p v-if="!mailReady" data-testid="sellos-users-mail-note" class="mb-ui-md ui-text-muted">
 			This company can not send email yet, so an invitation is saved but not sent. Use Send
 			invitation again once email is set up.
+			{{ mailReason }}
 		</p>
 
 		<!-- Deactivating a user: who takes their open work. A deactivated user can not sign in. -->
@@ -323,6 +324,7 @@ import { session } from "../session";
 const users = ref([]);
 const roles = ref([]);
 const mailReady = ref(true);
+const mailReason = ref("");
 const error = ref("");
 const loadError = ref("");
 const loading = ref(true);
@@ -347,6 +349,7 @@ function take(state) {
 	users.value = state.users;
 	roles.value = state.roles;
 	mailReady.value = state.mail_ready;
+	mailReason.value = state.mail_reason || "";
 }
 
 const roleOptions = computed(() => roles.value.map((r) => ({ label: roleLabel(r), value: r })));
@@ -412,7 +415,7 @@ const shown = computed(() => {
 		(u) =>
 			(!statusFilter.value || u.status === statusFilter.value) &&
 			(!roleFilter.value || u.role === roleFilter.value) &&
-			(!q || `${u.full_name || ""} ${u.email}`.toLowerCase().includes(q))
+			(!q || `${u.full_name || ""} ${u.email}`.toLowerCase().includes(q)),
 	);
 });
 function clearFilters() {
@@ -485,13 +488,13 @@ function openInvite() {
 async function invite() {
 	const result = await run(
 		() => usersApi.invite({ ...form }),
-		"The invitation could not be sent."
+		"The invitation could not be sent.",
 	);
 	if (!result) return;
 	take(result);
 	notice.value = result.invited
 		? `Invitation sent to ${result.email}.`
-		: `${result.email} was added. The invitation was not sent because email is not set up yet.`;
+		: `${result.email} was added. The invitation was not sent. ${result.reason || "Email is not set up yet."}`;
 	Object.assign(form, { email: "", first_name: "", last_name: "", mobile_no: "" });
 	inviting.value = false;
 }
@@ -502,7 +505,7 @@ async function resend(u) {
 	take(result);
 	notice.value = result.invited
 		? `Invitation sent again to ${u.email}.`
-		: "The invitation was not sent because email is not set up yet.";
+		: `The invitation was not sent. ${result.reason || "Email is not set up yet."}`;
 }
 
 function openEdit(u) {
@@ -521,7 +524,7 @@ async function saveMobile() {
 	if (!u) return;
 	const result = await run(
 		() => usersApi.save(u.email, { mobile_no: mobileDraft.value }),
-		"The number could not be saved."
+		"The number could not be saved.",
 	);
 	if (result) {
 		take(result);
@@ -537,7 +540,7 @@ async function deactivate(u, choice = {}) {
 	handedOver.value = "";
 	const result = await run(
 		() => usersApi.deactivate(u.email, choice),
-		"The user could not be deactivated."
+		"The user could not be deactivated.",
 	);
 	if (!result) return;
 	take(result);
@@ -558,14 +561,14 @@ async function deactivate(u, choice = {}) {
 function handOver(u) {
 	return deactivate(
 		u,
-		handoverTo.value === "__team" ? { distribute: 1 } : { reassignTo: handoverTo.value }
+		handoverTo.value === "__team" ? { distribute: 1 } : { reassignTo: handoverTo.value },
 	);
 }
 
 async function reactivate(u) {
 	const result = await run(
 		() => usersApi.reactivate(u.email),
-		"The user could not be turned on."
+		"The user could not be turned on.",
 	);
 	if (!result) return;
 	take(result);

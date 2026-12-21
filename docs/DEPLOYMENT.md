@@ -24,7 +24,13 @@ tenant-site tests.
 
 * Where it is set: the Email card on Integrations (a Company Admin). Only SMTP sends mail today; the Provider API key sends nothing.
 * What `sellos.mail.apply_email_settings` does: it reads the saved email details and makes or updates one Email Account, `SellOS Outgoing`, as the default outgoing account (TLS on port 587, SSL on 465). Blank details switch that account off and never delete it. No other Email Account is edited. It runs when the card is saved and, once, in the patch `int_2_apply_email_settings` on `bench migrate`, so a site with saved details needs no password entered again. Every email the product sends goes through `sellos.mail.send_mail`.
-* Check it with bench: `bench --site SITE execute sellos.mail.mail_state` prints `ready`, `not_set` or `failed`. To repair a site, `bench --site SITE execute sellos.mail.apply_email_settings`.
+* Check it with bench: `bench --site SITE execute sellos.mail.mail_state` prints `ready`, `not_set` or `failed`, and `bench --site SITE execute sellos.mail.state_reason` says why in plain words. To repair a site, `bench --site SITE execute sellos.mail.apply_email_settings`.
+
+### What SOS-INT-3 added
+
+* Frappe does not log in to the SMTP host while a patch runs, and `frappe.sendmail(now=True)` only queues the send for after the commit. So an account built by the INT-2 patch could have no working login and still read ready, and the Users page said "Invitation sent" for a message that was not sent.
+* `ready` now needs the account to carry a login and a decryptable password and a real SMTP login to have passed for the details saved now (`sellos.mail.verify_login`, run on every save, by the patch and by Send test email). `send_mail` sends at once, reads the Email Queue row and answers ok only when it is Sent; `invite_user` and `resend_invitation` return `invited: false` with a plain `reason` otherwise.
+* On a deployed site: `git pull` the app, then `bench --site SITE migrate`. The patch `int_3_verify_email_login` re-applies the saved details with the real login check on every site that is not already ready; a failure is written to the Error Log in plain words and shown on the Email card and the Users page. Then open Integrations, Email, press Send test email and read the result. If no details were saved, nothing is changed.
 
 ## Rollback
 

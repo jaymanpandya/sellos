@@ -326,8 +326,37 @@ def check_integration(provider):
 		message, ok = _scrub(str(error), secrets), False
 	except Exception:
 		message, ok = _("The connection test failed. Try again."), False
+	if provider == "email" and ok:
+		# The provider check used the saved fields; Connected also needs the account itself to log in (SOS-INT-3).
+		ok, reason = mail.verify_login()
+		message = message if ok else reason
 	_record(provider, values, ok, "" if ok else message)
 	return {"ok": ok, "message": message, "card": _card(provider)}
+
+
+@sellos_api(COMPANY_ADMIN)
+def send_test_email():
+	"""Send one message to the signed in admin's own address through the email account and report the real result
+	(SOS-INT-3): it logs in to the mail server, sends, reads the Email Queue row and records the outcome, so the
+	Users page and every sender agree. Returns {"ok", "message", "card"}; the message holds no secret."""
+	address = frappe.db.get_value("User", frappe.session.user, "email") or ""
+	if not frappe.utils.validate_email_address(address):
+		return {
+			"ok": False,
+			"message": _("Your user has no email address to send the test to."),
+			"card": _card("email"),
+		}
+	ok, reason = mail.verify_login()
+	if ok:
+		result = mail.send_mail(
+			recipients=[address],
+			subject=_("SellOS test email"),
+			message=_("This is a test email from SellOS. If you can read it, your company can send email."),
+		)
+		ok, reason = result.ok, result.reason
+		mail.record_check(ok, reason)
+	message = _("A test email was sent to {0}.").format(address) if ok else reason
+	return {"ok": ok, "message": message, "card": _card("email")}
 
 
 def _scrub(message: str, secrets) -> str:

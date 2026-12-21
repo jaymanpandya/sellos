@@ -45,7 +45,10 @@
 			</dl>
 			<div class="mt-4 space-y-2">
 				<p
-					v-if="(card.status === 'Failed' || card.status === 'Saved but not applied') && card.reason"
+					v-if="
+						(card.status === 'Failed' || card.status === 'Saved but not applied') &&
+						card.reason
+					"
 					role="alert"
 					class="ui-text-error"
 					:data-testid="`sellos-integration-${card.provider}-reason`"
@@ -72,6 +75,15 @@
 			<div
 				class="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line-soft pt-4"
 			>
+				<AppButton
+					v-if="card.provider === 'email'"
+					type="button"
+					:disabled="busy"
+					:data-testid="`sellos-integration-${card.provider}-send-test`"
+					@click="sendTest"
+				>
+					Send test email
+				</AppButton>
 				<AppButton
 					type="button"
 					:disabled="busy"
@@ -164,6 +176,24 @@ async function save() {
 		notice.value = "Saved.";
 	} catch (e) {
 		error.value = serverMessage(e, "The details could not be saved.");
+	} finally {
+		busy.value = false;
+	}
+}
+
+// SOS-INT-3: sends one message to the signed in admin and shows the server's real result, sent or the plain reason.
+async function sendTest() {
+	busy.value = true;
+	error.value = "";
+	notice.value = "";
+	try {
+		await persist();
+		const result = await integrationsApi.sendTestEmail();
+		emit("update", result.card);
+		if (result.ok) notice.value = result.message;
+		else error.value = result.message;
+	} catch (e) {
+		error.value = serverMessage(e, "The test email could not be sent.");
 	} finally {
 		busy.value = false;
 	}

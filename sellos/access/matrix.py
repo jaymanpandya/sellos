@@ -124,6 +124,7 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.config.integrations.list_integrations": _ADMIN_ONLY,
 	"sellos.config.integrations.save_integration": _ADMIN_ONLY,
 	"sellos.config.integrations.check_integration": _ADMIN_ONLY,
+	"sellos.config.integrations.send_test_email": _ADMIN_ONLY,  # SOS-INT-3
 	# SOS-P1-17: the Company Admin manages users in the web app.
 	"sellos.access.users.list_users": _ADMIN_ONLY,
 	"sellos.access.users.user_open_work": _ADMIN_ONLY,

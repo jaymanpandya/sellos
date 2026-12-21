@@ -171,6 +171,8 @@ SAMPLE_CALLS = {
 	"sellos.config.integrations.list_integrations": {},
 	"sellos.config.integrations.save_integration": {"provider": "legiscore", "values": {}},
 	"sellos.config.integrations.check_integration": {"provider": "legiscore"},
+	# SOS-INT-3: the matrix site has no email details, so the login check fails first and nothing is sent.
+	"sellos.config.integrations.send_test_email": {},
 	# SOS-P3-14: setUp saves a fake key and switches the site to the saved responses, so no call leaves the machine.
 	"sellos.intel.legiscore.api.get_market_data_panel": {},
 	"sellos.intel.legiscore.api.save_market_data_settings": {},
