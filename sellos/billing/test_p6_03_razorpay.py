@@ -3,12 +3,15 @@ Creation, renewal, failure, cancellation, a replayed webhook, and the webhook's 
 
 import json
 from datetime import UTC, datetime
+from functools import partial
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
+from sellos.access import webhooks
 from sellos.billing import razorpay_webhook, subscriptions
 from sellos.billing.gateway import Gateway, GatewayError
 from sellos.billing.razorpay import RazorpayGateway
@@ -214,9 +217,12 @@ class TestRazorpayRecurring(IntegrationTestCase):
 
 	def test_the_webhook_is_rate_limited_per_tenant(self):
 		event = self.fake.event("subscription.activated", self.sub_id, START)
-		answers = [
-			post(event, event_id=f"evt_{n}")[1] for n in range(razorpay_webhook.REQUESTS_PER_MINUTE + 1)
-		]
+		# One fixed clock for the burst, so it can not straddle a minute boundary and split the count.
+		same_minute = partial(webhooks.over_rate_limit, now=1_700_000_000)
+		with patch("sellos.access.webhooks.over_rate_limit", same_minute):
+			answers = [
+				post(event, event_id=f"evt_{n}")[1] for n in range(razorpay_webhook.REQUESTS_PER_MINUTE + 1)
+			]
 		self.assertEqual(answers.count(429), 1)
 		self.assertEqual(answers[-1], 429)
 
