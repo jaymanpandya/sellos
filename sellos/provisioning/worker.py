@@ -35,6 +35,7 @@ from pathlib import Path
 import frappe
 from frappe.utils import add_to_date, cint, now_datetime
 
+from sellos import mail
 from sellos.provisioning import site_script, status, tenant_setup, tenant_sites
 from sellos.provisioning.credentials import PASSWORD_ENV, ProvisionerPasswordMissing
 from sellos.sellos.doctype.plan import plan as plan_limits
@@ -199,7 +200,7 @@ def _send_login_email(job, tenant, site, link_path):
 	url = tenant_url(site, tenant.tenant_id)
 	name = frappe.utils.escape_html(tenant.admin_name or tenant.company_name)
 	company = frappe.utils.escape_html(tenant.company_name)
-	frappe.sendmail(
+	mail.send_mail(
 		recipients=[tenant.admin_email],
 		subject=f"Your SellOS account for {tenant.company_name} is ready",
 		message=(

@@ -404,6 +404,24 @@ There are no phase gates any more: regression is the scheduled pauses SOS-REG-A,
 - **Status:** Complete
 - **Browser spec:** required
 
+### SOS-INT-2: The Email card on Integrations sends mail
+- **Epic:** Integrations
+- **Description:** As a Company Admin, I want saving the Email card to make the company able to send email, so that invitations, digests and reports leave, and the Integrations and Users screens never disagree about whether email is set up. Found on sosbom on 21 December 2026: the card read Connected, yet Add user said email was not set up, because the saved details were never turned into the Email Account Frappe sends through.
+- **Acceptance Criteria:**
+  - `sellos/mail.py` holds `apply_email_settings` (one Email Account, `SellOS Outgoing`, made or updated from the saved details, disabled when they are blank, never deleted, no other account touched), `mail_state` (ready, not_set or failed, read from the real effective account) and `send_mail` (the one place `frappe.sendmail` is called).
+  - Saving the Email card applies the settings, and a patch applies them on migrate for every site with saved details.
+  - `mail_ready()` is `mail_state() == "ready"`. Every sender in the package uses `send_mail`.
+  - The Email card shows Connected only when the test passed and mail is ready, otherwise "Saved but not applied" with a plain reason, and says only SMTP sends mail today.
+- **Test Criteria:** Saving creates the account and mail is ready; saving again updates the same account; clearing disables it; a failing SMTP login raises one plain error and leaves no account; invite and resend call `send_mail` once; the patch applies saved details and does nothing without them; a guard test fails if any module other than `sellos/mail.py` calls `frappe.sendmail`. A Cypress spec of saving SMTP settings and seeing the invitation reported as sent.
+- **Notes:** Added by Jayman, 21 December 2026. A host ending in `.invalid` is a capture host on a site with `allow_tests`: no login, nothing delivered.
+- **Owner:** Claude Code
+- **Priority:** P0
+- **Launch:** Dec 20
+- **Story Points:** 5
+- **Dependencies:** SOS-INT-1
+- **Status:** In Progress
+- **Browser spec:** required
+
 ### SOS-P2-02: Build the provider adapter
 - **Epic:** Calling
 - **Description:** As a developer, I want one adapter interface for telephony providers, so that Plivo can be replaced later. Define the interface with place call, read webhook and fetch recording, and implement it for Plivo, mapping provider errors to clear messages.

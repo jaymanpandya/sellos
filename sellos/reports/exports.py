@@ -24,6 +24,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, escape_html, getdate, now_datetime, today
 
+from sellos import mail
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN, SALES_MANAGER
 from sellos.crm.base import mask_phone
@@ -400,7 +401,7 @@ def _deliver(doc, recipient, start, end) -> str:
 	table = build_table(defn, start, end, doc.agent or None, user=recipient)
 	filename, _mime, content = table_file(table, fmt)
 	try:
-		frappe.sendmail(
+		mail.send_mail(
 			recipients=[user.email],
 			subject=_("{0}: {1}").format(doc.title, defn.title),
 			message=_email_body(table, user.full_name or user.email),

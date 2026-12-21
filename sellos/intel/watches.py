@@ -19,6 +19,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, escape_html, get_datetime, get_url, now_datetime
 
+from sellos import mail
 from sellos.access import users
 from sellos.crm import notifications
 
@@ -111,7 +112,7 @@ def _email(user, building_name, count) -> None:
 	title = _title(building_name, count)
 	message = escape_html(title) + "<br><br>" + get_url("/sellos/inventory/buildings")
 	try:
-		frappe.sendmail(recipients=[address], subject=title, message=message)
+		mail.send_mail(recipients=[address], subject=title, message=message)
 	except Exception:
 		frappe.log_error(title="Building alert email failed")
 

@@ -19,3 +19,4 @@ sellos.patches.p5_05_lead_property
 sellos.patches.lead_plain_title_signed_offline
 sellos.patches.p7_11_mandate_end_dates
 sellos.patches.p6_02_plan_tiers
+sellos.patches.int_2_apply_email_settings

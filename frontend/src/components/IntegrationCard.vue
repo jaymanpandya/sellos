@@ -19,7 +19,7 @@
 					v-model="form[field.key]"
 					:type="inputType(field)"
 					:label="field.label"
-					:hint="field.saved || field.hint"
+					:hint="[field.saved, field.hint].filter(Boolean).join('. ')"
 					:placeholder="field.secret && field.saved ? 'Type to replace it' : ''"
 					:autocomplete="field.secret ? 'off' : undefined"
 					:data-testid="`sellos-integration-${card.provider}-${field.key}`"
@@ -45,7 +45,7 @@
 			</dl>
 			<div class="mt-4 space-y-2">
 				<p
-					v-if="card.status === 'Failed' && card.reason"
+					v-if="(card.status === 'Failed' || card.status === 'Saved but not applied') && card.reason"
 					role="alert"
 					class="ui-text-error"
 					:data-testid="`sellos-integration-${card.provider}-reason`"
@@ -115,6 +115,7 @@ const TONE = {
 	Connected: "success",
 	Failed: "danger",
 	"Not tested": "warning",
+	"Saved but not applied": "warning",
 	"Not set": "neutral",
 };
 const KIND_TYPE = {

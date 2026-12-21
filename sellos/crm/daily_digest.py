@@ -36,6 +36,7 @@ from frappe.utils import (
 	now_datetime,
 )
 
+from sellos import mail
 from sellos.access import users
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN, SALES_MANAGER
@@ -318,7 +319,7 @@ def _email(user, digest) -> bool:
 		return False
 	address = frappe.db.get_value("User", user, "email") or user
 	try:
-		frappe.sendmail(recipients=[address], subject=digest["subject"], message=render(digest))
+		mail.send_mail(recipients=[address], subject=digest["subject"], message=render(digest))
 	except Exception:
 		frappe.log_error(title="Daily digest email failed")
 		return False

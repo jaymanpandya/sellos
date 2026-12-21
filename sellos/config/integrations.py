@@ -22,6 +22,7 @@ from frappe import _
 from frappe.utils import get_url, now_datetime
 from frappe.utils.password import get_encryption_key
 
+from sellos import mail
 from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN
 from sellos.config import integration_checks
@@ -35,6 +36,7 @@ MAX_LENGTH = 1000
 TELEPHONY_PATH = "/company/telephony"
 
 NOT_SET, NOT_TESTED, CONNECTED, FAILED = "Not set", "Not tested", "Connected", "Failed"
+NOT_APPLIED = "Saved but not applied"  # the email test passed, but no outgoing account sends with the details
 
 
 def _f(key, label, field, doctype, secret=False, kind="text", hint=""):
@@ -77,7 +79,7 @@ PROVIDERS = {
 	},
 	"email": {
 		"title": "Email",
-		"help": "The address SellOS sends your company's email from: an SMTP account, or a provider API key.",
+		"help": "The address SellOS sends your company's email from. Only SMTP sends mail today: the provider API key is kept for later and sends nothing.",
 		"required": (),  # from address, and a host or an API key: see _configured
 		"fields": [
 			_f("host", "SMTP host", "email_host", STORE, kind="host"),
@@ -86,7 +88,14 @@ PROVIDERS = {
 			_f("password", "SMTP password", "email_password", STORE, secret=True),
 			_f("from_name", "From name", "email_from_name", STORE),
 			_f("from_address", "From address", "email_from_address", STORE, kind="email"),
-			_f("api_key", "Provider API key", "email_api_key", STORE, secret=True),
+			_f(
+				"api_key",
+				"Provider API key",
+				"email_api_key",
+				STORE,
+				secret=True,
+				hint="Not used to send mail yet. Only SMTP sends mail today.",
+			),
 		],
 	},
 	"docuseal": {
@@ -190,7 +199,14 @@ def _status(provider, values) -> tuple[str, str]:
 	result = _results().get(provider)
 	if not result or not hmac.compare_digest(result.get("fingerprint", ""), _fingerprint(values)):
 		return NOT_TESTED, ""
-	return (CONNECTED, "") if result.get("ok") else (FAILED, result.get("reason") or "")
+	if not result.get("ok"):
+		return FAILED, result.get("reason") or ""
+	if provider == "email":
+		# One answer for the card and for every sender: Connected means the test passed and mail can leave.
+		state = mail.mail_state()
+		if state != mail.READY:
+			return NOT_APPLIED, mail.state_reason(state)
+	return CONNECTED, ""
 
 
 def _extras(provider) -> dict:
@@ -218,7 +234,7 @@ def _card(provider) -> dict:
 			"kind": field["kind"],
 		}
 		if field["secret"]:
-			shown.update(value="", saved=mask(value))  # the value is never sent, only the last four
+			shown.update(value="", saved=mask(value), hint=field["hint"])  # the value is never sent, only the last four
 		else:
 			shown.update(value=value, saved="", hint=field["hint"])
 		fields.append(shown)
@@ -289,6 +305,8 @@ def save_integration(provider, values=None):
 		doc.flags.ignore_permissions = True  # the caller is a Company Admin, checked by the declaration
 		doc.save()
 		frappe.clear_document_cache(doc.doctype, doc.name)
+	if provider == "email":
+		mail.apply_email_settings()  # only now: every value has passed validation and is saved
 	return _card(provider)
 
 

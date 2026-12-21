@@ -15,6 +15,7 @@ from frappe import _
 from frappe.model.rename_doc import rename_doc
 from frappe.utils import cint, validate_email_address
 
+from sellos import mail
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, CHANNEL_PARTNER, COMPANY_ADMIN, ROLES
 from sellos.crm import pipeline
@@ -347,7 +348,7 @@ def add_user(email, first_name, role, last_name=""):
 		frappe.flags.in_install = previous
 
 	invited = False
-	if frappe.get_all("Email Account", filters={"enable_outgoing": 1}, limit=1):
+	if mail.mail_state() == mail.READY:
 		try:
 			user.send_welcome_mail_to_user()
 			invited = True

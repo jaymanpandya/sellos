@@ -2246,6 +2246,9 @@ def reset_integrations():
 	doc.save()
 	frappe.db.delete("__Auth", {"doctype": "Integration Settings"})
 	frappe.clear_document_cache("Integration Settings", "Integration Settings")
+	from sellos import mail
+
+	mail.apply_email_settings()  # blank details switch the SellOS Outgoing account off (SOS-INT-2)
 	frappe.db.commit()  # the browser reads it from another process  # nosemgrep
 	return {"reset": True}
 

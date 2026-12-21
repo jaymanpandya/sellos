@@ -21,6 +21,7 @@ from frappe import _
 from frappe.sessions import clear_sessions
 from frappe.utils import cint, validate_email_address
 
+from sellos import mail
 from sellos.access.registry import sellos_api
 from sellos.access.roles import COMPANY_ADMIN, PLATFORM_ADMIN
 from sellos.config.setup_wizard import GRANTABLE_ROLES, _max_users, _users
@@ -216,8 +217,9 @@ def _open_work(email) -> dict:
 
 
 def mail_ready() -> bool:
-	"""True when this site has an outgoing email account. Real mail is set up by SOS-P0-13."""
-	return bool(frappe.get_all("Email Account", filters={"enable_outgoing": 1}, limit=1))
+	"""True when this site can send mail: its default outgoing account is the one the Email card on Integrations
+	makes (SOS-INT-2). The same answer as the card's, from `sellos.mail`."""
+	return mail.mail_state() == mail.READY
 
 
 def _send_invitation(user) -> bool:
@@ -231,7 +233,7 @@ def _send_invitation(user) -> bool:
 		"and sign in:<br><br><a href='{2}'>{2}</a><br><br>If you were not expecting this, ignore this email."
 	).format(frappe.utils.escape_html(user.first_name or "there"), frappe.utils.escape_html(company), link)
 	try:
-		frappe.sendmail(
+		mail.send_mail(
 			recipients=[user.email],
 			subject=_("You are invited to {0} on SellOS").format(company),
 			message=message,

@@ -20,6 +20,12 @@ tenant-site tests.
   `FAILED <site>: <reason>`, lists the sites it left untouched and exits 1. Sites after the failed one are
   not backed up, migrated or changed.
 
+## Outgoing email (SOS-INT-2)
+
+* Where it is set: the Email card on Integrations (a Company Admin). Only SMTP sends mail today; the Provider API key sends nothing.
+* What `sellos.mail.apply_email_settings` does: it reads the saved email details and makes or updates one Email Account, `SellOS Outgoing`, as the default outgoing account (TLS on port 587, SSL on 465). Blank details switch that account off and never delete it. No other Email Account is edited. It runs when the card is saved and, once, in the patch `int_2_apply_email_settings` on `bench migrate`, so a site with saved details needs no password entered again. Every email the product sends goes through `sellos.mail.send_mail`.
+* Check it with bench: `bench --site SITE execute sellos.mail.mail_state` prints `ready`, `not_set` or `failed`. To repair a site, `bench --site SITE execute sellos.mail.apply_email_settings`.
+
 ## Rollback
 
 1. Find the failed site in the upgrade output, and the previous tag in the first step's output

@@ -584,3 +584,7 @@ FLOW SOS-P7-12-1 | agent | /sellos | Open the bell and press Notification settin
 FLOW SOS-P7-12-2 | agent | /sellos/notifications/settings | Set Lead assigned to Both and Follow up due to Off, set quiet hours from 22:00 to 07:00 and press Save my settings, then reload the page. | "Your notification settings are saved." shows, and after the reload the choices and both times are still there.
 FLOW SOS-P7-12-3 | agent | /sellos/notifications/settings | Type only the start of the quiet hours and press Save my settings. | A red message says to set both times or neither, and nothing is saved.
 FLOW SOS-P7-12-4 | company_admin | /sellos/notifications/settings | Set Lead assigned to Both under Company defaults and press Save company defaults. | "The company defaults are saved." shows. An agent who has made no choice now shows Company default (Both) for Lead assigned, and an agent's own choice still wins.
+
+## SOS-INT-2: the Email card sends mail
+
+FLOW SOS-INT-2-1 | company_admin | /sellos/company/integrations | Open the Email card, type a test SMTP host, port, user, password and from address, press Save, then open Users and press Add user, fill in a new email and first name and press Send invitation. | After the save the Email card reads Not tested and says Only SMTP sends mail today under the Provider API key. The Users page shows no line saying the company can not send email, and the invitation line reads "Invitation sent to" the new address, not "not sent".

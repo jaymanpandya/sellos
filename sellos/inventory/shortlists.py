@@ -23,6 +23,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, flt, now_datetime
 
+from sellos import mail
 from sellos.access import lead_permissions as perms
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, CLIENT, COMPANY_ADMIN, SALES_MANAGER
@@ -528,7 +529,7 @@ def _email_client(doc, via) -> tuple[bool, bool]:
 	if via == "PDF":
 		options["attachments"] = [{"fname": f"{doc.name}.pdf", "fcontent": _pdf_bytes(doc)}]
 	try:
-		frappe.sendmail(
+		mail.send_mail(
 			recipients=[email],
 			subject=_("Homes chosen for you by {0}").format(company),
 			message=message,

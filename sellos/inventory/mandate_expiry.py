@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import escape_html, get_url, getdate, now_datetime
 
+from sellos import mail
 from sellos.crm import notifications, response_times
 from sellos.sellos.doctype.mandate.mandate import SIGNED, days_left
 
@@ -27,7 +28,7 @@ def _recipients(agent) -> list[str]:
 def _email(user, title, message) -> None:
 	address = frappe.db.get_value("User", user, "email") or user
 	try:
-		frappe.sendmail(recipients=[address], subject=title, message=escape_html(message))
+		mail.send_mail(recipients=[address], subject=title, message=escape_html(message))
 	except Exception:
 		frappe.log_error(title="Mandate ending email failed")
 

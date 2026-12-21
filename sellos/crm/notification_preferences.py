@@ -14,7 +14,7 @@ makes a notification that the bell does not list, and "Both" makes one the bell 
 * Quiet hours. A person sets a window in India time (it may run past midnight). No email is sent inside it.
   An email due inside it stays Pending, and `send_pending`, which the scheduler runs, sends it once the window
   ends. The clock can be fixed for a test.
-* Emails go through the email queue (`frappe.sendmail`) under the company's branding (name, colour and logo of
+* Emails go through the email queue (`sellos.mail.send_mail`) under the company's branding (name, colour and logo of
   SellOS Settings). They name the record by its title with every phone number taken out, and link to it in the
   web app, never in the desk.
 * A person never gets an email about a record they may not see: the lead is checked again when the email is
@@ -30,6 +30,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, escape_html, get_datetime, get_time, get_url, now_datetime
 
+from sellos import mail
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, CHANNEL_PARTNER, COMPANY_ADMIN, SALES_MANAGER
 
@@ -210,7 +211,7 @@ def deliver(notification, now=None) -> str:
 	subject, html = render_email(notification, user)
 	address = frappe.db.get_value("User", user, "email") or user
 	try:
-		frappe.sendmail(
+		mail.send_mail(
 			recipients=[address],
 			subject=subject,
 			message=html,
