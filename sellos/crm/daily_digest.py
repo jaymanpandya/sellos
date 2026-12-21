@@ -319,7 +319,7 @@ def _email(user, digest) -> bool:
 		return False
 	address = frappe.db.get_value("User", user, "email") or user
 	try:
-		mail.send_mail(recipients=[address], subject=digest["subject"], message=render(digest))
+		mail.send_mail(recipients=[address], subject=digest["subject"], message=render(digest)).check()
 	except Exception:
 		frappe.log_error(title="Daily digest email failed")
 		return False

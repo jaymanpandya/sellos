@@ -43,6 +43,6 @@ context("SOS-INT-3: Send test email", () => {
 		cy.getByTestId("integration-email-send-test").click();
 		cy.wait("@sendTest");
 		cy.getByTestId("integration-email-error").should("contain", "password");
-		cy.getByTestId("integration-email-notice").should("not.contain", "test email was sent");
+		cy.getByTestId("integration-email-notice").should("not.exist");
 	});
 });

@@ -17,6 +17,7 @@ from sellos.crm import notification_preferences as prefs
 from sellos.crm.test_crm import as_user, email
 from sellos.crm.test_p1_23_notifications import NotificationCase
 from sellos.tests import phones
+from sellos.tests.mail_stub import sent_queue
 
 _SEEDS = itertools.count(7120)
 # 2030-06-10 in India time. The quiet hours below run from 22:00 to 07:00.
@@ -34,6 +35,7 @@ class Mailbox:
 
 	def __call__(self, **kwargs):
 		self.sent.append(kwargs)
+		return sent_queue()
 
 	def to(self, address) -> list:
 		return [mail for mail in self.sent if mail["recipients"] == [address]]

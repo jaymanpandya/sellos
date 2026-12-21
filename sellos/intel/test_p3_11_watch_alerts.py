@@ -13,6 +13,7 @@ from sellos.intel import watch_api, watches
 from sellos.intel.test_p3_01_source_adapter import record
 from sellos.intel.test_p3_05_matcher import MatchCase
 from sellos.testing.users import TEST_USERS
+from sellos.tests.mail_stub import sent_queue
 
 AGENT_EMAIL = TEST_USERS["agent"]["email"]
 OTHER_EMAIL = TEST_USERS["company_admin"]["email"]
@@ -38,7 +39,7 @@ class TestWatchAlerts(MatchCase):
 		patcher = patch.object(watches.users, "mail_ready", return_value=True)
 		patcher.start()
 		self.addCleanup(patcher.stop)
-		sender = patch.object(watches.frappe, "sendmail", side_effect=lambda **kw: self.sent.append(kw))
+		sender = patch.object(watches.frappe, "sendmail", side_effect=lambda **kw: (self.sent.append(kw), sent_queue())[1])
 		sender.start()
 		self.addCleanup(sender.stop)
 

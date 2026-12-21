@@ -407,7 +407,7 @@ def _deliver(doc, recipient, start, end) -> str:
 			message=_email_body(table, user.full_name or user.email),
 			attachments=[{"fname": filename, "fcontent": content}],
 			now=True,
-		)
+		).check()
 	except Exception:
 		frappe.log_error(title="SOS-P5-04 scheduled report email failed")
 		return "Failed: the email could not be sent"

@@ -112,7 +112,7 @@ def _email(user, building_name, count) -> None:
 	title = _title(building_name, count)
 	message = escape_html(title) + "<br><br>" + get_url("/sellos/inventory/buildings")
 	try:
-		mail.send_mail(recipients=[address], subject=title, message=message)
+		mail.send_mail(recipients=[address], subject=title, message=message).check()
 	except Exception:
 		frappe.log_error(title="Building alert email failed")
 

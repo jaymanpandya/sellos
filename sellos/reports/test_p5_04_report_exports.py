@@ -19,6 +19,7 @@ from sellos.crm import api as crm
 from sellos.reports import engine, exports
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import phones
+from sellos.tests.mail_stub import sent_queue
 
 OTHER_AGENT = "p504_agent_two@example.com"
 # By hand: yesterday has three leads. a and b are the gate agent's, c is the other agent's. Stages: New 2
@@ -300,7 +301,7 @@ class TestReportExports(IntegrationTestCase):
 
 	def test_a_scheduled_email_holds_only_what_each_reader_may_see(self):
 		doc = self.make_schedule([email("company_admin"), email("agent")])
-		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail") as send:
+		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail", side_effect=lambda **kw: sent_queue()) as send:
 			done = exports.send_schedule(doc.name)
 		self.assertEqual(
 			done["results"], {email("company_admin"): "Sent", email("agent"): "Sent"}, "one email each"
@@ -318,7 +319,7 @@ class TestReportExports(IntegrationTestCase):
 
 	def test_a_scheduled_email_is_logged_for_every_reader(self):
 		doc = self.make_schedule([email("company_admin"), email("agent")])
-		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail"):
+		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail", side_effect=lambda **kw: sent_queue()):
 			exports.send_schedule(doc.name)
 		logs = frappe.get_all(
 			"Report Export Log", filters={"schedule": doc.name}, fields=["exported_by", "via", "row_count"]
@@ -334,14 +335,14 @@ class TestReportExports(IntegrationTestCase):
 	def test_a_recipient_who_lost_access_is_skipped(self):
 		doc = self.make_schedule([email("company_admin"), OTHER_AGENT])
 		frappe.db.set_value("User", OTHER_AGENT, "enabled", 0)
-		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail") as send:
+		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail", side_effect=lambda **kw: sent_queue()) as send:
 			done = exports.send_schedule(doc.name)
 		self.assertEqual(done["results"][OTHER_AGENT], "Skipped: no active login")
 		self.assertEqual([c.kwargs["recipients"] for c in send.call_args_list], [[email("company_admin")]])
 
 	def test_without_an_outgoing_email_account_nothing_is_sent_and_the_schedule_says_so(self):
 		doc = self.make_schedule([email("company_admin")])
-		with patch("sellos.access.users.mail_ready", return_value=False), patch("frappe.sendmail") as send:
+		with patch("sellos.access.users.mail_ready", return_value=False), patch("frappe.sendmail", side_effect=lambda **kw: sent_queue()) as send:
 			done = exports.send_schedule(doc.name)
 		send.assert_not_called()
 		self.assertEqual(done["results"][email("company_admin")], "Not sent: no outgoing email account")
@@ -351,7 +352,7 @@ class TestReportExports(IntegrationTestCase):
 		doc = self.make_schedule([email("company_admin"), email("agent")])
 		with (
 			patch("sellos.access.users.mail_ready", return_value=True),
-			patch("frappe.sendmail", side_effect=[OSError("down"), None]),
+			patch("frappe.sendmail", side_effect=[OSError("down"), sent_queue()]),
 			patch("frappe.log_error"),
 		):
 			done = exports.send_schedule(doc.name)
@@ -365,7 +366,7 @@ class TestReportExports(IntegrationTestCase):
 		frappe.db.set_value(
 			"Report Schedule", off.name, {"next_run": add_days(now_datetime(), -1), "enabled": 0}
 		)
-		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail") as send:
+		with patch("sellos.access.users.mail_ready", return_value=True), patch("frappe.sendmail", side_effect=lambda **kw: sent_queue()) as send:
 			done = exports.send_due_schedules()
 			again = exports.send_due_schedules()
 		self.assertEqual([d["schedule"] for d in done], [due.name])

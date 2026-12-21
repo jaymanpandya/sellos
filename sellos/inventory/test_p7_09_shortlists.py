@@ -17,6 +17,7 @@ from sellos.inventory.test_p4_01_inventory import InventoryCase, _as
 from sellos.inventory.test_p4_03_media import JPEG, b64
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import phones
+from sellos.tests.mail_stub import sent_queue
 
 AGENT_PHONE = phones.in_mobile(7091)
 OTHER_PHONE = phones.in_mobile(7092)
@@ -201,7 +202,7 @@ class TestSharing(ShortlistCase):
 		sent = []
 		with (
 			patch("sellos.access.users.mail_ready", return_value=mail),
-			patch("frappe.sendmail", side_effect=lambda **kw: sent.append(kw)),
+			patch("frappe.sendmail", side_effect=lambda **kw: (sent.append(kw), sent_queue())[1]),
 		):
 			return shortlists.share_shortlist(view["name"], via), sent
 

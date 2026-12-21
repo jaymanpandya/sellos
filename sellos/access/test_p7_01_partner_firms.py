@@ -15,6 +15,7 @@ from sellos.sellos.doctype.channel_partner_firm.channel_partner_firm import clea
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import phones
 from sellos.tests.files import tiny_pdf_base64
+from sellos.tests.mail_stub import sent_queue
 
 FIRM = "Channel Partner Firm"
 RERA = "A51800012345"
@@ -55,7 +56,7 @@ class PartnerFirmCase(IntegrationTestCase):
 	def invite(self, name="P701 Firm One", email="p701_one@example.com", phone=""):
 		with (
 			patch.object(users, "mail_ready", return_value=True),
-			patch("frappe.sendmail", side_effect=lambda **kw: self.sent.append(kw)),
+			patch("frappe.sendmail", side_effect=lambda **kw: (self.sent.append(kw), sent_queue())[1]),
 		):
 			return partner_firms.invite_partner_firm(name, "P701 Contact", email, phone)
 

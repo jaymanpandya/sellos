@@ -385,6 +385,9 @@ class TestAdapters(IntegrationsCase):
 			def has_extn(self, name):
 				return False
 
+			def starttls(self, **kwargs):
+				calls.append("starttls")
+
 			def login(self, user, password):
 				if refuse:
 					raise smtplib.SMTPAuthenticationError(535, b"bad")

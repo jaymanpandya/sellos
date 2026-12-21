@@ -305,6 +305,10 @@ def _save(account) -> None:
 	frappe.clear_document_cache("Email Account", ACCOUNT)
 
 
+class MailFailed(Exception):
+	"""A message that was not sent; its text is a plain reason with no secret in it."""
+
+
 class SendResult:
 	"""What `send_mail` returns: `ok` is true only when the Email Queue row ended Sent. `reason` is a plain
 	sentence with no secret in it. It is truthy when ok."""
@@ -317,6 +321,12 @@ class SendResult:
 
 	def as_dict(self) -> dict:
 		return {"ok": self.ok, "reason": self.reason}
+
+	def check(self) -> "SendResult":
+		"""Raise MailFailed with the plain reason unless the message was sent, for a caller that already handles errors."""
+		if not self.ok:
+			raise MailFailed(self.reason)
+		return self
 
 
 def _plain_error(error, secrets=()) -> str:

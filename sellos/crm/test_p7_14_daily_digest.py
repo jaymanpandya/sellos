@@ -13,6 +13,7 @@ from sellos.crm import daily_digest, pipeline, today
 from sellos.crm.test_crm import as_user, email
 from sellos.crm.test_p1_26_today import NOW, TodayCase
 from sellos.tests import phones
+from sellos.tests.mail_stub import sent_queue
 from sellos.whatsapp import conversations, settings
 from sellos.whatsapp.base import InboundMessage
 
@@ -31,6 +32,7 @@ class Mailbox:
 
 	def __call__(self, **kwargs):
 		self.sent.append(kwargs)
+		return sent_queue()
 
 	def to(self, address) -> list:
 		return [mail for mail in self.sent if mail["recipients"] == [address]]

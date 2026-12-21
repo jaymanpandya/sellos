@@ -535,7 +535,7 @@ def _email_client(doc, via) -> tuple[bool, bool]:
 			message=message,
 			now=True,
 			**options,
-		)
+		).check()
 	except Exception:
 		frappe.log_error("Shortlist email failed")
 		return True, False

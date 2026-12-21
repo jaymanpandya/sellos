@@ -19,6 +19,7 @@ from sellos.access.roles import (
 from sellos.crm import pipeline
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import phones
+from sellos.tests.mail_stub import sent_queue
 
 PASSWORD = "P117#Fresh2026!word"
 NEW_EMAIL = "p117_new_agent@example.com"
@@ -46,7 +47,7 @@ class UsersCase(IntegrationTestCase):
 		"""Invite with the mail captured. The mail is never sent for real (SOS-P0-13)."""
 		with (
 			patch.object(users, "mail_ready", return_value=mail),
-			patch("frappe.sendmail", side_effect=lambda **kw: self.sent.append(kw)),
+			patch("frappe.sendmail", side_effect=lambda **kw: (self.sent.append(kw), sent_queue())[1]),
 		):
 			return users.invite_user(email, "P117 New", role, "Agent", mobile, **extra)
 
@@ -97,7 +98,7 @@ class TestInvite(UsersCase):
 		self.assertTrue(frappe.db.exists("User", NEW_EMAIL))
 		with (
 			patch.object(users, "mail_ready", return_value=True),
-			patch("frappe.sendmail", side_effect=lambda **kw: self.sent.append(kw)),
+			patch("frappe.sendmail", side_effect=lambda **kw: (self.sent.append(kw), sent_queue())[1]),
 		):
 			self.assertTrue(users.resend_invitation(NEW_EMAIL)["invited"])
 		self.assertEqual(len(self.sent), 1)
