@@ -41,7 +41,7 @@ context("SOS-P5-01: the report engine", () => {
 		cy.getByTestId("reports-drill").should(
 			"have.attr",
 			"data-count",
-			String(sum(seed.figures.all))
+			String(sum(seed.figures.all)),
 		);
 		cy.getByTestId("reports-row").each(($row) => {
 			const count = $row.find("[data-col=count]").text();
@@ -82,7 +82,9 @@ context("SOS-P5-01: the report engine", () => {
 		cy.optionTexts("reports-report").should("deep.eq", [
 			"Calls by outcome",
 			"Follow ups by status",
+			"Leads by source", // SOS-AGENT-1
 			"Leads by stage",
+			"My deals and my share", // SOS-AGENT-1
 			"My pipeline by stage",
 			"Site visits by status",
 		]);
@@ -97,7 +99,7 @@ context("SOS-P5-01: the report engine", () => {
 		cy.getByTestId("reports-drill").should(
 			"have.attr",
 			"data-count",
-			String(sum(seed.figures.agent))
+			String(sum(seed.figures.agent)),
 		);
 	});
 

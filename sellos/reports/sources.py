@@ -136,6 +136,37 @@ SOURCES = {
 			("commission_amount", "Commission"),
 		),
 	},
+	# SOS-AGENT-1: the agent rows of the commission splits, so an Agent reads the deals they take part in with
+	# their own share and nobody else's. Read by `sellos.reports.deal_shares`, not by `frappe.get_list`.
+	"Deal Share": {
+		"date_field": "deal_date",
+		"date_type": "Date",
+		"date_label": "Deal date",
+		"scope_field": "agent",
+		"base_filters": {},
+		"rows": True,
+		"groups": {
+			"approval_status": "Approval",
+			"deal_status": "Status",
+			"agent": "Agent",
+		},
+		"users": ("agent",),
+		"sums": {
+			"amount": ("Agent share", "rupees"),
+			"price": ("Agreement value", "rupees"),
+		},
+		"lead_field": "lead",
+		"columns": (
+			("deal_date", "Deal date"),
+			("lead", "Lead"),
+			("agent", "Agent"),
+			("percent", "Share percent"),
+			("amount", "Agent share"),
+			("price", "Agreement value"),
+			("deal_status", "Status"),
+			("approval_status", "Approval"),
+		),
+	},
 	"Commission Payout": {
 		"date_field": "booking_date",
 		"date_type": "Date",

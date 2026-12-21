@@ -1,6 +1,7 @@
 """Sales teams (SOS-P1-18). A Company Admin creates teams, sets a manager and adds agents. An agent is
 in at most one team, which the Sales Team DocType checks on every save. A Sales Manager reads the teams
-they manage, through the permission query in `lead_permissions`, and changes nothing."""
+they manage and the teams below them (an optional parent team, SOS-AGENT-1), through the permission query in
+`lead_permissions`, and changes nothing."""
 
 import frappe
 from frappe import _
@@ -30,6 +31,7 @@ def _team_view(team) -> dict:
 		"team_name": team.team_name,
 		"manager": team.manager,
 		"manager_name": people.get(team.manager, team.manager),
+		"parent_team": team.parent_team or "",
 		"members": [
 			{"user": row.agent, "full_name": people.get(row.agent, row.agent)} for row in team.members
 		],
@@ -46,13 +48,16 @@ def list_teams():
 		taken = {m.agent: m.parent for m in frappe.get_all("Sales Team Member", fields=["agent", "parent"])}
 		result["managers"] = _users_with(SALES_MANAGER)
 		result["agents"] = [{**u, "team": taken.get(u.name)} for u in _users_with(AGENT)]
+		# SOS-AGENT-1: an agent in no team is seen by a Company Admin only, so the page says so.
+		result["agents_in_no_team"] = [a for a in result["agents"] if not a["team"]]
 	return result
 
 
 @sellos_api(COMPANY_ADMIN)
 def save_team(name=None, values=None):
-	"""Create a team, or change its manager and agents. `values` holds team_name, manager and members
-	(a list of agent emails). An agent already in another team is refused."""
+	"""Create a team, or change its manager, parent team and agents. `values` holds team_name, manager,
+	parent_team and members (a list of agent emails). An agent already in another team is refused, and so is
+	a parent team that would make a loop (SOS-AGENT-1)."""
 	values = frappe.parse_json(values) if isinstance(values, str) else (values or {})
 	if name:
 		doc = frappe.get_doc(TEAM, name)
@@ -63,6 +68,8 @@ def save_team(name=None, values=None):
 		doc.team_name = values.get("team_name")
 	if "manager" in values:
 		doc.manager = values["manager"]
+	if "parent_team" in values:
+		doc.parent_team = values["parent_team"] or None
 	if "members" in values:
 		members = values["members"]
 		if isinstance(members, str):

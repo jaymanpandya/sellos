@@ -15,6 +15,13 @@ from sellos.testing.users import TEST_USERS
 from sellos.tests import phones
 
 EVEN = {part: 25 for part in matching.PARTS}
+HOME = {
+	"kind": "Unit",
+	"configuration": "",
+	"locality": "",
+	"property_type": "",
+	"carpet_area": 0,
+}
 
 
 def req(**given):
@@ -423,6 +430,128 @@ class TestWeights(MatchCase):
 		self.assertEqual(matching.weights(), EVEN)
 
 
+class TestBudgetBand(UnitTestCase):
+	"""SOS-AGENT-1: no home more than the band above the budget to, or below the budget from. Exactly the band is
+	inside it. A side the buyer did not give is not checked, and a buyer with no budget has no filter."""
+
+	def test_budget_to_only_the_boundary_is_10_0_in_and_10_1_out(self):
+		self.assertFalse(matching.outside_band(None, 1_000_000, 1_100_000, 10))  # exactly 10.0 percent over
+		self.assertTrue(matching.outside_band(None, 1_000_000, 1_101_000, 10))  # 10.1 percent over
+		self.assertFalse(
+			matching.outside_band(None, 1_000_000, 100_000, 10)
+		)  # far under, no lower side given
+
+	def test_budget_from_only_the_boundary_is_10_0_in_and_10_1_out(self):
+		self.assertFalse(matching.outside_band(1_000_000, None, 900_000, 10))  # exactly 10.0 percent under
+		self.assertTrue(matching.outside_band(1_000_000, None, 899_000, 10))  # 10.1 percent under
+		self.assertFalse(
+			matching.outside_band(1_000_000, None, 9_000_000, 10)
+		)  # far over, no upper side given
+
+	def test_both_sides_are_checked_each_against_its_own_edge(self):
+		low, high = 1_000_000, 2_000_000
+		self.assertFalse(matching.outside_band(low, high, 2_200_000, 10))
+		self.assertTrue(matching.outside_band(low, high, 2_202_000, 10))
+		self.assertFalse(matching.outside_band(low, high, 900_000, 10))
+		self.assertTrue(matching.outside_band(low, high, 899_000, 10))
+		self.assertFalse(matching.outside_band(low, high, 1_500_000, 10))
+
+	def test_a_buyer_with_no_budget_gets_no_budget_filter(self):
+		self.assertFalse(matching.outside_band(None, None, 99_000_000, 10))
+		self.assertFalse(matching.outside_band(0, 0, 99_000_000, 10))
+
+	def test_a_home_with_no_price_is_left_to_the_score(self):
+		self.assertFalse(matching.outside_band(None, 1_000_000, None, 10))
+
+	def test_the_band_is_the_setting_and_0_means_no_slack(self):
+		self.assertFalse(matching.outside_band(None, 1_000_000, 1_250_000, 25))
+		self.assertTrue(matching.outside_band(None, 1_000_000, 1_251_000, 25))
+		self.assertFalse(matching.outside_band(None, 1_000_000, 1_000_000, 0))
+		self.assertTrue(matching.outside_band(None, 1_000_000, 1_000_001, 0))
+
+	def test_a_home_outside_the_band_is_not_suggested_and_one_inside_says_how_far(self):
+		homes = [
+			{**HOME, "name": "in", "title": "in", "price": 1_100_000},
+			{**HOME, "name": "out", "title": "out", "price": 1_101_000},
+			{**HOME, "name": "far", "title": "far", "price": 4_230_000},  # 323 percent over
+		]
+		found, total = matching.match_homes(req(budget_to=1_000_000), homes, EVEN, band=10)
+		self.assertEqual([m["name"] for m in found], ["in"])
+		self.assertEqual(total, 1)
+		self.assertEqual(part(found[0], "budget")["reason"], "10 percent over budget")
+		under, _total = matching.match_homes(
+			req(budget_from=1_000_000), [{**HOME, "name": "u", "title": "u", "price": 950_000}], EVEN, band=10
+		)
+		self.assertEqual(part(under[0], "budget")["reason"], "5 percent under budget")
+
+	def test_without_a_band_the_score_is_what_it_was(self):
+		found, _total = matching.match_homes(
+			req(budget_to=1_000_000), [{**HOME, "name": "x", "title": "x", "price": 1_300_000}], EVEN
+		)
+		self.assertEqual(len(found), 0)  # 30 percent over scores 0, which was never suggested either
+
+
+class TestBudgetBandSetting(MatchCase):
+	"""SOS-AGENT-1: the band is a company setting, default 10, 0 to 25, the Company Admin's."""
+
+	def tearDown(self):
+		frappe.db.set_single_value(matching.SETTINGS, matching.BAND_FIELD, 10)
+		super().tearDown()
+
+	def test_the_default_is_10_and_a_saved_band_reads_back(self):
+		self.assertEqual(frappe.get_meta("SellOS Settings").get_field(matching.BAND_FIELD).default, "10")
+		self.assertEqual(matching.get_match_settings()["budget_band"], 10.0)
+		saved = matching.save_match_settings(
+			budget=25, configuration=25, locality=25, property_type=25, budget_band_percent="15"
+		)
+		self.assertEqual(saved["budget_band"], 15.0)
+		self.assertEqual(matching.budget_band(), 15.0)
+		# A save with no band leaves it alone.
+		matching.save_match_settings(budget=25, configuration=25, locality=25, property_type=25)
+		self.assertEqual(matching.budget_band(), 15.0)
+
+	def test_a_band_outside_0_to_25_is_refused(self):
+		for bad in (-1, 25.1, 26, "x"):
+			with self.assertRaises(frappe.ValidationError):
+				matching.save_match_settings(
+					budget=25, configuration=25, locality=25, property_type=25, budget_band_percent=bad
+				)
+		self.assertEqual(matching.budget_band(), 10.0)
+
+	def test_only_a_company_admin_may_read_or_save_it(self):
+		for who in ("agent", "sales_manager"):
+			_as(who)
+			with self.assertRaises(frappe.PermissionError):
+				matching.save_match_settings(
+					budget=25, configuration=25, locality=25, property_type=25, budget_band_percent=5
+				)
+			with self.assertRaises(frappe.PermissionError):
+				matching.get_match_settings()
+
+	def test_a_lead_is_matched_inside_the_band_only_from_both_sides(self):
+		# The unit costs 80,00,000. A budget of 72,00,000 is 11.1 percent below the price: out. 73,00,000 is 9.6: in.
+		out = self.make_lead(self.agent, 7082, budget_to=7_200_000)
+		inside = self.make_lead(self.agent, 7083, budget_to=7_300_000)
+		_as("agent")
+		self.assertNotIn(self.units["M101"], self.titles(self.matches(out)))
+		self.assertIn(self.units["M101"], self.titles(self.matches(inside)))
+		self.assertEqual(self.matches(inside)["budget_band"], 10.0)
+		_as("company_admin")
+		names = {lead["name"] for lead in matching.leads_for_unit(self.units["M101"])["leads"]}
+		self.assertIn(inside, names)
+		self.assertNotIn(out, names)
+
+	def test_a_wider_band_brings_the_home_back(self):
+		out = self.make_lead(self.agent, 7084, budget_to=7_200_000)
+		_as("company_admin")
+		matching.save_match_settings(
+			budget=25, configuration=25, locality=25, property_type=25, budget_band_percent=12
+		)
+		_as("agent")
+		unit = next(m for m in self.matches(out)["matches"] if m["name"] == self.units["M101"])
+		self.assertEqual(part(unit, "budget")["reason"], "11.1 percent over budget")
+
+
 class TestSpeed(MatchCase):
 	"""SOS-P7-08: one lead against 5,000 units and listings answers within 2 seconds."""
 
@@ -500,7 +629,9 @@ class TestSpeed(MatchCase):
 		started = time.perf_counter()
 		result = self.matches()
 		elapsed = time.perf_counter() - started
-		self.assertGreater(result["total"], 4000)
+		# SOS-AGENT-1: a home more than 10 percent over the 76,19,000 budget is no longer suggested, which takes out
+		# the dear floors of the 4,005 units; the 5,005 homes are all still read and scored.
+		self.assertGreater(result["total"], 2000)
 		self.assertEqual(len(result["matches"]), matching.MAX_RESULTS)
 		self.assertLess(elapsed, 2.0, f"matching took {elapsed:.2f} seconds")
 		self.assertEqual(requirements_view(frappe.get_doc("Lead", self.lead))["budget_to"], 7_619_000)

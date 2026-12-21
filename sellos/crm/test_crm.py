@@ -98,6 +98,8 @@ class TestEndToEnd(CrmCase):
 	def test_the_lead_names_its_agent_by_full_name_for_the_header(self):
 		# SOS-LOOP: the lead page header shows the agent's full name, never the email.
 		_, lead = self.make_lead()
+		# SOS-AGENT-1: a lead an Agent creates is theirs, so take the assignment off to see the unassigned header.
+		frappe.db.set_value("Lead", lead, "assigned_to", None)
 		self.assertEqual(api.get_lead(lead)["lead"]["assigned_to_name"], "")
 		agent = frappe.session.user
 		frappe.db.set_value("Lead", lead, "assigned_to", agent)

@@ -9,16 +9,38 @@ every migrate. Nothing here is set up in the Desk.
 | --- | --- | --- | --- |
 | Platform Admin | `SellOS Platform Admin` | platform, home, profile | Yes, the only role, control site only |
 | Company Admin | `SellOS Company Admin` | company, crm, reports, home, profile | No |
-| Agent | `SellOS Agent` | crm, home, profile | No |
+| Agent | `SellOS Agent` | crm, inventory, insights (Reports: their own pipeline only, SOS-AGENT-1), home, profile | No |
 | Channel Partner | `SellOS Channel Partner` | partner, home, profile | No |
 | Client | `SellOS Client` | client, home, profile | No |
-| Sales Manager | `SellOS Sales Manager` | crm, reports, home, profile | No |
+| Sales Manager | `SellOS Sales Manager` | crm, flows, inventory, reports (team report), insights (Reports: the leads they may see), home, profile | No |
 
 The Sales Manager was approved by Jayman on 13 November 2026 (SOS-SETUP-35) and built in SOS-P1-18. It sees
 and edits the leads, activities, tasks and site visits of the agents in the teams it manages (and any lead it
 owns itself), reassigns leads within the team, reads the team's report, and sees phone numbers masked as an
 Agent does. A Company Admin makes the teams (a manager and agents, an agent in at most one team). The scope
-is "team" in `sellos/access/lead_permissions.py` (`scope_for`, `team_members`, `visible_users`).
+is "team" in `sellos/access/lead_permissions.py` (`scope_for`, `teams_in_line`, `team_members`, `visible_users`).
+
+### Management hierarchy (SOS-AGENT-1, 21 December 2026)
+
+Every lead is visible to everyone above its owner in the management line, and to the Company Admin. A Sales Team
+has an optional **parent team** (the Company Admin sets it on the Teams page, "Set parent team"). A Sales
+Manager sees the leads of their own team and of every team below it, recursively: the agents of those teams and
+the managers of the lower teams. A team beside theirs, or above theirs, is not in their line. A parent that would
+make a loop (a team under itself or under a team below it) is refused when the team is saved. Deleting a team
+frees the teams that reported to it. Managers edit as an Agent does (activities, tasks, site visits, reassigning
+to anyone in their line) and see phone numbers masked as an Agent does. An agent in no team is seen by a Company
+Admin only; the Teams page lists these agents with a notice that says so. A lead an Agent creates is assigned to
+that Agent unless they choose another agent, so it is never "Assigned to nobody".
+
+### Pages follow the matrix (SOS-AGENT-1)
+
+The router refuses a page to a role the permission matrix refuses the page's data method, and shows the same No
+access page the other restricted pages show, never the page frame with a refusal line under it.
+`frontend/src/routeGates.js` names the method each route loads with; `frontend/src/routeAccess.js` is generated
+from `sellos/access/matrix.py` (`bench --site SITE execute sellos.access.route_access.write`).
+`sellos/access/test_route_access.py` fails the build when a route has no entry, a gate names a method the matrix
+does not know, or the generated file is stale; `cypress/integration/security/no_access_pages.cy.js` opens
+every route as every role.
 
 The areas come from `frontend/src/personas.js`. The desk block is `sellos/access/desk_guard.py`.
 
@@ -129,7 +151,7 @@ on a company site, because the data scope above is "none".
 | `sellos.inventory.commissions.partner_commission` (SOS-P7-04, the signed in partner's own payouts booked in a range of dates, default the last 12 months, with the totals by status; only a pure partner login, and only their own firm's payouts) | Channel Partner |
 | `sellos.crm.partner_views.partner_overview` (SOS-P5-06, read only; SOS-LOOP adds counts of the firm's own shared projects, registrations, leads and deals for Partner Home: the signed in partner's own deals with only their firm's share and payout status, earnings so far (their Paid payouts), potential earnings (their Due, Approved and On hold payouts) and a QR code of their own link with the partner code; only a pure partner login, nothing for a firm that is not Approved, no other firm's or party's figure and no phone number) | Channel Partner |
 | `sellos.inventory.matching.matches_for_lead`, `leads_for_unit`, `leads_for_listing` (SOS-P7-08, read only: the published listings and Available units that suit a lead the caller may see, scored 0 to 100 on budget, configuration, locality and property type with a reason for each part; and the leads an Available unit or a published listing suits among the leads the caller may see, which is an agent's own, a Sales Manager's team's and a Company Admin's all. A unit that is not Available and a listing that is not published are never suggested. Phone numbers are masked for everyone but a Company Admin) | Company Admin, Agent, Sales Manager |
-| `sellos.inventory.matching.get_match_settings`, `save_match_settings` (SOS-P7-08, the four weights of the match score, 25 each by default) | Company Admin |
+| `sellos.inventory.matching.get_match_settings`, `save_match_settings` (SOS-P7-08, the four weights of the match score, 25 each by default; SOS-AGENT-1, the budget band: no home more than this many percent above the buyer's budget to or below the buyer's budget from is suggested, default 10, 0 to 25, a buyer with no budget gets no budget filter, and inside the band the reason says how many percent over or under) | Company Admin |
 | `sellos.inventory.shortlists.list_shortlists`, `get_shortlist`, `shortlist_pdf` (SOS-P7-09, read only: the shortlists of homes made for a client that the caller may see, which is an agent's own, a Sales Manager's team's and a Company Admin's all; one with its homes in order, prices, photos, notes, the homes no longer available and which ones the client opened and when; and its PDF with the company's branding, the photos and the prices. No phone number is returned but the agent's own in the PDF) | Company Admin, Agent, Sales Manager |
 | `sellos.inventory.shortlists.create_shortlist`, `update_shortlist`, `add_to_shortlist`, `save_item_note`, `remove_shortlist_item`, `reorder_shortlist`, `archive_shortlist`, `share_shortlist` (SOS-P7-09, an Agent or a Company Admin makes a shortlist for a client they may see, puts Available units and published listings on it, orders them, adds a note to each, shares it with the client as a link to their own client view or as a PDF, and archives it. Nothing is deleted. A Sales Manager reads its team's shortlists and changes none) | Company Admin, Agent |
 | `sellos.inventory.shortlists.my_shortlists`, `my_shortlist`, `open_shortlist_item`, `my_shortlist_pdf` (SOS-P7-09, a Client reads only the shortlists shared with the Client record whose email is the signed in user's, never a draft, an archived one or another client's, and opening a home marks it opened for the agent. The agent's name and phone are shown and no other phone number or client) | Client |
@@ -163,8 +185,8 @@ on a company site, because the data scope above is "none".
 | `sellos.access.support.list_support_users`, `grant_support_access`, `revoke_support_access`, `list_support_grants`, `support_access_log` (P1.13) | Company Admin |
 | `sellos.config.setup_wizard.get_setup_state`, `save_profile`, `save_branding`, `save_stages`, `add_user`, `finish_setup` (P1.03, the setup wizard) | Company Admin |
 | `sellos.access.field_history.getdoc`, `get_docinfo` (P1.06B: the record loader, with the history of fields the reader may not read left out) | Every role |
-| `sellos.access.teams.list_teams` (SOS-P1-18, every team for a Company Admin with the managers and agents to pick from, only the teams they manage for a Sales Manager) | Company Admin, Sales Manager |
-| `sellos.access.teams.save_team`, `delete_team` (SOS-P1-18, make a team, set its manager and agents, remove it. An agent is in one team only) | Company Admin |
+| `sellos.access.teams.list_teams` (SOS-P1-18, every team for a Company Admin with the managers and agents to pick from, and from SOS-AGENT-1 the agents in no team; for a Sales Manager only the teams they manage and the teams below them) | Company Admin, Sales Manager |
+| `sellos.access.teams.save_team`, `delete_team` (SOS-P1-18, make a team, set its manager, agents and, from SOS-AGENT-1, its parent team, remove it. An agent is in one team only and a parent loop is refused) | Company Admin |
 | `sellos.crm.api.reassign_lead` (SOS-P1-18, give a lead to another agent. A Sales Manager only within its own team) | Company Admin, Sales Manager |
 | `sellos.crm.api.bulk_reassign_leads`, `reassign_options` (SOS-P1-19, give the listed leads, or the leads a filter finds, to one agent, with their open follow ups and future site visits, logged. A Sales Manager only the leads and agents of its own team. All or none) | Company Admin, Sales Manager |
 | `sellos.crm.api.preview_lead_import`, `import_bought_list` (SOS-P1-12, a CSV of a bought lead list: the preview writes nothing, the import makes leads with the source Bought list and the consent status Unknown or Registered DND, merges duplicates, and sets nothing that stops contact) | Company Admin |
@@ -177,7 +199,7 @@ on a company site, because the data scope above is "none".
 | `sellos.inventory.listings_feed.get_listings_feed_settings`, `rotate_listings_key`, `save_listings_webhook` (SOS-P4-08, the listings feed address, the Listings read keys made so far, never a key, and the change webhook address; rotating makes a new key, shown once, and stops the old ones; saving an https address makes the webhook secret, shown once) | Company Admin |
 | `sellos.reports.calls.call_report`, `call_report_calls` (SOS-P2-11, the call reports for a range of dates: cost by agent and by purpose, connect rate, talk time and consent coverage, and the calls behind each figure) | Company Admin |
 | `sellos.reports.ai_comparison.ai_comparison`, `ai_comparison_calls` (SOS-P5-09, AI calling against human calling and the four week human baseline for a range of dates: connect rate, qualified lead rate, site visits booked, cost per qualified lead, handover rate and complaints, and the calls behind each figure) | Company Admin |
-| `sellos.reports.engine.list_reports`, `run_report`, `report_records` (SOS-P5-01, the report engine: the reports made visible to the reader's role, a report's figures for a range of dates and the records behind a figure; a Company Admin reads all records, a Sales Manager its own team's and an Agent its own, and no figure or record holds a phone number) | Company Admin, Sales Manager, Agent |
+| `sellos.reports.engine.list_reports`, `run_report`, `report_records` (SOS-P5-01; SOS-AGENT-1: an Agent and a Sales Manager open Reports and see and save views of their own sales pipeline only, strictly the records they may see: their leads by stage and source, follow ups, calls by outcome, site visits and, in `my-deal-share`, the deals they take part in with their own agent share (the agent rows of the commission splits, nobody else's share, never a partner's or the company's); the team, call cost and business reports stay refused for an Agent; the report engine: the reports made visible to the reader's role, a report's figures for a range of dates and the records behind a figure; a Company Admin reads all records, a Sales Manager its own team's and an Agent its own, and no figure or record holds a phone number) | Company Admin, Sales Manager, Agent |
 | `sellos.reports.engine.refresh_report`, `save_report_definition` (SOS-P5-01, rebuild a report's summary table now, and make or change a report definition) | Company Admin |
 | `sellos.reports.exports.list_report_views`, `save_report_view`, `delete_report_view` (SOS-P5-04, saved report views: a report with its dates and agent filter kept under a name, private or shared. A view holds filters only, so whoever opens it reads the report with their own scope; only its owner changes it, and its owner or a Company Admin deletes it) | Company Admin, Sales Manager, Agent |
 | `sellos.reports.exports.export_report` (SOS-P5-04, a report result as CSV or PDF: the rows and figures the Company Admin can already see on the screen for the same dates, any phone number masked, a cell that looks like a formula made plain text, and every export logged in Report Export Log. Decided by Jayman, SOS-SETUP-34: report results only; the raw `export` permission of the DocTypes stays with the Platform Admin) | Company Admin |

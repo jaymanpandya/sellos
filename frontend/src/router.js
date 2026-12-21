@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from "vue-router";
 
 import { base, session } from "./session";
 import { inAreas, personaFor, routeArea } from "./personas";
+import { METHOD_ROLES } from "./routeAccess";
+import { ROUTE_GATES, gateAllows } from "./routeGates";
 import { loadPartnerState, partnerMayWork } from "./partnerState";
 import { setPageTitle } from "./shell";
 
@@ -540,6 +542,9 @@ export function createAppRouter() {
 		if (to.name === "no-access" || to.name === "not-found") return true;
 		const persona = personaFor(session.roles);
 		if (!persona || !inAreas(persona, routeArea(to))) return { name: "no-access" };
+		// SOS-AGENT-1: the page's own data method must allow one of the user's roles, by the permission matrix.
+		if (!gateAllows(METHOD_ROLES, ROUTE_GATES[to.name] || [], session.roles))
+			return { name: "no-access" };
 		// SOS-P7-01: a partner whose firm is not Approved works nowhere but the page that says why.
 		if (
 			persona.key === "channel_partner" &&

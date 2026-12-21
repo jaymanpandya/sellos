@@ -3011,6 +3011,16 @@ def _seed_sales_teams(admin, agent_one, agent_two, agent_three):
 		):
 			if not frappe.db.exists("Sales Team", name):
 				teams.save_team(values={"team_name": name, "manager": manager, "members": members})
+		# SOS-AGENT-1: a team under North with no agents, so the Parent team column and the hierarchy have a row.
+		if not frappe.db.exists("Sales Team", "Regression Team North Annex"):
+			teams.save_team(
+				values={
+					"team_name": "Regression Team North Annex",
+					"manager": manager_two["email"],
+					"parent_team": "Regression Team North",
+					"members": [],
+				}
+			)
 
 
 GATE_TEAM_USERS = {

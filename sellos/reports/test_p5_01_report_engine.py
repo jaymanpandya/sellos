@@ -463,11 +463,13 @@ class TestRoleScope(ReportCase):
 			keys("agent"),
 			{
 				"leads-by-stage",
+				"leads-by-source",  # SOS-AGENT-1
 				"site-visits-by-status",
 				"follow-ups-by-status",
 				"my-pipeline",
 				"calls-by-outcome",
-			},  # SOS-P5-02 added the last two
+				"my-deal-share",  # SOS-AGENT-1
+			},  # SOS-P5-02 added calls by outcome
 		)
 		self.assertLess(keys("agent"), keys("sales_manager"))
 		self.assertLess(keys("sales_manager"), keys("company_admin"))  # SOS-P5-02: admin only reports
@@ -477,9 +479,9 @@ class TestRoleScope(ReportCase):
 
 	def test_a_report_not_made_visible_to_a_role_is_refused_for_every_call(self):
 		with self.assertRaises(frappe.PermissionError):
-			self.run_as("agent", "leads-by-source")
+			self.run_as("agent", "leads-by-agent")  # SOS-AGENT-1: leads by source is the Agent's own now
 		with self.assertRaises(frappe.PermissionError):
-			self.drill_as("agent", "leads-by-source")
+			self.drill_as("agent", "leads-by-agent")
 		frappe.db.set_value("Report Definition", "leads-by-stage", "enabled", 0)
 		with self.assertRaises(frappe.PermissionError):
 			self.run_as("sales_manager", "leads-by-stage")
@@ -570,6 +572,8 @@ class TestDrillDown(ReportCase):
 		from sellos.reports.sources import SOURCES as ALLOWED
 
 		for source, config in ALLOWED.items():
+			if config.get("rows"):
+				continue  # SOS-AGENT-1: not a doctype; sellos.reports.test_agent_1_agent_reports checks its fields
 			listed = {f for f, _label in config["columns"]} | set(config["groups"]) | set(config["sums"])
 			meta = frappe.get_meta(source)
 			for field in listed - {"name", "creation"}:

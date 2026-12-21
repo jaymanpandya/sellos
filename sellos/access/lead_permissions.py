@@ -8,8 +8,11 @@
   them through Frappe's normal share.
 * Activities, tasks and site visits follow their lead. A client record follows the leads that use
   it, and a record the user created.
-* A Sales Manager sees the leads of the agents in the teams they manage, and the leads they own or are
-  assigned themselves, with the records that follow those leads (SOS-P1-18).
+* A Sales Manager sees the leads of the agents in the teams they manage and in every team below those
+  (a team may have a parent team, SOS-AGENT-1), the leads of the managers of those lower teams, and the leads
+  they own or are assigned themselves, with the records that follow those leads (SOS-P1-18). Everyone above
+  a lead's owner in the management line sees it, never a team beside it. An agent in no team is seen by the
+  Company Admin only.
 * A Channel Partner whose firm is Invited, Pending approval or Suspended sees nothing and registers
   nothing, like a Client (SOS-P7-01).
 * A Client (the role) sees nothing.
@@ -55,14 +58,32 @@ def scope_for(roles) -> str:
 	return "none"
 
 
+def teams_in_line(manager) -> list[str]:
+	"""The teams a user manages and every team below them, through the parent team field (SOS-AGENT-1).
+	A loop in the data cannot make this run forever: a team is visited once."""
+	seen: list[str] = []
+	frontier = frappe.get_all(TEAM_DOCTYPE, filters={"manager": manager}, pluck="name")
+	while frontier:
+		seen.extend(t for t in frontier if t not in seen)
+		frontier = [
+			t
+			for t in frappe.get_all(TEAM_DOCTYPE, filters={"parent_team": ["in", frontier]}, pluck="name")
+			if t not in seen
+		]
+	return seen
+
+
 def team_members(manager) -> list[str]:
-	"""The agents in the teams this user manages (SOS-P1-18)."""
-	teams = frappe.get_all(TEAM_DOCTYPE, filters={"manager": manager}, pluck="name")
+	"""Everyone below this user in the management line: the agents of the teams they manage and of every team
+	below, and the managers of those lower teams (SOS-P1-18, SOS-AGENT-1)."""
+	teams = teams_in_line(manager)
 	if not teams:
 		return []
-	return frappe.get_all(
+	agents = frappe.get_all(
 		"Sales Team Member", filters={"parenttype": TEAM_DOCTYPE, "parent": ["in", teams]}, pluck="agent"
 	)
+	managers = frappe.get_all(TEAM_DOCTYPE, filters={"name": ["in", teams]}, pluck="manager")
+	return [*agents, *(m for m in managers if m != manager)]
 
 
 def visible_users(user, scope="own") -> list[str]:
@@ -131,14 +152,19 @@ def get_client_query_conditions(user=None, doctype=CLIENT_DOCTYPE):
 
 
 def get_team_query_conditions(user=None, doctype=TEAM_DOCTYPE):
-	"""A Sales Manager reads only the teams they manage. The Company Admin reads all."""
-	return _conditions(user, lambda u, scope: f"`tab{doctype}`.`manager` = {frappe.db.escape(u)}")
+	"""A Sales Manager reads the teams they manage and the teams below them. The Company Admin reads all."""
+	return _conditions(
+		user,
+		lambda u, scope: (
+			f"`tab{doctype}`.`name` in ({', '.join(frappe.db.escape(t) for t in teams_in_line(u)) or 'null'})"
+		),
+	)
 
 
 def has_team_permission(doc, ptype=None, user=None, **kwargs):
 	user, scope = _scope(user)
 	if scope == "team":
-		return (ptype or "read") in ("read", "select") and doc.get("manager") == user
+		return (ptype or "read") in ("read", "select") and doc.get("name") in teams_in_line(user)
 	return _without_own(scope, ptype)
 
 

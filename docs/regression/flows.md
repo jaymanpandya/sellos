@@ -594,3 +594,15 @@ FLOW SOS-INT-2-1 | company_admin | /sellos/company/integrations | Open the Email
 FLOW SOS-INT-3-1 | company_admin | /sellos/company/integrations | Open the Email card, type a test SMTP host, port, user, password and from address, press Save, then press Send test email. | A line "A test email was sent to" the signed in admin's address shows and no error shows.
 
 FLOW SOS-INT-3-2 | company_admin | /sellos/company/integrations | Open the Email card, type a test SMTP host, user and from address with no password, press Send test email. | A red line says the outgoing account has no SMTP password, and no "test email was sent" line shows.
+
+## SOS-AGENT-1: Agent walkthrough fixes
+
+FLOW SOS-AGENT-1-1 | agent | /sellos/crm/deals | Open Deals, then open /sellos/crm/commission. | Each shows only the No access page: no heading "Deals" or "Commission", no Record a deal, Add rate or Export a statement button, no filters, and no "You do not have access to this." line under a page frame.
+
+FLOW SOS-AGENT-1-2 | agent | /sellos/reports | Open Reports and open Leads by source, then My deals and my share. | Both open with figures for the Agent's own leads and own deal shares only. Call cost, Deals by agent and the team and business reports are not listed.
+
+FLOW SOS-AGENT-1-3 | company_admin | /sellos/company/teams | Open Teams, Set parent team on a team and pick another team; then try to make that other team a child of the first. | The first change is saved and the Parent team column shows it; the second is refused with "A team cannot report to itself or to a team below it." A notice lists the agents who are in no team and says their leads are seen only by a Company Admin.
+
+FLOW SOS-AGENT-1-4 | sales_manager | /sellos/crm/leads | Open Leads as the manager of a team that has a team below it. | The list holds the leads of the manager's team and of every team below it, never a team beside it, with phone numbers masked.
+
+FLOW SOS-AGENT-1-5 | company_admin | /sellos/inventory | Open the Match score weights card, set Budget band (percent) to 10 and press Save weights, then open a unit and Leads this suits. | A buyer whose budget is more than 10 percent below the unit's price is not listed; one inside the band is, with "N percent over budget" as the budget reason.

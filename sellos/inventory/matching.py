@@ -19,11 +19,18 @@ makes no sense for the home (configuration of a plot, shop or office) is left ou
 weighted average of the parts that remain, using the four company weights (25 each by default), so a lead
 that gave only a budget is scored on the budget alone. Nothing is saved: the score is worked out on each call.
 
+Budget band (SOS-AGENT-1): a home whose price is more than the band (a company setting, default 10 percent,
+0 to 25) above the top of the lead's budget, or more than the band below the bottom of it, is not suggested at
+all, whatever its other parts score. Exactly the band is inside it. A budget given on one side only is checked
+on that side only, and a lead with no budget gets no budget filter. Inside the band the reason says how many
+percent over or under budget the price is.
+
 A unit that is not Available (or is archived) and a listing that is not published (or is archived, or whose
 unit or property is not Available) is never suggested.
 """
 
 import re
+from decimal import Decimal
 
 import frappe
 from frappe import _
@@ -51,6 +58,9 @@ MAX_WEIGHT = 100
 OVER_BUDGET_POINTS = 4  # per percent over the top of the budget
 UNDER_BUDGET_POINTS = 1  # per percent under the bottom of the budget
 MAX_RESULTS = 50
+DEFAULT_BAND = 10  # percent either side of the budget (SOS-AGENT-1)
+MAX_BAND = 25
+BAND_FIELD = "match_budget_band"
 NO_CONFIGURATION = ("Plot", "Shop", "Office")
 SIMILAR_TYPES = {frozenset({"Villa", "Independent house"})}
 UNIT_TYPE = "Apartment"  # a unit is a flat in a project
@@ -71,6 +81,15 @@ def weights() -> dict[str, int]:
 		# refuses all four at zero, so all zero always means the defaults.
 		return dict.fromkeys(PARTS, DEFAULT_WEIGHT)
 	return {part: 0 if value is None else value for part, value in result.items()}
+
+
+def budget_band() -> float:
+	"""The budget band in percent. A setting never saved is 10 (the stored row is read for the same reason as
+	the weights: an unsaved Float reads as 0, and 0 is a real band)."""
+	value = frappe.db.get_value("Singles", {"doctype": SETTINGS, "field": BAND_FIELD}, "value", order_by=None)
+	if value in (None, ""):
+		return float(DEFAULT_BAND)
+	return min(float(MAX_BAND), max(0.0, flt(value)))
 
 
 # --- the score: no database ------------------------------------------------------------------------
@@ -112,6 +131,19 @@ def budget_part(low, high, price):
 			_percent(under)
 		)
 	return 100.0, _("Within budget")
+
+
+def outside_band(low, high, price, band) -> bool:
+	"""True when the price is more than `band` percent above the top of the budget, or more than `band` percent
+	below the bottom of it. No budget, no price, or a side the lead did not give, is never outside. Worked out in
+	decimals so that exactly 10 percent is inside and 10.1 percent is out, with no float noise."""
+	low, high = flt(low) or None, flt(high) or None
+	if not price or (low is None and high is None):
+		return False
+	price, band = Decimal(str(price)), Decimal(str(band))
+	if high is not None and price * 100 > Decimal(str(high)) * (100 + band):
+		return True
+	return low is not None and price * 100 < Decimal(str(low)) * (100 - band)
 
 
 def configuration_part(wanted, configuration, property_type):
@@ -175,10 +207,13 @@ def type_part(wanted, property_type):
 	return 0.0, _("{0} is not {1}").format(property_type, wanted)
 
 
-def score(req, home, weight) -> dict:
+def score(req, home, weight, band=None) -> dict:
 	"""The score of one home for one lead's requirements (see requirements_view). `home` has price,
 	configuration, locality and property_type. Returns {"score": 0 to 100, "parts": [...]}, each part with its
-	key, label, whether it applies, its score, weight, points of the total and reason."""
+	key, label, whether it applies, its score, weight, points of the total and reason. With a budget `band`
+	(percent), a home outside it scores 0 and is flagged `outside_band` (SOS-AGENT-1)."""
+	if band is not None and outside_band(req["budget_from"], req["budget_to"], home.get("price"), band):
+		return {"score": 0, "parts": [], "outside_band": True}
 	found = {
 		"budget": budget_part(req["budget_from"], req["budget_to"], home.get("price")),
 		"configuration": configuration_part(
@@ -330,11 +365,11 @@ def _suggestion(home, result) -> dict:
 	}
 
 
-def match_homes(req, homes, weight, limit=MAX_RESULTS) -> tuple[list[dict], int]:
+def match_homes(req, homes, weight, limit=MAX_RESULTS, band=None) -> tuple[list[dict], int]:
 	"""The homes that suit the requirements, best first, and how many suit in all."""
 	scored = []
 	for home in homes:
-		result = score(req, home, weight)
+		result = score(req, home, weight, band)
 		if result["score"] > 0:
 			scored.append(_suggestion(home, result))
 	scored.sort(key=lambda s: (-s["score"], s["title"], s["name"]))
@@ -359,7 +394,7 @@ def matches_for_lead(lead):
 		frappe.has_permission(doctype, "read", throw=True)
 	doc = frappe.get_doc("Lead", lead)
 	req = requirements_view(doc)
-	suggestions, total = match_homes(req, candidates(), weights())
+	suggestions, total = match_homes(req, candidates(), weights(), band=budget_band())
 	return {
 		"lead": lead,
 		"requirements": req,
@@ -373,6 +408,7 @@ def matches_for_lead(lead):
 			)
 		),
 		"weights": weights(),
+		"budget_band": budget_band(),
 		"matches": suggestions,
 		"total": total,
 	}
@@ -383,6 +419,7 @@ def _leads_for(home, limit=MAX_RESULTS) -> dict:
 	permissions (an agent's own, a Sales Manager's team, a Company Admin's all), and a phone number is masked as
 	the role requires."""
 	weight = weights()
+	band = budget_band()
 	scored = []
 	for lead in frappe.get_list(
 		"Lead",
@@ -390,7 +427,7 @@ def _leads_for(home, limit=MAX_RESULTS) -> dict:
 		fields=["name", "lead_title", "client", "stage", "assigned_to", *REQUIREMENT_FIELDS],
 		limit_page_length=0,
 	):
-		result = score(requirements_view(lead), home, weight)
+		result = score(requirements_view(lead), home, weight, band)
 		if result["score"] > 0:
 			scored.append((lead, result))
 	scored.sort(key=lambda pair: (-pair[1]["score"], pair[0].lead_title or "", pair[0].name))
@@ -420,6 +457,7 @@ def _leads_for(home, limit=MAX_RESULTS) -> dict:
 		],
 		"total": len(scored),
 		"weights": weight,
+		"budget_band": band,
 	}
 
 
@@ -454,12 +492,13 @@ def leads_for_listing(listing):
 
 @sellos_api(COMPANY_ADMIN)
 def get_match_settings():
-	return {"weights": weights()}
+	return {"weights": weights(), "budget_band": budget_band()}
 
 
 @sellos_api(COMPANY_ADMIN)
-def save_match_settings(budget, configuration, locality, property_type):
-	"""Save the four weights, each 0 to 100, not all zero."""
+def save_match_settings(budget, configuration, locality, property_type, budget_band_percent=None):
+	"""Save the four weights, each 0 to 100, not all zero, and the budget band, 0 to 25 percent (SOS-AGENT-1).
+	A band left out is left as it is."""
 	given = {
 		"budget": budget,
 		"configuration": configuration,
@@ -481,6 +520,16 @@ def save_match_settings(budget, configuration, locality, property_type):
 		clean[part] = number
 	if not sum(clean.values()):
 		frappe.throw(_("At least one weight must be above zero."))
+	band = None
+	if budget_band_percent not in (None, ""):
+		try:
+			band = float(str(budget_band_percent).strip())
+		except ValueError:
+			band = -1.0
+		if not 0 <= band <= MAX_BAND:
+			frappe.throw(_("Enter the budget band as a number of percent from 0 to {0}.").format(MAX_BAND))
 	for part, number in clean.items():
 		frappe.db.set_single_value(SETTINGS, WEIGHT_FIELDS[part], number)
-	return {"weights": weights()}
+	if band is not None:
+		frappe.db.set_single_value(SETTINGS, BAND_FIELD, band)
+	return {"weights": weights(), "budget_band": budget_band()}

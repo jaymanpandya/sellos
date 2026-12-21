@@ -22,7 +22,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, now_datetime
 
-from sellos.access.roles import AGENT, CHANNEL_PARTNER, COMPANY_ADMIN
+from sellos.access.roles import AGENT, CHANNEL_PARTNER, COMPANY_ADMIN, SALES_MANAGER
 from sellos.crm.requirements import split_values
 
 LOG = "Lead Assignment"
@@ -131,9 +131,26 @@ def choose(source=None, localities=None) -> dict | None:
 	return None
 
 
+def _creating_agent() -> str | None:
+	"""The signed in user when they are an Agent and nothing more senior (SOS-AGENT-1)."""
+	user = frappe.session.user
+	if user in ("Administrator", "Guest"):
+		return None
+	roles = set(frappe.get_roles(user))
+	if AGENT in roles and not roles & {COMPANY_ADMIN, SALES_MANAGER, "System Manager"}:
+		return user
+	return None
+
+
 def assign_new(lead) -> None:
 	"""Run before a lead is inserted. A lead given an agent keeps it. Any other goes by the rules."""
 	if lead.assigned_to:
+		lead.flags.assignment = {"method": MANUAL_METHOD}
+		return
+	own = _creating_agent()
+	if own:
+		# SOS-AGENT-1: a lead an Agent creates is theirs unless they pick someone else. Never "Assigned to nobody".
+		lead.assigned_to = own
 		lead.flags.assignment = {"method": MANUAL_METHOD}
 		return
 	chosen = choose(lead.source, lead.get("preferred_localities"))

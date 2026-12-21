@@ -8,6 +8,7 @@
  "field_order": [
   "team_name",
   "manager",
+  "parent_team",
   "members",
   "last_assigned"
  ],
@@ -29,6 +30,14 @@
    "options": "User",
    "reqd": 1,
    "description": "A user with the Sales Manager role. The manager sees the leads of the team's agents."
+  },
+  {
+   "fieldname": "parent_team",
+   "fieldtype": "Link",
+   "options": "Sales Team",
+   "label": "Parent team",
+   "in_standard_filter": 1,
+   "description": "Optional. The team this team reports to. The manager of the parent team sees the leads of this team too. A team cannot sit below itself."
   },
   {
    "fieldname": "members",

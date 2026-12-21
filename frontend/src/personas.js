@@ -150,7 +150,8 @@ export const PERSONAS = [
 		],
 	},
 	{
-		// SOS-P1-18: a manager works on the leads of its own team and reads the team's report.
+		// SOS-P1-18: a manager works on the leads of its own team (and, SOS-AGENT-1, of every team below it) and
+		// reads the team's report. Its Reports page shows the pipeline of the leads it may see, like an Agent's.
 		key: "sales_manager",
 		role: "SellOS Sales Manager",
 		areas: ["crm", "flows", "inventory", "reports", "insights", "home", "profile"],
@@ -218,6 +219,9 @@ export const PERSONAS = [
 				to: "/inventory/portal-listings",
 				area: "inventory",
 			},
+			// SOS-AGENT-1: an Agent reads and saves views of their own sales pipeline only (their leads, follow ups,
+			// calls, site visits and the deals they take part in with their own share). The team, call cost and
+			// business reports are not theirs: those pages are refused by the matrix (routeGates.js).
 			{ key: "reports", label: "Reports", to: "/reports", area: "insights" },
 		],
 	},

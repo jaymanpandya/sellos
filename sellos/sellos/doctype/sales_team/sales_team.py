@@ -10,11 +10,31 @@ class SalesTeam(Document):
 	def validate(self):
 		self.team_name = " ".join((self.team_name or "").split())
 		self._check_manager()
+		self._check_parent()
 		self._check_members()
 
 	def _check_manager(self):
 		if SALES_MANAGER not in frappe.get_roles(self.manager):
 			frappe.throw(_("{0} does not have the Sales Manager role.").format(self.manager))
+
+	def _check_parent(self):
+		"""SOS-AGENT-1: a team may report to one parent team. A loop is refused."""
+		if not self.parent_team:
+			return
+		me = self.name or self.team_name
+		line = [self.parent_team]
+		while line[-1]:
+			if line[-1] == me:
+				frappe.throw(_("A team cannot report to itself or to a team below it."))
+			up = frappe.db.get_value("Sales Team", line[-1], "parent_team")
+			if up in line:
+				break  # a loop that is already stored does not run this check forever
+			line.append(up)
+
+	def on_trash(self):
+		# The teams that reported to this one stand on their own again.
+		for child in frappe.get_all("Sales Team", filters={"parent_team": self.name}, pluck="name"):
+			frappe.db.set_value("Sales Team", child, "parent_team", None)
 
 	def _check_members(self):
 		seen = set()

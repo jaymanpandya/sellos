@@ -3,7 +3,7 @@
 		<template #header>
 			<PageHeader
 				title="Sales teams"
-				text="Group agents in teams and give each team a manager. A manager sees the leads of their own team and no other team's. An agent is in one team only."
+				text="Group agents in teams and give each team a manager. A manager sees the leads of their own team and of every team below it, never a team beside it. An agent is in one team only."
 				icon="lucide-users-round"
 			>
 				<AppButton
@@ -65,6 +65,13 @@
 					:options="managerOptions"
 					data-testid="sellos-teams-manager-select"
 				/>
+				<FormField
+					v-model="form.parent_team"
+					type="select"
+					label="Parent team"
+					:options="parentOptions()"
+					data-testid="sellos-teams-parent-select"
+				/>
 			</FormSection>
 			<fieldset data-testid="sellos-teams-agents">
 				<legend class="mb-ui-md w-full ui-text-strong">Agents</legend>
@@ -85,8 +92,45 @@
 			</p>
 		</FormDrawer>
 
+		<FormDrawer
+			:open="Boolean(parentFor)"
+			title="Parent team"
+			text="The manager of the parent team sees this team's leads too. A team cannot sit below itself."
+			submit-label="Save parent team"
+			testid="sellos-teams-parent-form"
+			submit-testid="sellos-teams-parent-save"
+			@close="parentFor = null"
+			@submit="saveParent"
+		>
+			<FormField
+				v-model="parentValue"
+				type="select"
+				label="Parent team"
+				:options="parentOptions(parentFor)"
+				data-testid="sellos-teams-parent-edit"
+			/>
+			<p
+				v-if="error"
+				role="alert"
+				data-testid="sellos-teams-parent-error"
+				class="ui-text-error"
+			>
+				{{ error }}
+			</p>
+		</FormDrawer>
+
+		<Notice
+			v-if="loaded && noTeamAgents.length"
+			tone="warning"
+			data-testid="sellos-teams-no-team"
+		>
+			{{ noTeamAgents.length === 1 ? "This agent is" : "These agents are" }} in no team:
+			{{ noTeamAgents.map((a) => a.full_name).join(", ") }}. Their leads are seen only by a
+			Company Admin.
+		</Notice>
+
 		<p
-			v-if="error && !adding"
+			v-if="error && !adding && !parentFor"
 			role="alert"
 			data-testid="sellos-teams-error"
 			class="mb-ui-md ui-text-error"
@@ -118,6 +162,9 @@
 					data-testid="sellos-teams-name-cell"
 				/>
 			</template>
+			<template #cell-parent_team="{ row }">
+				<CellText :value="row.parent_team || 'None'" data-testid="sellos-teams-parent" />
+			</template>
 			<template #cell-manager_name="{ row }">
 				<CellText :value="row.manager_name" data-testid="sellos-teams-manager" />
 			</template>
@@ -145,6 +192,7 @@ import FormSection from "../components/FormSection.vue";
 import FilterBar from "../components/FilterBar.vue";
 import KpiStrip from "../components/KpiStrip.vue";
 import LoadError from "../components/LoadError.vue";
+import Notice from "../components/Notice.vue";
 import PageHeader from "../components/PageHeader.vue";
 import PageTemplate from "../components/PageTemplate.vue";
 import { teamsApi } from "../company/teamsApi";
@@ -156,7 +204,10 @@ const managers = ref([]);
 const agents = ref([]);
 const error = ref("");
 const loadError = ref("");
-const form = reactive({ team_name: "", manager: "", members: [] });
+const form = reactive({ team_name: "", manager: "", parent_team: "", members: [] });
+const parentFor = ref(null); // the team whose parent is being set
+const parentValue = ref("");
+const noTeamAgents = ref([]); // agents in no team: only a Company Admin sees their leads (SOS-AGENT-1)
 
 const loaded = ref(false);
 const adding = ref(false);
@@ -185,7 +236,7 @@ const search = ref("");
 const shown = computed(() => {
 	const q = search.value.trim().toLowerCase();
 	return teams.value.filter(
-		(r) => (!q || `${r.team_name} ${r.manager_name}`.toLowerCase().includes(q)) && true
+		(r) => (!q || `${r.team_name} ${r.manager_name}`.toLowerCase().includes(q)) && true,
 	);
 });
 const chips = computed(() => [
@@ -201,6 +252,7 @@ function removeChip(key) {
 const columns = [
 	{ key: "team_name", label: "Team", primary: true, sortable: true },
 	{ key: "manager_name", label: "Manager", sortable: true },
+	{ key: "parent_team", label: "Parent team" },
 	{ key: "members", label: "Agents" },
 ];
 function openAdd() {
@@ -208,8 +260,15 @@ function openAdd() {
 	adding.value = true;
 }
 const managerOptions = computed(() =>
-	managers.value.map((m) => ({ label: m.full_name, value: m.name }))
+	managers.value.map((m) => ({ label: m.full_name, value: m.name })),
 );
+// Teams a team may sit under: any other team. The server refuses a loop.
+const parentOptions = (self = null) => [
+	{ label: "No parent team", value: "" },
+	...teams.value
+		.filter((t) => t.name !== self?.name)
+		.map((t) => ({ label: t.team_name, value: t.name })),
+];
 const freeAgents = computed(() => agents.value.filter((a) => !a.team).length);
 const toggleAgent = (name, on) => {
 	form.members = on ? [...form.members, name] : form.members.filter((m) => m !== name);
@@ -222,6 +281,7 @@ async function load() {
 		teams.value = data.teams;
 		managers.value = data.managers || [];
 		agents.value = data.agents || [];
+		noTeamAgents.value = data.agents_in_no_team || [];
 	} catch (e) {
 		loadError.value = serverMessage(e, "The teams could not be loaded.");
 	} finally {
@@ -242,14 +302,33 @@ async function run(action, fallback) {
 const add = () =>
 	run(async () => {
 		await teamsApi.save({ ...form, members: [...form.members] });
-		Object.assign(form, { team_name: "", manager: "", members: [] });
+		Object.assign(form, { team_name: "", manager: "", parent_team: "", members: [] });
 		adding.value = false;
 	}, "The team could not be saved.");
 
 const remove = (team) => run(() => teamsApi.remove(team.name), "The team could not be removed.");
 
 // Every row action is in the row menu (docs/DESIGN_SYSTEM.md, "Lists", rule c).
-const rowActions = (team) => [{ label: "Remove team", onClick: () => remove(team) }];
+const rowActions = (team) => [
+	{
+		label: "Set parent team",
+		onClick: () => {
+			error.value = "";
+			parentValue.value = team.parent_team || "";
+			parentFor.value = team;
+		},
+	},
+	{ label: "Remove team", onClick: () => remove(team) },
+];
+
+async function saveParent() {
+	const team = parentFor.value;
+	await run(
+		() => teamsApi.save({ parent_team: parentValue.value }, team.name),
+		"The parent team could not be saved.",
+	);
+	if (!error.value) parentFor.value = null;
+}
 
 onMounted(load);
 </script>

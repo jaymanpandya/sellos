@@ -37,6 +37,7 @@
   "match_weight_configuration",
   "match_weight_locality",
   "match_weight_property_type",
+  "match_budget_band",
   "default_team",
   "consent_enforcement",
   "partner_lead_limit",
@@ -265,6 +266,14 @@
    "label": "Match weight: property type",
    "default": "25",
    "description": "How much this part counts in the score of a buyer against a unit or listing, 0 to 100 (SOS-P7-08)."
+  },
+  {
+   "fieldname": "match_budget_band",
+   "fieldtype": "Float",
+   "label": "Match budget band (percent)",
+   "default": "10",
+   "non_negative": 1,
+   "description": "Matching suggests no home whose price is more than this many percent above the buyer's budget to, or below the buyer's budget from. 0 to 25 (SOS-AGENT-1)."
   },
   {
    "fieldname": "accent_color",

@@ -30,6 +30,7 @@ from frappe.utils import add_days, getdate, now_datetime, today
 from sellos.access.lead_permissions import scope_for
 from sellos.access.registry import sellos_api
 from sellos.access.roles import AGENT, COMPANY_ADMIN, SALES_MANAGER
+from sellos.reports import deal_shares
 from sellos.reports.sources import SOURCES
 
 DEFINITION = "Report Definition"
@@ -71,7 +72,7 @@ DEFAULT_DEFINITIONS = (
 		"source_doctype": "Lead",
 		"group_by": "source",
 		"visible_to_sales_manager": 1,
-		"visible_to_agent": 0,
+		"visible_to_agent": 1,  # SOS-AGENT-1: an Agent reads their own leads by source
 	},
 	{
 		"report_key": "site-visits-by-status",
@@ -110,6 +111,17 @@ DEFAULT_DEFINITIONS = (
 		"group_by": "stage",
 		"measure": "Sum",
 		"measure_field": "budget_to",
+		"visible_to_sales_manager": 1,
+		"visible_to_agent": 1,
+	},
+	{
+		"report_key": "my-deal-share",
+		"title": "My deals and my share",
+		"description": "Deals dated in the dates that you take part in, by status, with your own share of the commission.",
+		"source_doctype": "Deal Share",
+		"group_by": "deal_status",
+		"measure": "Sum",
+		"measure_field": "amount",
 		"visible_to_sales_manager": 1,
 		"visible_to_agent": 1,
 	},
@@ -265,7 +277,7 @@ def validate_definition(doc):
 	if not source:
 		frappe.throw(
 			_(
-				"The records must be leads, calls, site visits, follow ups, deals, payouts, listings or mandates."
+				"The records must be leads, calls, site visits, follow ups, deals, deal shares, payouts, listings or mandates."
 			)
 		)
 	if doc.group_by and doc.group_by not in source["groups"]:
@@ -379,6 +391,9 @@ def _fetch(defn, start, end, group=_ALL, agent=None, columns=None, ignore_permis
 		fields.add(defn.group_by)
 	if defn.measure == "Sum":
 		fields.add(defn.measure_field)
+	if source.get("rows"):
+		# SOS-AGENT-1: a source that is not a doctype an Agent may read (the agent rows of a deal's splits).
+		return deal_shares.rows(defn, start, end, group, agent, ignore_permissions, user, parse_filters, _ALL)
 	return frappe.get_list(
 		defn.source_doctype,
 		filters=_filters(defn, start, end, group, agent),
