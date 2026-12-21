@@ -409,9 +409,8 @@ context("SOS-UI-3D: Companies, setup wizard and sign in follow the style", () =>
 		cy.get(".for-login .page-card-head h4")
 			.should("have.css", "font-size", "24px")
 			.and("have.css", "font-weight", "600");
-		cy.get(".for-login .page-card-head")
-			.then(($head) => getComputedStyle($head[0], "::before").backgroundColor)
-			.should("eq", "rgb(15, 76, 53)");
+		// SOS-UI-LOGIN: the tile moved out of the card into the brand block above it, shared by every sign in page.
+		cy.getByTestId("sign-in-tile").should("have.css", "background-color", "rgb(15, 76, 53)");
 		cy.get(".for-login .es-button[type=submit]")
 			.first()
 			.should("have.css", "background-color", "rgb(15, 76, 53)")

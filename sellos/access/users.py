@@ -228,7 +228,9 @@ def _send_invitation(user) -> tuple[bool, str]:
 	Queue row is read after sending); otherwise (False, a plain reason with no secret in it)."""
 	if not mail_ready():
 		return False, mail.state_reason()
-	link = user._reset_password()
+	# welcome=1 tells the new password page (sellos/templates/sellos_base.html, SOS-UI-LOGIN) it is an invitation. It
+	# comes before the key, which stays the last part of the link.
+	link = user._reset_password().replace("/update-password?", "/update-password?welcome=1&", 1)
 	company = frappe.db.get_single_value("SellOS Settings", "company_name") or "SellOS"
 	message = _(
 		"Hello {0},<br><br>You have been invited to {1} on SellOS. Open this link to set your password "

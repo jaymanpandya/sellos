@@ -606,3 +606,15 @@ FLOW SOS-AGENT-1-3 | company_admin | /sellos/company/teams | Open Teams, Set par
 FLOW SOS-AGENT-1-4 | sales_manager | /sellos/crm/leads | Open Leads as the manager of a team that has a team below it. | The list holds the leads of the manager's team and of every team below it, never a team beside it, with phone numbers masked.
 
 FLOW SOS-AGENT-1-5 | company_admin | /sellos/inventory | Open the Match score weights card, set Budget band (percent) to 10 and press Save weights, then open a unit and Leads this suits. | A buyer whose budget is more than 10 percent below the unit's price is not listed; one inside the band is, with "N percent over budget" as the budget reason.
+
+## SOS-UI-LOGIN: Every sign in page looks like the SellOS login screen
+
+FLOW SOS-UI-LOGIN-1 | guest | /login#forgot | Open the sign in page, press Forgot your password?, type the email of an Agent and press Send the link. Open the same page on a phone (390px wide). | The page shows the company logo and name (the SellOS tile and the name SellOS when the company has no logo) above one white card with the green button, the same as the sign in screen, a green line says the link is on its way, a reset mail waits in the Email Queue as Not Sent, and nothing scrolls sideways on the phone.
+
+FLOW SOS-UI-LOGIN-2 | guest | /update-password?key=<a new reset link> | Open the link from the reset mail, choose a new password twice and press Confirm. | The page has the same look as the sign in screen, the password is saved, the person is signed in and the old password no longer works.
+
+FLOW SOS-UI-LOGIN-3 | guest | /update-password?key=<a reset link older than 20 minutes> | Open the old link, choose a password twice and press Confirm. Then open a link that was already used and do the same. | The page keeps the sign in look, a red line says "This link has expired. Ask for a new one." for the old link and "This link was already used or is not valid. Ask for a new one." for the used link, and the password does not change.
+
+FLOW SOS-UI-LOGIN-4 | guest | /update-password?key=<an invitation link> | Open the link from the invitation mail (it has welcome=1 in it) on a computer and on a phone (390px wide), choose a password twice and press Confirm. | The heading says Welcome and the line below asks the person to choose a password to finish setting up the account, the look is the sign in screen's, nothing scrolls sideways on the phone, and the person is signed in after the password is saved.
+
+FLOW SOS-UI-LOGIN-5 | guest | /login | Sign in with an account that has two step sign in on, and look at the code page. Then open a sign in link that has expired. | The code page and the expired link message have the same logo, card, fields and green button as the sign in screen.

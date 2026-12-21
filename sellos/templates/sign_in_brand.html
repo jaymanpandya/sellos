@@ -1,0 +1,13 @@
+{#- SOS-UI-LOGIN: the brand block above every sign in card. The same shape as the app's CompanyBrand: the company logo
+    when it has one, otherwise a rounded tile with the first letter, then the name. data-sellos-sign-in is the mark
+    the stylesheet and the guard test look for. -#}
+{% macro sign_in_brand(brand) -%}
+<div class="sellos-sign-in-brand" data-sellos-sign-in="1" data-testid="sellos-sign-in-brand">
+	{% if brand.logo %}
+	<img class="sellos-sign-in-logo" src="{{ brand.logo }}" alt="{{ brand.name }}" data-testid="sellos-sign-in-logo">
+	{% else %}
+	<span class="sellos-sign-in-tile" aria-hidden="true" data-testid="sellos-sign-in-tile">{{ brand.initial }}</span>
+	{% endif %}
+	<span class="sellos-sign-in-name" data-testid="sellos-sign-in-name">{{ brand.name }}</span>
+</div>
+{%- endmacro %}

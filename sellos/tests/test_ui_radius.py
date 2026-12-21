@@ -16,7 +16,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = REPO_ROOT / "frontend" / "src"
 PUBLIC_PAGES = [
-	REPO_ROOT / "sellos" / "public" / "css" / "sellos_login.css",
+	REPO_ROOT / "sellos" / "public" / "css" / "sellos_sign_in.css",
 	REPO_ROOT / "sellos" / "www" / "enquiry.html",
 ]
 THEME_TOKENS = FRONTEND / "theme" / "tokens.js"

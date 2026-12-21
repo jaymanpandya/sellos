@@ -131,9 +131,9 @@ other size is written on a page. **Dates** read `24 Nov 2026, 11:44` (`formatWhe
 
 ## Public pages
 
-The two pages a customer sees before the app have the same look and are not part of the Vue app, so they carry the tokens by hand, the only places that may:
+The pages a customer sees before the app have the same look and are not part of the Vue app, so they carry the tokens by hand, the only places that may:
 
-* **Sign in** (Frappe's `/login`): `sellos/public/css/sellos_login.css`, scoped to `.for-login`. The neutral page, one white 14px card with the card shadow, the SellOS tile in the accent, 44px fields with the `#778399` line and a 10px radius, a solid accent button, focus as the soft accent ring. How sign in works is unchanged.
+* **Sign in and every page before it** (SOS-UI-LOGIN): Frappe's `/login` (sign in, forgot password, the email link form and the two step code), `/update-password` (a reset link and an invitation link), `/message` (an expired or used link) and `/complete_signup`. They are one template: `sellos/templates/sellos_base.html` (the `base_template` hook) draws the brand block `sellos/templates/sign_in_brand.html` (the company logo and name, or the SellOS tile and the name SellOS) and `sellos/public/css/sellos_sign_in.css` styles every card: the neutral page, one white 14px card with the card shadow, 44px fields with the `#778399` line and a 10px radius, a solid `#0f4c35` button, focus as the soft accent ring, plain words with no hyphens (`sellos/translations/en.csv`). The routes are listed once, in `sellos/sign_in.py`; `sellos/test_sign_in_template.py` fails when a route renders without the template or a Frappe page that draws a sign in card is not listed. How sign in, reset and invitation work is unchanged. The font is Inter, as in the app (`docs/BRAND.md` names Syne and DM Sans, which the app does not load).
 * **Enquiry** (`/enquiry`, `sellos/www/enquiry.html`): the same, in the template's own `<style>` (the page stands alone). Success and refusal notices use the success and danger tones.
 * **Inter** for both is `sellos/public/fonts/*.woff2` (400, 500, 600), the same files as `frontend/src/theme/fonts`, SIL Open Font License 1.1.
 * `cypress/integration/frontend/ui_style.cy.js` checks both pages' page colour, card, radius, field height and button colour.

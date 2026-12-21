@@ -1,0 +1,36 @@
+{#- SOS-UI-LOGIN: the base template of every web page of a SellOS site. It is Frappe's own base page with one addition:
+    a sign in route (sellos/sign_in.py) gets the brand block, and the one stylesheet styles every card. Other pages
+    are unchanged. -#}
+{% extends "templates/base.html" %}
+
+{% block head_include %}
+{% if sellos_sign_in %}
+{{ include_style('login.bundle.css') }}
+{% endif %}
+{{ super() }}
+{% endblock %}
+
+{% block body_include %}
+{{ super() }}
+{% if sellos_sign_in %}
+{#- The invitation email links to /update-password?key=...&welcome=1 (sellos/access/users.py). The page is Frappe's new
+    password page, so the words are set here and nothing else changes. -#}
+<script>
+	document.addEventListener("DOMContentLoaded", function () {
+		if (new URLSearchParams(window.location.search).get("welcome") !== "1") return;
+		var title = document.querySelector(".for-reset-password .page-card-head h4");
+		var subtitle = document.querySelector(".for-reset-password .page-card-subtitle");
+		if (title) title.textContent = {{ _("Welcome") | tojson }};
+		if (subtitle) subtitle.textContent = {{ _("Choose a password to finish setting up your account.") | tojson }};
+	});
+</script>
+{% endif %}
+{% endblock %}
+
+{% block banner %}
+{{ super() }}
+{% if sellos_sign_in %}
+{% from "sellos/templates/sign_in_brand.html" import sign_in_brand %}
+{{ sign_in_brand(sellos_brand) }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,285 @@
+/* SOS-UI-LOGIN, built on SOS-UI-3D and docs/UI_STANDARD.md: the one stylesheet of every sign in page (sign in, forgot password,
+   the email link form, the two step code, the new password page a reset link or an invitation opens, the expired link
+   message). Frappe draws the forms; this file gives them the SellOS look, and sellos/templates/sellos_base.html draws the
+   brand block (data-sellos-sign-in) above the card. Everything is scoped to a page that has that block, so no other web
+   page changes. Values are the tokens of frontend/src/theme/ui-tokens.css. Inter is self hosted (sellos/public/fonts,
+   SIL Open Font License 1.1). A new sign in page needs a route in sellos/sign_in.py and nothing here. */
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url("/assets/sellos/fonts/Inter-Regular.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url("/assets/sellos/fonts/Inter-Medium.woff2") format("woff2");
+}
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url("/assets/sellos/fonts/Inter-SemiBold.woff2") format("woff2");
+}
+
+/* The page */
+html body:has([data-sellos-sign-in]) {
+	min-height: 100vh;
+	margin: 0;
+	overflow-x: hidden;
+	background-color: #f4f5f7;
+	color: #1d222b;
+	font-family: Inter, system-ui, "Segoe UI", sans-serif;
+	font-size: 16px;
+}
+body:has([data-sellos-sign-in]) :is(.navbar, .web-footer, .page-breadcrumbs, .page-header-wrapper:empty) {
+	display: none;
+}
+body:has([data-sellos-sign-in]) :is(.page-content-wrapper, .page_content, main.container) {
+	margin: 0;
+	padding: 0;
+	max-width: 100%;
+}
+body:has([data-sellos-sign-in]) * {
+	box-sizing: border-box;
+	overflow-wrap: anywhere;
+}
+
+/* The brand block: the company logo (or the SellOS tile) and the name, above the card */
+body .sellos-sign-in-brand {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	max-width: 420px;
+	margin: 8vh auto 0;
+	padding: 0 16px;
+	color: #1d222b;
+}
+body .sellos-sign-in-tile {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 10px;
+	background-color: #0f4c35;
+	color: #ffffff;
+	font-size: 22px;
+	font-weight: 600;
+}
+body .sellos-sign-in-logo {
+	display: block;
+	width: auto;
+	max-width: 160px;
+	height: auto;
+	max-height: 44px;
+	object-fit: contain;
+}
+body .sellos-sign-in-name {
+	min-width: 0;
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+/* The card, the same on every page */
+body:has([data-sellos-sign-in]) :is(.page-card, .error-page > div) {
+	width: calc(100% - 32px);
+	min-height: 0;
+	height: auto;
+	max-width: 420px;
+	margin: 16px auto 0;
+	padding: 24px;
+	border: 1px solid #dde2ec;
+	border-radius: 14px;
+	background-color: #ffffff;
+	box-shadow:
+		0 1px 2px rgba(17, 24, 39, 0.04),
+		0 6px 20px -8px rgba(17, 24, 39, 0.1);
+}
+/* The message page (an expired or used link): the same card at the top, left aligned like the others */
+body:has([data-sellos-sign-in]) .error-page {
+	display: block;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	text-align: left;
+}
+body:has([data-sellos-sign-in]) .error-page .page-card-head,
+body:has([data-sellos-sign-in]) .error-page h4 {
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+	text-align: left;
+}
+body:has([data-sellos-sign-in]) .error-page .details {
+	margin: 0;
+	padding: 0;
+	text-align: left;
+}
+body:has([data-sellos-sign-in]) .error-page .details p {
+	margin: 0 0 16px;
+}
+/* Frappe's own logo is replaced by the brand block */
+body:has([data-sellos-sign-in]) .page-card-head .app-logo {
+	display: none;
+}
+body:has([data-sellos-sign-in]) :is(.page-card-head h4, h4.page-card-head, .page-card-head .indicator) {
+	margin: 0;
+	color: #1d222b;
+	font-family: Inter, system-ui, "Segoe UI", sans-serif;
+	font-size: 24px;
+	font-weight: 600;
+	line-height: 1.25;
+}
+body:has([data-sellos-sign-in]) .page-card-head .indicator::before {
+	display: none;
+}
+body:has([data-sellos-sign-in]) :is(.page-card-subtitle, .details p, label, .text-muted) {
+	color: #525f78;
+	font-size: 16px;
+	line-height: 1.5;
+}
+body:has([data-sellos-sign-in]) label {
+	font-weight: 500;
+}
+
+/* Fields */
+/* Frappe styles the inputs of a card with a long selector, so this one is as long */
+html body:has([data-sellos-sign-in]) .page-card .page-card-body :is(input[type="text"], input[type="email"], input[type="password"]),
+html body:has([data-sellos-sign-in]) .form-control {
+	width: 100%;
+	height: auto;
+	min-height: 44px;
+	padding: 0 12px;
+	transition: none;
+	border: 1px solid #778399;
+	border-radius: 10px;
+	background-color: #ffffff;
+	color: #1d222b;
+	font-size: 16px;
+}
+html body:has([data-sellos-sign-in]) .page-card .page-card-body :is(input[type="text"], input[type="email"], input[type="password"]):focus,
+html body:has([data-sellos-sign-in]) .page-card .form-control:focus {
+	border-color: #0f4c35;
+	box-shadow: 0 0 0 3px rgba(15, 76, 53, 0.18);
+	outline: none;
+}
+body:has([data-sellos-sign-in]) .password-field {
+	position: relative;
+	width: 100%;
+}
+html body:has([data-sellos-sign-in]) .page-card .password-field input {
+	padding-right: 44px;
+}
+body:has([data-sellos-sign-in]) .password-field .toggle-password {
+	position: absolute;
+	top: 50%;
+	right: 14px;
+	transform: translateY(-50%);
+	color: #525f78;
+	cursor: pointer;
+}
+body:has([data-sellos-sign-in]) .field-error,
+body:has([data-sellos-sign-in]) .password-mismatch-message {
+	color: #be3910;
+	font-size: 14px;
+}
+body:has([data-sellos-sign-in]) :is(.password-hint, .password-strength-indicator) {
+	color: #525f78;
+	font-size: 14px;
+}
+
+/* Buttons */
+body:has([data-sellos-sign-in]) :is(.es-button, .btn-primary) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: 44px;
+	padding: 0 16px;
+	border: 1px solid #c9d0dd;
+	border-radius: 10px;
+	background-color: #ffffff;
+	box-shadow: none;
+	color: #1d222b;
+	font-size: 16px;
+	font-weight: 500;
+	text-decoration: none;
+}
+body:has([data-sellos-sign-in]) :is(.es-button[data-variant="solid"], .btn-primary) {
+	border-color: transparent;
+	background-color: #0f4c35;
+	color: #ffffff;
+}
+body:has([data-sellos-sign-in]) :is(.es-button[data-variant="solid"], .btn-primary):hover:not(:disabled) {
+	background-color: #0a3626;
+	color: #ffffff;
+}
+body:has([data-sellos-sign-in]) :is(.es-button, .btn-primary):disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+body:has([data-sellos-sign-in]) :is(.es-button, .btn-primary):focus-visible {
+	box-shadow: 0 0 0 3px rgba(15, 76, 53, 0.18);
+	outline: none;
+}
+
+/* Error and success lines */
+body:has([data-sellos-sign-in]) .es-alert {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 12px;
+	border: 1px solid #9fe5cd;
+	border-radius: 10px;
+	background-color: #ecfaf5;
+	color: #08724e;
+	font-size: 16px;
+}
+body:has([data-sellos-sign-in]) .es-alert[data-theme="red"] {
+	border-color: #f8b5a1;
+	background-color: #fef0ec;
+	color: #be3910;
+}
+body:has([data-sellos-sign-in]) .es-alert.hidden,
+body:has([data-sellos-sign-in]) .hidden {
+	display: none;
+}
+body:has([data-sellos-sign-in]) .es-alert svg {
+	flex: none;
+	width: 20px;
+	height: 20px;
+}
+
+/* Links */
+body:has([data-sellos-sign-in]) a:not(.es-button):not(.btn-primary) {
+	color: #0f4c35;
+	font-size: 16px;
+}
+body:has([data-sellos-sign-in]) a:not(.es-button):not(.btn-primary):hover {
+	color: #0a3626;
+	text-decoration: underline;
+}
+body:has([data-sellos-sign-in]) .sign-up-message {
+	color: #525f78;
+	font-size: 16px;
+}
+
+/* A phone: the card fills the width and nothing scrolls sideways */
+@media (max-width: 480px) {
+	body .sellos-sign-in-brand {
+		margin-top: 24px;
+	}
+	body:has([data-sellos-sign-in]) :is(.page-card, .error-page > div) {
+		padding: 16px;
+	}
+}

@@ -38,8 +38,11 @@ app_license = "mit"
 # app_include_js = "/assets/sellos/js/sellos.js"
 
 # include js, css files in header of web template
-# SOS-UI-3D: the sign in page in the SellOS look.
-web_include_css = "/assets/sellos/css/sellos_login.css"
+# SOS-UI-LOGIN: every sign in page (sign in, forgot password, the two step code, a new password, an invitation, an
+# expired link) in the SellOS look: one base template, one stylesheet and one brand block (sellos/sign_in.py).
+web_include_css = "/assets/sellos/css/sellos_sign_in.css"
+base_template = "sellos/templates/sellos_base.html"
+update_website_context = ["sellos.sign_in.update_website_context"]
 # web_include_js = "/assets/sellos/js/sellos.js"
 
 # include custom scss in every website theme (without file extension ".scss")
