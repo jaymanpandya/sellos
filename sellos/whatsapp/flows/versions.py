@@ -172,6 +172,7 @@ def set_kill_switch(flow, on) -> dict:
 		"flow": flow,
 		"kill_switch": doc.kill_switch,
 		"kill_switch_by": doc.kill_switch_by,
+		"kill_switch_by_name": frappe.utils.get_fullname(doc.kill_switch_by) if doc.kill_switch_by else "",
 		"kill_switch_on": doc.kill_switch_on,
 	}
 

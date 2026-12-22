@@ -136,7 +136,7 @@
 						class="mb-ui-md ui-text-small"
 						data-testid="sellos-whatsapp-handoff-note"
 					>
-						Handed to {{ thread.handed_to }}.
+						Handed to {{ thread.handed_to_name || thread.handed_to }}.
 						<span v-if="thread.handoff_note">{{ thread.handoff_note }}</span>
 					</p>
 

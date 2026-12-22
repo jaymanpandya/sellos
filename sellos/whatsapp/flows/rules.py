@@ -116,7 +116,7 @@ def kill_reason(flow) -> str:
 		who = frappe.db.get_single_value(SETTINGS, "flows_off_by")
 		when = frappe.db.get_single_value(SETTINGS, "flows_off_on")
 		return _("All WhatsApp flows were switched off by {0} on {1}.").format(
-			who or _("a Company Admin"), str(when or "")[:16]
+			(frappe.utils.get_fullname(who) if who else "") or _("a Company Admin"), str(when or "")[:16]
 		)
 	values = frappe.db.get_value(
 		"Flow",
@@ -126,7 +126,7 @@ def kill_reason(flow) -> str:
 	)
 	if values and values.kill_switch:
 		return _("This flow was switched off by {0} on {1}.").format(
-			values.kill_switch_by or values.modified_by or _("a Company Admin"),
+			frappe.utils.get_fullname(values.kill_switch_by or values.modified_by) or _("a Company Admin"),
 			str(values.kill_switch_on or values.modified)[:16],
 		)
 	return ""

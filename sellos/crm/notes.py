@@ -415,6 +415,8 @@ def add_note(note_type, body="", lead=None, mandate=None, custom_label="", files
 	if checked:
 		_attach(doc, checked)
 		doc.save()
+		# F16: attaching while the note is made is not an edit, so it is not marked "edited"
+		frappe.db.set_value("Record Note", doc.name, "modified", doc.creation, update_modified=False)
 	return {"name": doc.name, "notes": notes_for(lead, mandate)}
 
 

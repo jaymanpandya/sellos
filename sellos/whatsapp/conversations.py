@@ -516,6 +516,7 @@ def thread_for_screen(conversation) -> dict:
 		"title": _title(row.lead),
 		"state": row.state,
 		"handed_to": row.handed_to,
+		"handed_to_name": frappe.utils.get_fullname(row.handed_to) if row.handed_to else "",  # F17
 		"handoff_note": row.handoff_note,
 		"window_open": window_open(row.name),
 		"consent_status": status,

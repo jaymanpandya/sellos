@@ -299,7 +299,17 @@ def list_leads(
 	}
 	if full:
 		log_full_number_shown([name for name in clients if phones.get(name)])
+	people = {
+		u.name: u.full_name
+		for u in frappe.get_all(
+			"User",
+			filters={"name": ["in", sorted({lead.assigned_to for lead in leads if lead.assigned_to})]},
+			fields=["name", "full_name"],
+			limit_page_length=0,
+		)
+	}
 	for lead in leads:
+		lead["assigned_to_name"] = people.get(lead.assigned_to) or lead.assigned_to or ""  # F17
 		open_tasks = by_lead.get(lead.name, [])
 		lead["open_tasks"] = len(open_tasks)
 		lead["overdue_tasks"] = sum(

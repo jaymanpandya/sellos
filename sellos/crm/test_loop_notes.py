@@ -248,6 +248,14 @@ class TestNoteAttachments(NoteCase):
 		self.as_(TEST_USERS["channel_partner"]["email"])
 		self.assertFalse(frappe.has_permission("File", "read", doc=file))
 
+	def test_a_new_note_with_a_file_is_not_marked_edited_until_it_is_changed(self):
+		"""F16: attaching a file while the note is made is not an edit."""
+		made = self.add(self.lead_a, "Photos", "F16 front", files=[file_of("front.png", png())])
+		note = made["notes"][0]
+		self.assertEqual((note["edited"], len(note["attachments"])), (0, 1))
+		changed = notes.update_note(made["name"], self.types["Photos"], "F16 changed")["notes"][0]
+		self.assertEqual(changed["edited"], 1)
+
 	def test_unsafe_or_mismatched_files_are_refused_and_nothing_is_stored(self):
 		self.as_(self.manager_a)
 		before = frappe.db.count("Record Note")

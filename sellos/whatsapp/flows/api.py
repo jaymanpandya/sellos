@@ -39,6 +39,9 @@ def _flow_row(row) -> dict:
 		"status": row.status,
 		"kill_switch": int(row.kill_switch or 0),
 		"kill_switch_by": row.get("kill_switch_by"),
+		"kill_switch_by_name": frappe.utils.get_fullname(row.get("kill_switch_by"))
+		if row.get("kill_switch_by")
+		else "",  # F17
 		"kill_switch_on": row.get("kill_switch_on"),
 		"published_version": row.published_version,
 		"archived": int(row.archived or 0),
@@ -81,6 +84,8 @@ def get_flow(flow, version=None):
 	"""A flow, its versions, and the graph of one version: the one asked for, else the published one, else the latest."""
 	doc = frappe.get_doc(FLOW, flow)
 	rows = frappe.get_all(VERSION, filters={"flow": flow}, fields=VERSION_FIELDS, order_by="number desc")
+	for r in rows:
+		r["who_name"] = frappe.utils.get_fullname(r.published_by or r.owner)  # F17: a name, never an email
 	chosen = version or doc.published_version or (rows[0].name if rows else None)
 	if chosen and chosen not in {r.name for r in rows}:
 		frappe.throw(_("That version does not belong to this flow."), frappe.ValidationError)

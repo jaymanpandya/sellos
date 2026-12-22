@@ -175,7 +175,7 @@
 						:key="i"
 						data-testid="sellos-registrations-log-row"
 					>
-						{{ formatWhen(l.changed_on) }}: {{ l.changed_by }}
+						{{ formatWhen(l.changed_on) }}: {{ l.changed_by_name || l.changed_by }}
 						<span v-if="l.from_status !== l.to_status">
 							moved it
 							<span v-if="l.from_status">from {{ l.from_status }}</span>
@@ -421,7 +421,7 @@ const rowActions = (r) => [
 					onClick: () => act(() => api.approve(r.name), `${r.buyer_name} was approved.`),
 				},
 				{ label: "Reject", onClick: () => openReject(r) },
-		  ]
+			]
 		: []),
 	{ label: "Log", onClick: () => (viewing.value = r) },
 ];

@@ -189,7 +189,7 @@
 					>
 						{{ labelFor(c.fieldname) }}: was "{{ c.old_value || "empty" }}", now "{{
 							c.new_value || "empty"
-						}}" by {{ c.corrected_by }}
+						}}" by {{ c.corrected_by_name || c.corrected_by }}
 					</li>
 				</ul>
 			</FormSection>
@@ -628,7 +628,7 @@ function openMarket(row) {
 					country: profiles.value.default_country,
 					parent_area: "",
 					boundary: "",
-			  }
+				}
 	);
 	marketOpen.value = true;
 }

@@ -363,6 +363,7 @@ def _admin_view(doc) -> dict:
 			{
 				"changed_on": row.changed_on,
 				"changed_by": row.changed_by,
+				"changed_by_name": frappe.utils.get_fullname(row.changed_by),  # F17
 				"from_status": row.from_status,
 				"to_status": row.to_status,
 				"note": row.note or "",

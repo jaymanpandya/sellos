@@ -127,6 +127,14 @@ class TestTheStages(PipelineCase):
 class TestMovesIgnoreConsent(PipelineCase):
 	"""SOS-P1-07: every consent status moves to Contacted and every other stage. Only Contacted warns."""
 
+	def test_the_stage_history_names_the_person_never_an_email(self):
+		"""F17: the log carries the full name of who moved the lead."""
+		lead = self.lead_with_status("Consented", "agent")
+		api.move_lead_stage(lead, "Contacted")
+		row = api.get_lead(lead)["pipeline"]["log"][0]
+		self.assertTrue(row["changed_by_name"])
+		self.assertNotIn("@", row["changed_by_name"])
+
 	def test_every_consent_status_moves_to_contacted_with_a_warning_except_consented(self):
 		for status in STATUSES:
 			with self.subTest(status=status):

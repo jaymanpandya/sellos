@@ -305,6 +305,7 @@ def stage_view(doc) -> dict:
 		{
 			"changed_on": row.changed_on,
 			"changed_by": row.changed_by,
+			"changed_by_name": frappe.utils.get_fullname(row.changed_by),  # F17: a name, never an email
 			"from_stage": row.from_stage,
 			"to_stage": row.to_stage,
 			"lost_reason": row.lost_reason or "",

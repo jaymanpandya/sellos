@@ -115,7 +115,8 @@ def partner_share_options(project=None):
 		)
 		forced = price_list_in_force(project)
 		out["price_list"] = {"name": forced.name, "title": forced.title} if forced else None
-	return {**out, **_state(project)}
+	# F15: the list is every share, whatever project the form has chosen, so it never narrows after a Share
+	return {**out, **_state(None)}
 
 
 @sellos_api(COMPANY_ADMIN)

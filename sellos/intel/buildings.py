@@ -184,12 +184,15 @@ def list_buildings(micro_market=None, status=None, search="", start=0, page_leng
 
 def corrections_of(building) -> list[dict]:
 	frappe.get_doc(BUILDING, building).check_permission("read")
-	return frappe.get_all(
+	rows = frappe.get_all(
 		CORRECTION,
 		filters={"building": building},
 		fields=["fieldname", "old_value", "new_value", "corrected_by", "corrected_on"],
 		order_by="corrected_on desc, creation desc",
 	)
+	for row in rows:
+		row["corrected_by_name"] = frappe.utils.get_fullname(row.corrected_by)  # F17: a name, never an email
+	return rows
 
 
 # ---- the seed list -------------------------------------------------------------------------------------------

@@ -44,7 +44,10 @@
 					<FieldGrid>
 						<ReadField label="Client" :value="client.client_name" />
 						<ReadField label="Source" :value="lead.source" />
-						<ReadField label="Assigned to" :value="lead.assigned_to" />
+						<ReadField
+							label="Assigned to"
+							:value="lead.assigned_to_name || lead.assigned_to"
+						/>
 						<ReadField label="Added on" :value="formatWhen(lead.creation)" />
 						<ReadField label="Email" :value="client.email" />
 						<ReadField label="City" :value="client.city" />
@@ -160,7 +163,8 @@
 				<ul class="space-y-1 ui-text-muted" data-testid="sellos-seller-log">
 					<li v-if="!log.length">No stage changes yet.</li>
 					<li v-for="(c, i) in log" :key="i" data-testid="sellos-seller-log-row">
-						{{ formatWhen(c.changed_on) }}: {{ c.changed_by }} moved it from
+						{{ formatWhen(c.changed_on) }}:
+						{{ c.changed_by_name || c.changed_by }} moved it from
 						{{ labelOf(c.from_stage) }} to {{ labelOf(c.to_stage) }}.
 					</li>
 				</ul>

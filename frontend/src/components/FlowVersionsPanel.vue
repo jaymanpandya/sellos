@@ -203,11 +203,11 @@ const confirmError = ref("");
 const verdict = ref(null);
 const target = ref(null);
 
-const who = (row) => row.published_by || row.owner || "";
+const who = (row) => row.who_name || row.published_by || row.owner || "";
 const when = (row) => row.published_on || row.creation;
 const killLine = computed(() =>
 	props.flow.kill_switch_by
-		? `Last changed by ${props.flow.kill_switch_by} on ${formatDateTime(
+		? `Last changed by ${props.flow.kill_switch_by_name || props.flow.kill_switch_by} on ${formatDateTime(
 				props.flow.kill_switch_on
 			)}.`
 		: "Never changed."

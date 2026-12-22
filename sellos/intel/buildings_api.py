@@ -35,6 +35,7 @@ def _market_row(doc) -> dict:
 			{
 				"changed_on": h.changed_on,
 				"changed_by": h.changed_by,
+				"changed_by_name": frappe.utils.get_fullname(h.changed_by),  # F17
 				"change": h.change_kind,
 				"detail": h.detail,
 			}

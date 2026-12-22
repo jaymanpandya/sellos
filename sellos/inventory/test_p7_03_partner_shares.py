@@ -55,6 +55,15 @@ class TestPartnerShares(IntegrationTestCase):
 		self.brochure = self.make_asset("P703 Brochure")
 		self.brochure_two = self.make_asset("P703 Second")
 
+	def test_the_list_keeps_every_share_whatever_project_the_form_has_chosen(self):
+		"""F15: sharing one project never narrows the list to that project."""
+		_as("company_admin")
+		partner_shares.share_project(self.one, "all")
+		partner_shares.share_project(self.two, "all")
+		for chosen in (self.one, self.two, None):
+			shown = partner_shares.partner_share_options(chosen)["shares"]
+			self.assertEqual({s["project"] for s in shown}, {self.one, self.two})
+
 	def make_project(self, name, rera):
 		return api.save_project(
 			{"project_name": name, "developer": "P703 Developer", "rera_number": rera, "city": "Pune"}
