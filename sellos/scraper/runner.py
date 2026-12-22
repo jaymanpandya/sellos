@@ -211,10 +211,13 @@ def runtime_check(keys, clock=now_datetime) -> str | None:
 
 
 def run_all(
-	fetcher_factory=None, clock=now_datetime, sleep=time.sleep, uniform=random.uniform, commit=True
+	fetcher_factory=None, clock=now_datetime, sleep=time.sleep, uniform=random.uniform, commit=True, only=None
 ) -> list[dict]:
-	"""Run every switched on source, one after another. A problem with one never stops the next."""
+	"""Run every switched on source, one after another. A problem with one never stops the next. `only` names
+	the sources of a "Run now" (SOS-P6-08); a source that is off is never run, whoever asks."""
 	keys = [k for k in sources.ensure_sources() if frappe.db.get_value("Scraper Source", k, "enabled")]
+	if only:
+		keys = [k for k in keys if k in only]
 	if not keys:
 		return []
 	if fetcher_factory is None:

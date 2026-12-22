@@ -129,6 +129,63 @@ def list_listing_candidates(status="New", start=0, page_length=50):
 	return candidates.list_candidates(status, start, page_length)
 
 
+RUN_STALE_HOURS = 4
+
+
+def _running_runs() -> list:
+	"""Runs that say Running and started recently; an older one is a run that died, not one going on."""
+	since = frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=-RUN_STALE_HOURS)
+	return frappe.get_all(
+		"Scraper Run", filters={"status": "Running", "started_at": [">", since]}, pluck="name"
+	)
+
+
+@sellos_api(COMPANY_ADMIN, AGENT)
+def get_scraper_run_state():
+	"""Is a run going, and how the last runs ended: the running state and the result count of "Run now"."""
+	return {
+		"running": bool(_running_runs()),
+		"on": [k for k in sorted(ADAPTERS) if frappe.db.get_value("Scraper Source", k, "enabled")],
+		"runs": frappe.get_all(
+			"Scraper Run",
+			fields=["name", "source", "status", "started_at", "finished_at", "pages", "new_candidates", "detail"],
+			order_by="creation desc",
+			limit=5,
+		),
+	}
+
+
+@sellos_api(COMPANY_ADMIN, AGENT, methods=["POST"])
+def run_scraper_now(source_key=None):
+	"""Start a live run now, on the long queue and never in this request. It keeps every rule of the schedule: only
+	sources a Company Admin switched on (after the portal's terms were reviewed) are run, with their caps, delays,
+	quiet window and one session each, through the company's proxy. Returns {"started", "message", "sources"}."""
+	if source_key and source_key not in ADAPTERS:
+		frappe.throw(_("Unknown source."))
+	sources.ensure_sources()
+	keys = [
+		k
+		for k in sorted(ADAPTERS)
+		if frappe.db.get_value("Scraper Source", k, "enabled") and (not source_key or k == source_key)
+	]
+	if not keys:
+		return {
+			"started": False,
+			"sources": [],
+			"message": _("No portal is switched on. A Company Admin switches one on under Sources."),
+		}
+	if _running_runs():
+		return {"started": False, "sources": keys, "message": _("A run is already going. Wait for it to end.")}
+	frappe.enqueue(
+		"sellos.scraper.runner.run_all",
+		queue="long",
+		timeout=4 * 3600,
+		now=bool(frappe.flags.in_test),
+		only=keys,
+	)
+	return {"started": True, "sources": keys, "message": _("The run has started.")}
+
+
 @sellos_api(COMPANY_ADMIN, AGENT, methods=["POST"])
 def approve_listing_candidate(name, kind):
 	"""Make a candidate a draft listing or a seller lead. A draft listing is never published by this."""

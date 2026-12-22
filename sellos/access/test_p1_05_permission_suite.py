@@ -659,6 +659,8 @@ SAMPLE_CALLS = {
 	"sellos.scraper.api.save_scraper_settings": {"values": {"run_hour": 3}},
 	"sellos.scraper.api.save_scraper_source": {"source_key": "housing", "values": {"run_cap": 30}},
 	"sellos.scraper.api.list_listing_candidates": {},
+	"sellos.scraper.api.get_scraper_run_state": {},
+	"sellos.scraper.api.run_scraper_now": {},
 	"sellos.scraper.api.approve_listing_candidate": {"name": "{cand_approve}", "kind": "Draft listing"},
 	"sellos.scraper.api.reject_listing_candidate": {"name": "{cand_reject}"},
 	# SOS-P6-10: a shared Facebook post. The text has no phone number and the link is a made up post.

@@ -15,6 +15,15 @@
 					Save a Facebook post
 				</AppButton>
 				<AppButton
+					type="button"
+					variant="primary"
+					data-testid="sellos-portal-run-now"
+					:disabled="running"
+					@click="runNow"
+				>
+					{{ running ? "Running" : "Run now" }}
+				</AppButton>
+				<AppButton
 					v-if="isAdmin"
 					type="button"
 					data-testid="sellos-portal-settings"
@@ -37,6 +46,19 @@
 			@retry="load"
 		/>
 		<Notice v-if="notice" class="mb-ui-md" testid="sellos-portal-notice">{{ notice }}</Notice>
+		<Notice v-if="running" class="mb-ui-md" testid="sellos-portal-running">
+			A run is going. The listings it reads appear under To review when it ends.
+		</Notice>
+		<Notice
+			v-else-if="lastRun"
+			class="mb-ui-md"
+			:tone="lastRun.status === 'Completed' ? 'info' : 'warning'"
+			testid="sellos-portal-last-run"
+		>
+			Last run: {{ lastRun.source }}, {{ lastRun.status }}.
+			{{ plural(lastRun.new_candidates, "new listing") }} found.
+			<template v-if="lastRun.detail">{{ lastRun.detail }}</template>
+		</Notice>
 
 		<PageTabs v-model="tab" :tabs="tabs" label="Portal listings" />
 
@@ -98,8 +120,8 @@
 						row.health_status === 'Failing'
 							? 'danger'
 							: row.health_status === 'OK'
-							? 'success'
-							: 'neutral'
+								? 'success'
+								: 'neutral'
 					"
 					:label="row.health_status"
 				/>
@@ -347,7 +369,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import AppButton from "../components/AppButton.vue";
@@ -367,7 +389,7 @@ import PageTemplate from "../components/PageTemplate.vue";
 import ReadField from "../components/ReadField.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { serverMessage } from "../crm/crmApi";
-import { formatMoney } from "../format";
+import { formatMoney, plural } from "../format";
 import { scraperApi } from "../scraper/scraperApi";
 import { session } from "../session";
 
@@ -397,6 +419,41 @@ const settings = reactive({
 	proxy_url: "",
 	clear_proxy: false,
 });
+
+const running = ref(false);
+const lastRun = ref(null);
+let poller = null;
+
+async function checkRun() {
+	try {
+		const state = await scraperApi.runState();
+		const was = running.value;
+		running.value = state.running;
+		lastRun.value = state.runs.find((r) => r.status !== "Running") || null;
+		if (was && !state.running) {
+			clearInterval(poller);
+			poller = null;
+			await load();
+		} else if (state.running && !poller) {
+			poller = setInterval(checkRun, 4000);
+		}
+	} catch (e) {
+		error.value = serverMessage(e, "The run could not be checked.");
+	}
+}
+async function runNow() {
+	error.value = "";
+	notice.value = "";
+	try {
+		const done = await scraperApi.runNow();
+		notice.value = done.message;
+		await checkRun();
+		if (done.started && !running.value && !poller) await load();
+	} catch (e) {
+		error.value = serverMessage(e, "The run could not be started.");
+	}
+}
+onBeforeUnmount(() => clearInterval(poller));
 
 const labels = {
 	"99acres": "99acres",
@@ -583,5 +640,8 @@ async function saveSettings() {
 	}
 }
 
-onMounted(load);
+onMounted(() => {
+	load();
+	checkRun();
+});
 </script>

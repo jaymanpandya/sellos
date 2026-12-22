@@ -113,4 +113,15 @@ context("SOS-P6-08: portal listings", () => {
 		cy.getByTestId("tab-Sources").should("not.exist");
 		cy.getByTestId("portal-settings").should("not.exist");
 	});
+
+	it("an agent and a company admin see Run now, and it says when no portal is on", () => {
+		for (const who of ["agent", "company_admin"]) {
+			cy.signInFresh(who);
+			cy.intercept("POST", "**/api/method/sellos.scraper.api.run_scraper_now*").as("run");
+			cy.visit("/sellos/inventory/portal-listings");
+			cy.getByTestId("portal-run-now").should("be.visible").click();
+			cy.wait("@run").its("response.statusCode").should("eq", 200);
+			cy.getByTestId("portal-notice").should("contain", "No portal is switched on");
+		}
+	});
 });

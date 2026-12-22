@@ -373,6 +373,8 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.scraper.api.save_scraper_settings": _ADMIN_ONLY,
 	"sellos.scraper.api.save_scraper_source": _ADMIN_ONLY,
 	"sellos.scraper.api.list_listing_candidates": frozenset({COMPANY_ADMIN, AGENT}),
+	"sellos.scraper.api.get_scraper_run_state": frozenset({COMPANY_ADMIN, AGENT}),
+	"sellos.scraper.api.run_scraper_now": frozenset({COMPANY_ADMIN, AGENT}),
 	"sellos.scraper.api.approve_listing_candidate": frozenset({COMPANY_ADMIN, AGENT}),
 	"sellos.scraper.api.reject_listing_candidate": frozenset({COMPANY_ADMIN, AGENT}),
 	"sellos.scraper.api.save_facebook_post": frozenset({COMPANY_ADMIN, AGENT}),

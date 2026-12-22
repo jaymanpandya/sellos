@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import now_datetime
 
 from sellos.access.roles import ensure_roles
 from sellos.provisioning import scraper_process
@@ -817,3 +818,74 @@ class TestPortalSeed(ScraperCase):
 		)
 		self.assertEqual(len(by_title[made["titles"][1]].sightings), 1)
 		self.assertEqual(frappe.db.count("Scraper Source", {"enabled": 1}), 0)
+
+
+class TestRunNow(ScraperCase):
+	"""C1, C2: Run now. A Company Admin and an Agent start a run; only switched on sources are run, with the
+	schedule limits. The pages are saved fixtures: no outside website is called."""
+
+	def on(self, key):
+		frappe.db.set_value("Scraper Source", key, "enabled", 1)
+
+	def test_nothing_starts_when_no_portal_is_switched_on(self):
+		for who in ("company_admin", "agent"):
+			frappe.set_user(TEST_USERS[who]["email"])
+			with patch("frappe.enqueue") as enqueue:
+				got = scraper_api.run_scraper_now()
+			self.assertFalse(got["started"])
+			self.assertIn("No portal is switched on", got["message"])
+			enqueue.assert_not_called()
+
+	def test_both_roles_start_a_run_of_the_sources_that_are_on_only(self):
+		self.on("housing")
+		for who in ("company_admin", "agent"):
+			frappe.set_user(TEST_USERS[who]["email"])
+			with patch("frappe.enqueue") as enqueue:
+				got = scraper_api.run_scraper_now()
+			self.assertEqual((got["started"], got["sources"]), (True, ["housing"]))
+			self.assertEqual(enqueue.call_args.kwargs["only"], ["housing"])
+			self.assertEqual(enqueue.call_args.kwargs["queue"], "long")
+
+	def test_a_source_that_is_off_is_not_started_by_name(self):
+		self.on("housing")
+		with patch("frappe.enqueue") as enqueue:
+			got = scraper_api.run_scraper_now("99acres")
+		self.assertFalse(got["started"])
+		enqueue.assert_not_called()
+
+	def test_a_run_going_blocks_a_second_and_shows_as_running(self):
+		self.on("housing")
+		frappe.get_doc(
+			{"doctype": "Scraper Run", "source": "housing", "status": "Running", "started_at": now_datetime()}
+		).insert(ignore_permissions=True)
+		with patch("frappe.enqueue") as enqueue:
+			got = scraper_api.run_scraper_now()
+		self.assertFalse(got["started"])
+		self.assertIn("already going", got["message"])
+		enqueue.assert_not_called()
+		self.assertTrue(scraper_api.get_scraper_run_state()["running"])
+
+	def test_the_run_reads_a_saved_page_and_shows_its_result_count(self):
+		self.on("housing")
+		self.on("99acres")
+		clock = Clock()
+		got = runner.run_all(
+			lambda: FakeFetcher(), clock, clock.sleep, lambda a, b: 6.0, commit=False, only=["housing"]
+		)
+		self.assertEqual([g["source"] for g in got], ["housing"])  # 99acres is on but was not asked for
+		state = scraper_api.get_scraper_run_state()
+		self.assertFalse(state["running"])
+		self.assertEqual(state["runs"][0]["status"], "Completed")
+		self.assertGreater(state["runs"][0]["new_candidates"], 0)
+
+	def test_the_quiet_window_still_holds_for_a_run_now(self):
+		self.on("housing")
+		clock = Clock(NOON_QUIET)
+		got = runner.run_all(lambda: FakeFetcher(), clock, clock.sleep, lambda a, b: 6.0, commit=False)
+		self.assertEqual((got[0]["status"], got[0]["detail"]), ("Skipped", "Quiet window"))
+
+	def test_a_client_and_a_channel_partner_may_not_run_it(self):
+		for key in ("client", "channel_partner"):
+			frappe.set_user(TEST_USERS[key]["email"])
+			with self.assertRaises(frappe.PermissionError):
+				scraper_api.run_scraper_now()

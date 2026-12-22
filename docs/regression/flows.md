@@ -563,6 +563,9 @@ FLOW SOS-P6-08-2 | agent | /sellos/inventory/portal-listings | Open Regression P
 FLOW SOS-P6-08-3 | company_admin | /sellos/inventory/portal-listings | Open the Sources tab, open Housing.com, switch it On, set the page loads per run to 12 and Save source. | "Source saved." shows and Housing.com reads On.
 FLOW SOS-P6-08-4 | company_admin | /sellos/inventory/portal-listings | Press Schedule and areas, choose Weekly, tick one micro market and Save settings. | "Settings saved." shows and reopening the drawer keeps Weekly and the ticked micro market; a saved proxy is never shown.
 FLOW SOS-P6-08-5 | agent | /sellos/inventory/portal-listings | Look at the tabs. | There is no Sources tab and no Schedule and areas button.
+FLOW SOS-P6-08-6 | agent | /sellos/inventory/portal-listings | With no portal switched on, press Run now in the page header. | A note says "No portal is switched on. A Company Admin switches one on under Sources." and nothing starts.
+FLOW SOS-P6-08-7 | company_admin | /sellos/inventory/portal-listings | Switch Housing.com on under Sources, then press Run now in the page header. | The button reads Running and a note says a run is going. When it ends the note gives the last run: the portal, its result and how many new listings were found, or the error. A second press during the run is refused.
+FLOW SOS-P6-08-8 | company_admin | /sellos/inventory/portal-listings | Manual live check, once, by a person: after the portal terms review, switch on one portal, set a small page cap (3) and press Run now outside the quiet window. | The run ends Completed or says plainly why it stopped (Stopped at a cap, Blocked by the portal, Quiet window). It never goes past the cap, and nothing is published.
 
 ## SOS-P6-10: the Facebook capture assist
 
