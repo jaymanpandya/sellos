@@ -311,7 +311,7 @@
 						{{ summary }}
 					</p>
 					<div data-testid="sellos-lead-req-changes">
-						<h3 class="ui-text-strong">Changes</h3>
+						<p class="ui-text-strong">Changes</p>
 						<p
 							v-if="!(detail.requirement_changes || []).length"
 							class="ui-text-muted"

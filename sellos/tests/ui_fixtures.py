@@ -1181,6 +1181,7 @@ def seed_regression_data():
 	_seed_notifications(agent_one)
 	_seed_site_visits(agent_one, agent_two)
 	_seed_partner_firms(admin)
+	seed_gate_partner_firm("approved")  # F11: the gate channel partner belongs to an approved firm
 	_seed_partner_registrations(admin)
 	_seed_inventory(admin, agent_one)
 	_seed_inventory_import(admin)
@@ -1217,6 +1218,7 @@ def _restore_regression_baselines(admin):
 
 	for field, value in (("monthly_credit_budget", 0), ("per_run_cap", 0), ("credits_per_search", 1)):
 		frappe.db.set_single_value("Market Data Settings", field, value)
+	frappe.db.set_single_value("SellOS Settings", "match_budget_band", 10)  # F10: the band the help text names
 	with _as_user(admin):
 		if frappe.db.get_single_value("SellOS Settings", "cost_rates_saved"):
 			pricing.save_cost_settings(6, 1, 5)
@@ -3483,8 +3485,6 @@ def _seed_partner_firms(admin):
 	for seed, (firm_name, email, stage) in enumerate(PARTNER_FIRM_SEEDS, start=7010):
 		if not frappe.db.exists("Channel Partner Firm", {"firm_name": firm_name}):
 			_make_partner_firm(admin, firm_name, email, stage, seed)
-	# F11: the gate channel partner belongs to an approved firm, so its screens have a firm to work with
-	seed_gate_partner_firm("approved")
 
 
 def seed_gate_partner_firm(stage="pending"):
