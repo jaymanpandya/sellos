@@ -39,7 +39,7 @@ class TestSeedRealSite(IntegrationTestCase):
 			self.assertFalse(ui_fixtures._guarded())
 
 	def test_no_user_is_created_and_no_password_is_set(self):
-		from frappe.utils.password import update_password
+		from frappe.utils import password as password_module
 
 		seeded = (
 			("zz_seed_new@example.com", "ZZ New", 301),
@@ -66,7 +66,7 @@ class TestSeedRealSite(IntegrationTestCase):
 					ignore_permissions=True
 				)
 			with self.assertRaises(ui_fixtures.SeedUserRefused):
-				update_password(REAL, "Not#Allowed2026x")
+				password_module.update_password(REAL, "Not#Allowed2026x")
 			# the invitations of the seed are skipped and listed, no user appears
 			ui_fixtures._seed_users(TEST_USERS["company_admin"]["email"])
 			self.assertTrue(any(line.startswith("invitation of") for line in state.skipped))
