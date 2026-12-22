@@ -221,8 +221,11 @@ def log_call(
 	result = {"moved": False, "warning": None, "stage": previous}
 	if stage:
 		result = pipeline.move_lead(lead, stage, lost_reason=reason)
+	# F5: a suggestion never takes a lead back to an earlier stage
 	suggested = (
-		row.suggested_stage if row.suggested_stage and row.suggested_stage != result["stage"] else None
+		row.suggested_stage
+		if row.suggested_stage and pipeline.is_forward(result["stage"], row.suggested_stage)
+		else None
 	)
 	return {
 		"activity": activity.name,

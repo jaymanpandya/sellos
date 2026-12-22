@@ -46,3 +46,20 @@ class Lead(ArchiveOnly):
 	def on_update(self):
 		assignment.on_lead_saved(self)  # SOS-P1-19: the log, and the follow ups and visits move
 		notify_lead_assignment(self)  # SOS-P1-23
+		self._close_follow_ups_when_lost()
+
+	def _close_follow_ups_when_lost(self):
+		"""F6: a lead that has just reached a Lost stage keeps no open follow ups. They are archived, never
+		deleted, so the history stays; a lead that is only saved again is not touched."""
+		previous = self.get_doc_before_save()
+		if not self.stage or (previous and previous.stage == self.stage):
+			return
+		if frappe.db.get_value("Pipeline Stage", self.stage, "stage_type") != "Lost":
+			return
+		for name in frappe.get_all(
+			"Lead Task", filters={"lead": self.name, "status": "Open", "archived": 0}, pluck="name"
+		):
+			task = frappe.get_doc("Lead Task", name)
+			task.archived = 1
+			task.flags.ignore_permissions = True
+			task.save()

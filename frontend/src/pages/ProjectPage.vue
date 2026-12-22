@@ -8,7 +8,7 @@
 						? [
 								project.developer,
 								[project.locality, project.city].filter(Boolean).join(', '),
-						  ]
+							]
 								.filter(Boolean)
 								.join(', ')
 						: ''
@@ -77,7 +77,12 @@
 		</div>
 
 		<template v-if="tab === 'units'">
-			<UnitGrid v-if="project" :project="route.params.name" :refresh="units" />
+			<UnitGrid
+				v-if="project"
+				:project="route.params.name"
+				:refresh="units"
+				@changed="load"
+			/>
 
 			<DataTable
 				title="Units"
@@ -409,7 +414,7 @@ const unitActions = (row) => [
 						changing.value = { row, status: s };
 					},
 				})),
-		  ]
+			]
 		: []),
 	{ label: "Status log", onClick: () => (logging.value = row) },
 ];

@@ -102,7 +102,7 @@
 				class="ui-text-small"
 				data-testid="sellos-grid-detail-holder"
 			>
-				Held by {{ picked.held_by_name }} until {{ picked.held_until }}.
+				Held by {{ picked.held_by_name }} until {{ formatDateTime(picked.held_until) }}.
 				<template v-if="picked.lead_name">For {{ picked.lead_name }}.</template>
 			</p>
 			<p
@@ -199,12 +199,14 @@ import FormField from "../components/FormField.vue";
 import SectionCard from "../components/SectionCard.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { serverMessage } from "../crm/crmApi";
+import { formatDateTime } from "../format";
 import SuitedLeads from "./SuitedLeads.vue";
 import { gridApi, STATUS_TONE } from "./inventoryApi";
 
 // The availability grid of one project (SOS-P7-06): each tower's floors and units by status, a legend,
 // filters, and holding, releasing and blocking a unit. Every change is made on the server, which answers
 // with the grid again. `refresh` changes when the page's units change, so the grid reads again.
+const emit = defineEmits(["changed"]);
 const props = defineProps({
 	project: { type: String, required: true },
 	refresh: { type: [Array, Number, String], default: 0 },
@@ -299,6 +301,7 @@ async function act(action, message, fallback) {
 		await action();
 		await load();
 		notice.value = message;
+		emit("changed"); // F19: the Units table beside the grid reads again
 	} catch (e) {
 		error.value = serverMessage(e, fallback);
 		await load();

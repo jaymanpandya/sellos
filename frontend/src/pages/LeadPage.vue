@@ -1205,7 +1205,10 @@ const callSaved = ref("");
 const chosenOutcome = computed(() => outcomes.value.find((o) => o.name === call.outcome));
 const suggestedStage = computed(() => {
 	const stage = chosenOutcome.value?.suggested_stage;
-	return stage && stage !== detail.value?.pipeline?.stage ? stage : "";
+	const names = (detail.value?.pipeline?.stages || []).map((s) => s.name);
+	const here = names.indexOf(detail.value?.pipeline?.stage);
+	// F5: only a stage after this lead's own is offered, never one that goes back
+	return stage && names.indexOf(stage) > here ? stage : "";
 });
 const otherStages = computed(() =>
 	(detail.value?.pipeline?.stages || []).filter((s) => s.name !== detail.value.pipeline.stage)

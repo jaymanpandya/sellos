@@ -230,7 +230,8 @@ const booking = (method, params = {}) =>
 	});
 
 export const bookingApi = {
-	panel: (lead) => booking("booking_panel", { lead }),
+	panel: (lead, search = "", project = "") =>
+		booking("booking_panel", { lead, search, project }),
 	book: (lead, unit, price, booking_amount, cost_sheet = "") =>
 		booking("book_unit", { lead, unit, price, booking_amount, cost_sheet }),
 	cancel: (deal, reason) => booking("cancel_booking", { deal, reason }),

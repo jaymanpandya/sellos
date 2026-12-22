@@ -88,6 +88,12 @@ class TestAgentReports(DealCase):
 		self.assertNotIn(OTHER_AGENT, text)
 		self.assertNotIn(self.theirs, text)
 
+	def test_a_cancelled_deal_adds_nothing_to_my_share(self):
+		cancelled = self.deal([{"party_type": "Agent", "agent": email("agent"), "percent": 30}, COMPANY | {"percent": 70}])
+		frappe.db.set_value("Deal", cancelled, {"deal_date": DAY, "deal_status": "Cancelled"})
+		result = self.run_as("agent", "my-deal-share")
+		self.assertEqual((result["totals"]["count"], result["totals"]["total"]), (1, 80000.0))  # F23
+
 	def test_the_other_agent_sees_their_own_shares_only(self):
 		frappe.set_user(OTHER_AGENT)
 		result = engine.run_report("my-deal-share", from_date="2020-03-01", to_date="2020-03-31")

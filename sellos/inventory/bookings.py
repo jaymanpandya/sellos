@@ -261,41 +261,89 @@ def _deal_view(doc) -> dict:
 	}
 
 
-def _bookable_units(lead) -> list[dict]:
+UNIT_PAGE = 100  # units sent to the Book a unit list at a time; the rest is found by search or project (F20)
+
+
+def _unit_row(row, at) -> dict:
+	return {
+		"name": row.name,
+		"label": _unit_label(row.name),
+		"status": AVAILABLE if holds._lapsed(row, at) else row.status,
+		"configuration": row.configuration or "",
+		"carpet_area": row.carpet_area,
+		"cost_sheets": [
+			{"name": s.name, "label": f"{s.name}: {s.plan_name or ''} {s.total or 0:,}".strip()}
+			for s in frappe.get_list(
+				"Cost Sheet",
+				filters={"unit": row.name},
+				fields=["name", "plan_name", "total"],
+				order_by="creation desc",
+				limit=20,
+			)
+		],
+	}
+
+
+def _bookable_units(lead, search="", project="") -> dict:
+	"""The units this lead can be booked into: the units held for this lead first, then the Available ones that
+	match the project and the search (unit number or project name), up to UNIT_PAGE. `total` is how many match, so
+	the screen can say when the list is cut and the agent narrows it (F20)."""
 	at = holds.now()
-	units = []
+	fields = ["name", "status", "held_for_lead", "held_until", "configuration", "carpet_area", "project"]
+	base = {"archived": 0}
+	if project:
+		base["project"] = project
+	own = frappe.get_all(
+		"Unit",
+		filters={**base, "status": HELD, "held_for_lead": lead},
+		fields=fields,
+		order_by="project asc, unit_number asc",
+		limit=UNIT_PAGE,
+	)
+	own = [r for r in own if not holds._lapsed(r, at)]
+	filters = [["archived", "=", 0], ["status", "in", [AVAILABLE, HELD]]]
+	if project:
+		filters.append(["project", "=", project])
+	search = (search or "").strip()
+	or_filters = None
+	if search:
+		matching = frappe.get_all(
+			"Project", filters={"project_name": ["like", f"%{search}%"]}, pluck="name", limit=50
+		)
+		or_filters = [["unit_number", "like", f"%{search}%"]]
+		if matching:
+			or_filters.append(["project", "in", matching])
+	taken = {r.name for r in own}
+	rest = []
 	for row in frappe.get_all(
 		"Unit",
-		filters={"archived": 0, "status": ["in", [AVAILABLE, HELD]]},
-		fields=["name", "status", "held_for_lead", "held_until", "configuration", "carpet_area"],
+		filters=filters,
+		or_filters=or_filters,
+		fields=fields,
 		order_by="project asc, unit_number asc",
-		limit=300,
+		limit_page_length=0,  # only to count them: the rows built below are one page
 	):
+		if row.name in taken:
+			continue
 		if row.status == HELD and not holds._lapsed(row, at) and row.held_for_lead != lead:
 			continue
-		units.append(
-			{
-				"name": row.name,
-				"label": _unit_label(row.name),
-				"status": AVAILABLE if holds._lapsed(row, at) else row.status,
-				"configuration": row.configuration or "",
-				"carpet_area": row.carpet_area,
-				"cost_sheets": [
-					{"name": s.name, "label": f"{s.name}: {s.plan_name or ''} {s.total or 0:,}".strip()}
-					for s in frappe.get_list(
-						"Cost Sheet",
-						filters={"unit": row.name},
-						fields=["name", "plan_name", "total"],
-						order_by="creation desc",
-						limit=20,
-					)
-				],
-			}
-		)
-	return units
+		rest.append(row)
+	total = len(own) + len(rest)
+	chosen = (own + rest)[:UNIT_PAGE]
+	return {"units": [_unit_row(r, at) for r in chosen], "total": total}
 
 
-def panel(lead) -> dict:
+def _bookable_projects() -> list[dict]:
+	names = frappe.get_all(
+		"Unit", filters={"archived": 0, "status": ["in", [AVAILABLE, HELD]]}, pluck="project", distinct=True
+	)
+	rows = frappe.get_all(
+		"Project", filters={"name": ["in", names or [""]]}, fields=["name", "project_name"], order_by="project_name"
+	)
+	return [{"name": r.name, "label": r.project_name or r.name} for r in rows]
+
+
+def panel(lead, search="", project="") -> dict:
 	doc = _lead(lead, write=False)
 	can_write = frappe.has_permission("Lead", "write", doc=lead)
 	deals = [
@@ -310,7 +358,11 @@ def panel(lead) -> dict:
 		"can_book": bool(can_write and not doc.archived and (doc.get("pipeline") or "Buyer") == "Buyer"),
 		"active": [d for d in deals if d["deal_status"] == ACTIVE],
 		"cancelled": [d for d in deals if d["deal_status"] == CANCELLED],
-		"units": _bookable_units(lead) if can_write else [],
+		**(
+			{**_bookable_units(lead, search, project), "projects": _bookable_projects()}
+			if can_write
+			else {"units": [], "total": 0, "projects": []}
+		),
 		"partner": frappe.db.get_value("Channel Partner Firm", firm, "firm_name") if firm else "",
 		"consent": {"status": view["status"], "warning": view["warning"], "message": view["message"]},
 	}
@@ -320,10 +372,10 @@ def panel(lead) -> dict:
 
 
 @sellos_api(*BOOKERS)
-def booking_panel(lead):
+def booking_panel(lead, search="", project=""):
 	"""The units the lead can be booked into, its bookings, the partner who would share the commission and the
-	lead's consent warning."""
-	return panel(lead)
+	lead's consent warning. `search` and `project` narrow the unit list, which is cut at 100 (F20)."""
+	return panel(lead, search, project)
 
 
 @sellos_api(*BOOKERS)

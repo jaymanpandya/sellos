@@ -434,3 +434,25 @@ class TestTheSeededData(FollowUpCase):
 			api.save_follow_up_settings(40)
 			self.assertEqual(ui_fixtures.reset_follow_up_settings(), {"untouched_days": 3})
 			self.assertEqual(follow_ups.untouched_days(), 3)
+
+
+class TestClosedLostEndsFollowUps(FollowUpCase):
+	"""F6: a lead that reaches Closed lost keeps no open follow up. They are archived, not deleted."""
+
+	def test_open_follow_ups_are_archived_when_the_lead_is_closed_lost_and_done_ones_stay(self):
+		lead = self.lead_for_agent("F6 Buyer")
+		open_task = self.follow_up(lead, day="2030-06-12", title="F6 open")
+		done_task = self.follow_up(lead, day="2030-06-11", title="F6 done", status="Done")
+		reason = frappe.get_all("Lost Reason", filters={"enabled": 1}, pluck="name", limit=1)[0]
+		as_user("company_admin")
+		pipeline.move_lead(lead, "Closed lost", lost_reason=reason)
+		self.assertEqual(frappe.db.get_value("Lead Task", open_task.name, "archived"), 1)
+		self.assertEqual(frappe.db.get_value("Lead Task", done_task.name, "archived"), 0)
+		self.assertTrue(frappe.db.exists("Lead Task", open_task.name))  # nothing is deleted
+
+	def test_a_move_to_another_stage_leaves_the_follow_ups_open(self):
+		lead = self.lead_for_agent("F6 Other")
+		task = self.follow_up(lead, day="2030-06-12", title="F6 stays")
+		as_user("company_admin")
+		pipeline.move_lead(lead, "Contacted")
+		self.assertEqual(frappe.db.get_value("Lead Task", task.name, "archived"), 0)

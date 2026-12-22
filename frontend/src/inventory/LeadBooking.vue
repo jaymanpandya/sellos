@@ -64,10 +64,24 @@
 			</p>
 			<div class="grid grid-cols-1 gap-ui-md sm:grid-cols-2">
 				<FormField
+					v-model="project"
+					type="select"
+					label="Project"
+					:options="projectOptions"
+					data-testid="sellos-booking-project"
+				/>
+				<FormField
+					v-model="search"
+					label="Find a unit"
+					hint="A unit number or a project name."
+					data-testid="sellos-booking-search"
+				/>
+				<FormField
 					v-model="unit"
 					type="select"
 					label="Unit"
 					:options="unitOptions"
+					:hint="unitHint"
 					required
 					data-testid="sellos-booking-unit"
 				/>
@@ -136,6 +150,25 @@ const amount = ref("");
 const cancelling = ref("");
 const reason = ref("");
 
+const search = ref("");
+const project = ref("");
+const projectOptions = computed(() => [
+	{ value: "", label: "Every project" },
+	...(panel.value?.projects || []).map((p) => ({ value: p.name, label: p.label })),
+]);
+// F20: the list is the units held for this lead first, then the first 100 that match. Say so when it is cut.
+const unitHint = computed(() => {
+	const total = panel.value?.total || 0;
+	const shown = (panel.value?.units || []).length;
+	return total > shown
+		? `Showing ${shown} of ${total} units. Choose a project or type a unit number to narrow the list.`
+		: "";
+});
+let searching = null;
+watch([search, project], () => {
+	clearTimeout(searching);
+	searching = setTimeout(load, 300);
+});
 const unitOptions = computed(() =>
 	(panel.value?.units || []).map((u) => ({
 		value: u.name,
@@ -148,7 +181,7 @@ const sheetOptions = computed(() => {
 		? [
 				{ value: "", label: "No cost sheet" },
 				...chosen.cost_sheets.map((s) => ({ value: s.name, label: s.label })),
-		  ]
+			]
 		: [];
 });
 watch(unit, () => {
@@ -167,7 +200,7 @@ async function run(action, fallback) {
 
 async function load() {
 	const result = await run(
-		() => bookingApi.panel(props.lead),
+		() => bookingApi.panel(props.lead, search.value, project.value),
 		"The bookings could not be loaded."
 	);
 	if (result) panel.value = result;

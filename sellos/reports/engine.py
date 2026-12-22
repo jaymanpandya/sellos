@@ -117,7 +117,7 @@ DEFAULT_DEFINITIONS = (
 	{
 		"report_key": "my-deal-share",
 		"title": "My deals and my share",
-		"description": "Deals dated in the dates that you take part in, by status, with your own share of the commission.",
+		"description": "Deals dated in the dates that you take part in, by status, with your own share of the commission. Cancelled deals are left out.",
 		"source_doctype": "Deal Share",
 		"group_by": "deal_status",
 		"measure": "Sum",

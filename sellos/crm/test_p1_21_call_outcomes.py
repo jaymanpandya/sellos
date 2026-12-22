@@ -403,3 +403,24 @@ class TestTheRegressionSeed(CallCase):
 			self.assertEqual(ui_fixtures.remove_gate_call_lists(), {"outcomes": 1, "lost_reasons": 1})
 		self.assertFalse(frappe.db.exists("Call Outcome", "Gate Outcome P121"))
 		self.assertTrue(frappe.db.exists("Call Outcome", "Busy"))
+
+
+class TestSuggestionNeverGoesBack(CallCase):
+	"""F5: the stage a call outcome suggests is offered only when it moves the lead forward."""
+
+	def test_a_suggestion_that_would_go_back_is_not_offered(self):
+		lead = self.lead_with_status("Consented")
+		frappe.db.set_value("Lead", lead, "stage", "Negotiation")  # past Qualified
+		result = api.log_call(lead, "Interested", follow_up_at=FOLLOW_UP)  # suggests Qualified
+		self.assertIsNone(result["suggested_stage"])
+		self.assertEqual(result["stage"], "Negotiation")
+
+	def test_a_suggestion_ahead_of_the_lead_is_offered(self):
+		lead = self.lead_with_status("Consented")
+		result = api.log_call(lead, "Interested", follow_up_at=FOLLOW_UP)
+		self.assertEqual(result["suggested_stage"], "Qualified")
+
+	def test_is_forward_compares_positions(self):
+		self.assertTrue(pipeline.is_forward("New", "Qualified"))
+		self.assertFalse(pipeline.is_forward("Qualified", "New"))
+		self.assertFalse(pipeline.is_forward("New", "New"))

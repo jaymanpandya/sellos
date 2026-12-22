@@ -361,3 +361,41 @@ class TestConcurrentBookings(BookingCase):
 		self.assertEqual(
 			sum(1 for lead in leads if frappe.db.get_value("Lead", lead, "stage") == "Booking"), 1
 		)
+
+
+class TestTheUnitListIsFoundNotCut(BookingCase):
+	"""F20: the Book a unit list is a page, with the lead's own held units first, and is narrowed by search and project."""
+
+	def test_the_list_is_cut_at_a_page_and_says_how_many_match(self):
+		_as("agent")
+		with patch.object(bookings, "UNIT_PAGE", 2):
+			panel = bookings.booking_panel(self.lead)
+		self.assertEqual(len(panel["units"]), 2)
+		self.assertEqual(panel["total"], 4)
+
+	def test_a_unit_held_for_this_lead_comes_first_even_past_the_page(self):
+		_as("agent")
+		holds.hold_unit(self.units["G201"], self.lead)
+		with patch.object(bookings, "UNIT_PAGE", 2):
+			panel = bookings.booking_panel(self.lead)
+		self.assertEqual(panel["units"][0]["name"], self.units["G201"])
+		self.assertEqual(panel["units"][0]["status"], "Held")
+
+	def test_a_search_by_number_and_a_project_find_a_unit_beyond_the_page(self):
+		_as("agent")
+		with patch.object(bookings, "UNIT_PAGE", 1):
+			found = bookings.booking_panel(self.lead, search="103")
+			scoped = bookings.booking_panel(self.lead, project=self.project)
+			other = bookings.booking_panel(self.lead, project="no such project")
+		self.assertEqual([u["name"] for u in found["units"]], [self.units["G103"]])
+		self.assertEqual(found["total"], 1)
+		self.assertEqual(scoped["total"], 4)
+		self.assertEqual(other["units"], [])
+		self.assertIn(self.project, [p["name"] for p in scoped["projects"]])
+
+	def test_a_unit_held_for_another_lead_is_not_offered(self):
+		_as("company_admin")
+		holds.hold_unit(self.units["G101"], self.other_lead)
+		_as("agent")
+		names = [u["name"] for u in bookings.booking_panel(self.lead)["units"]]
+		self.assertNotIn(self.units["G101"], names)

@@ -41,5 +41,5 @@ class PaymentPlan(InventoryRecord):
 			total += Decimal(str(row.percent))
 		if total != Decimal(100):
 			frappe.throw(
-				_("The instalments add up to {0} percent. They must add up to 100.").format(total.normalize())
+				_("The instalments add up to {0} percent. They must add up to 100.").format(format(total.normalize(), "f"))  # F14: 90, never 9E+1
 			)

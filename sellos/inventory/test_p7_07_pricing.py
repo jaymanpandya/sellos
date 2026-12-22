@@ -257,6 +257,14 @@ class TestPaymentPlans(PricingCase):
 			self.assertIn("must add up to 100", str(caught.exception))
 		self.assertEqual(frappe.db.count("Payment Plan", {"project": self.project}), 0)
 
+	def test_the_refusal_names_the_total_in_plain_digits(self):
+		"""F14: a total of 90 reads 90, never 9E+1."""
+		rows = [{"label": "R0", "due_on": "x", "percent": 40}, {"label": "R1", "due_on": "x", "percent": 50}]
+		with self.assertRaises(frappe.ValidationError) as caught:
+			self.make_plan("Ninety", instalments=rows)
+		self.assertIn("add up to 90 percent", str(caught.exception))
+		self.assertNotIn("E+", str(caught.exception))
+
 	def test_decimals_that_add_up_to_100_exactly_are_accepted(self):
 		rows = [{"label": f"R{i}", "due_on": "x", "percent": p} for i, p in enumerate([33.33, 33.33, 33.34])]
 		self.make_plan("Thirds", instalments=rows)

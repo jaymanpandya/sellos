@@ -248,6 +248,22 @@ def check_lost_reason(stage, lost_reason) -> str | None:
 	return lost_reason
 
 
+def is_forward(current, target) -> bool:
+	"""True when target lies after current in the pipeline's order (F5). A stage suggested by a call outcome is
+	only offered when it moves a lead forward, never back. A lead with no stage can go anywhere."""
+	if not current:
+		return bool(target)
+	if not target or current == target:
+		return False
+	positions = {
+		r.name: r.position
+		for r in frappe.get_all(STAGE, filters={"name": ["in", [current, target]]}, fields=["name", "position"])
+	}
+	if current not in positions or target not in positions:
+		return False
+	return positions[target] > positions[current]
+
+
 def move_lead(lead, stage, lost_reason=None) -> dict:
 	"""Move a lead to any stage, whatever its consent status, and log the move.
 

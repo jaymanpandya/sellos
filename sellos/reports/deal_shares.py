@@ -42,6 +42,7 @@ def rows(defn, start, end, group, agent, ignore_permissions, user, parse_filters
 		.join(d)
 		.on(d.name == cs.parent)
 		.where(d.archived == 0)
+		.where(Coalesce(d.deal_status, "") != "Cancelled")  # F23: a cancelled deal earns no share
 		.where(cs.parenttype == "Deal")
 		.where(cs.party_type == "Agent")
 		.where(Coalesce(cs.agent, "") != "")

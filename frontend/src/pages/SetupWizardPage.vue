@@ -23,6 +23,10 @@
 		<LoadingSkeleton v-else-if="!state" :rows="3" />
 
 		<template v-else>
+			<!-- F8: a refusal shows above the step, where it is seen, never below the Save button. -->
+			<Notice v-if="error" tone="danger" class="mb-ui-md" testid="sellos-setup-error">
+				{{ error }}
+			</Notice>
 			<SectionCard
 				v-if="state.complete && !editing"
 				title="Setup complete"
@@ -319,15 +323,6 @@
 						</AppButton>
 					</div>
 				</div>
-
-				<p
-					v-if="error"
-					role="alert"
-					class="ui-text-error"
-					data-testid="sellos-setup-error"
-				>
-					{{ error }}
-				</p>
 			</div>
 		</template>
 
