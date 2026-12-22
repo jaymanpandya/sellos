@@ -7,6 +7,7 @@ purpose: the spec that needs it then fails loudly instead of passing on nothing.
 
 import json
 import random
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -687,6 +688,44 @@ def remove_telephony_settings():
 	return {"removed": True}
 
 
+CONTROL_TENANT_TABLES = (
+	"Payment Failure",
+	"Payment",
+	"Invoice",
+	"Subscription",
+	"Company Usage",
+	"Provisioning Job",
+)
+
+
+def remove_control_tenants(tenant_ids):
+	"""Remove named test companies (Tenant rows with their jobs, usage, subscriptions and invoices) from a control
+	site, and nothing else (Jayman, 22 December 2026: zzregtest and zzfailtest on sosctl). The app never deletes a
+	tenant, so this goes to the tables. It refuses a site that is not a control site, a tenant that is not there,
+	and a tenant that has a site on this bench. Returns {"removed": {table: rows}}."""
+	if not frappe.conf.get("sellos_control_site"):
+		raise ValueError("Only a control site.")
+	from sellos.provisioning import tenant_sites
+
+	removed = {}
+	for tenant_id in tenant_ids:
+		if not frappe.db.exists("Tenant", tenant_id):
+			raise ValueError(f"No tenant {tenant_id}.")
+		if tenant_sites.names(tenant_id)[0] in frappe.utils.get_sites():
+			raise ValueError(f"Tenant {tenant_id} has a site on this bench: use scripts/tenant-site.sh.")
+		for doctype in CONTROL_TENANT_TABLES:
+			names = frappe.get_all(doctype, filters={"tenant": tenant_id}, pluck="name")
+			if names:
+				frappe.db.delete("Version", {"ref_doctype": doctype, "docname": ["in", names]})
+				frappe.db.delete(doctype, {"name": ["in", names]})
+				removed[doctype] = removed.get(doctype, 0) + len(names)
+		frappe.db.delete("Version", {"ref_doctype": "Tenant", "docname": tenant_id})
+		frappe.db.delete("Tenant", {"name": tenant_id})
+		removed["Tenant"] = removed.get("Tenant", 0) + 1
+	frappe.db.commit()  # nosemgrep
+	return {"removed": removed}
+
+
 def remove_control_records():
 	"""Remove every Tenant, Plan and Provisioning Job on the test site (tests only, P1.01).
 
@@ -707,6 +746,227 @@ def remove_control_records():
 		frappe.db.delete(doctype)
 	frappe.db.commit()  # nosemgrep
 	return {"removed": True}
+
+
+# --- Seeding a real site without touching its users (Jayman, 22 December 2026) ------------------------------
+# On sosbom and sosctl the users are real accounts (jayman.pandya+sos_test_agent@gmail.com and so on). The seed
+# finds them by their existing addresses, never creates a user, never sets or changes a password, and lists what
+# it could not do. The old behaviour (it makes the example.com users) stays for throwaway test sites.
+
+REAL_SITE_PREFIX = "sellos_tenant_demo"
+
+
+def _create_users_default(site=None):
+	"""The seed may make users on every site except a demo site (sellos_tenant_demo...), whose users are real."""
+	return not (site or frappe.local.site).startswith(REAL_SITE_PREFIX)
+
+
+class _SeedUsers:
+	"""What the seed did about users on a site where it may not make any."""
+
+	def __init__(self):
+		self.mapped = {}
+		self.unresolved = []
+		self.skipped = []
+		self.report = {}
+
+
+_SEED_USERS = None
+
+
+def _guarded():
+	return _SEED_USERS is not None
+
+
+def _mapped(email):
+	"""The real address of a seed user, or the address itself when the seed makes its own users."""
+	return _SEED_USERS.mapped.get(email, email) if _guarded() else email
+
+
+def _skip_record(what):
+	_SEED_USERS.skipped.append(what)
+
+
+def _existing_user_for(email, roles=()):
+	"""The user already on the site that stands for `email`: the address itself, or the one address that is
+	local+<name>@anywhere (jayman.pandya+sos_test_agent@gmail.com for sos_test_agent@example.com), or else the first
+	enabled user holding the same roles. None when no user fits."""
+	if frappe.db.exists("User", email):
+		return email
+	local = email.split("@")[0].replace("_", "\\_").replace("%", "\\%")
+	found = frappe.get_all("User", filters={"name": ["like", f"%+{local}@%"]}, pluck="name")
+	if len(found) == 1:
+		return found[0]
+	if roles:
+		holders = frappe.get_all(
+			"Has Role",
+			filters={
+				"role": roles[0],
+				"parenttype": "User",
+				"parent": ["not in", ["Administrator", "Guest"]],
+			},
+			pluck="parent",
+			order_by="parent",
+		)
+		holders = [name for name in holders if frappe.db.get_value("User", name, "enabled")]
+		if holders:
+			return holders[0]
+	return None
+
+
+def _user_snapshot():
+	"""name -> (enabled, roles, mobile number, digest of the stored password) of every user, read only. The
+	password itself is never held or shown: only a digest of it, to tell that it did not change."""
+	from hashlib import sha256
+
+	passwords = dict(
+		frappe.db.sql(
+			"select name, password from `__Auth` where doctype = 'User' and fieldname = 'password'"
+		)
+	)
+	roles = {}
+	for parent, role in frappe.db.sql("select parent, role from `tabHas Role` where parenttype = 'User'"):
+		roles.setdefault(parent, []).append(role)
+	return {
+		row.name: (
+			row.enabled,
+			tuple(sorted(roles.get(row.name, []))),
+			row.mobile_no or "",
+			sha256((passwords.get(row.name) or "").encode()).hexdigest(),
+		)
+		for row in frappe.get_all("User", fields=["name", "enabled", "mobile_no"], limit_page_length=0)
+	}
+
+
+class SeedUserRefused(frappe.ValidationError):
+	pass
+
+
+def _refuse_user_write(*args, **kwargs):
+	raise SeedUserRefused("The seed never creates a user or sets a password on this site.")
+
+
+def _ensure_existing_user(spec, *args, **kwargs):
+	"""Stands in for _ensure_user on a real site: a user that exists is left exactly as it is, one that does not
+	is listed and not made."""
+	email = spec["email"]
+	if not frappe.db.exists("User", email):
+		_skip_record(f"user {email} (not on this site, not created)")
+
+
+@contextmanager
+def _real_site_users(create_users):
+	"""Run the seed so that it finds the site's users by their own addresses and makes none.
+
+	With create_users the old behaviour stays and nothing is guarded. Without it: the example.com addresses of
+	TEST_USERS and REGRESSION_AGENTS are swapped for the site's real ones for the length of the run, user
+	creation and password setting raise, and the users are compared before and after (a new user or a changed
+	password raises and the run rolls back). Yields the _SeedUsers whose report holds what happened."""
+	global _SEED_USERS
+	if create_users:
+		yield None
+		return
+	from unittest.mock import patch
+
+	from frappe.core.doctype.user.user import User
+
+	state = _SeedUsers()
+	originals = []
+	for key, spec in TEST_USERS.items():
+		real = _existing_user_for(spec["email"], tuple(spec["roles"]))
+		if real:
+			state.mapped[spec["email"]] = real
+		else:
+			state.unresolved.append(spec["email"])
+		originals.append((spec, spec["email"]))
+		spec["email"] = real or spec["email"]
+	for agent in REGRESSION_AGENTS:
+		real = _existing_user_for(agent["email"], ("SellOS Agent",))
+		if real:
+			state.mapped[agent["email"]] = real
+		else:
+			state.unresolved.append(agent["email"])
+		originals.append((agent, agent["email"]))
+		agent["email"] = real or agent["email"]
+	for email in (
+		"regression_manager_two@example.com",
+		*[email for email, _, _ in SEEDED_USERS],
+		*[email for _, email, _ in PARTNER_FIRM_SEEDS],
+	):
+		real = _existing_user_for(email)
+		if real:
+			state.mapped[email] = real
+	before = _user_snapshot()
+	module = sys.modules[__name__]
+	_SEED_USERS = state
+	try:
+		with (
+			patch.object(module, "_ensure_user", _ensure_existing_user),
+			patch.object(module, "_test_users", lambda: []),
+			patch.object(User, "before_insert", _refuse_user_write, create=True),
+			patch("frappe.utils.password.update_password", _refuse_user_write),
+			patch("frappe.core.doctype.user.user._update_password", _refuse_user_write, create=True),
+		):
+			yield state
+		after = _user_snapshot()
+		created = sorted(set(after) - set(before))
+		password_changed = sorted(n for n in before if n in after and before[n][3] != after[n][3])
+		if created or password_changed:
+			frappe.db.rollback()
+			raise SeedUserRefused(
+				f"The seed touched users: created {created}, passwords changed {password_changed}"
+			)
+		changed = sorted(n for n in before if n in after and before[n][:3] != after[n][:3])
+		state.report = {
+			"users_before": len(before),
+			"users_after": len(after),
+			"users_created": 0,
+			"passwords_set": 0,
+			"users_changed": changed,
+			"mapped": state.mapped,
+			"unresolved": state.unresolved,
+			"skipped": state.skipped,
+		}
+	finally:
+		_SEED_USERS = None
+		for spec, email in originals:
+			spec["email"] = email
+
+
+def seed_real_site(create_users=None):
+	"""Run seed_regression_data and report what it did, per record type: {"site", "created": {table: n},
+	"changed": {table: n}, "users": {...}}. Counts are exact row counts of every table before and after; a table
+	whose rows were edited but not added shows under "changed" (its newest modified time moved)."""
+	tables = [row[0] for row in frappe.db.sql("show tables")]
+
+	def count_all():
+		return {
+			table[3:]: frappe.db.sql(f"select count(*) from `{table}`")[0][0]
+			for table in tables
+			if table.startswith("tab")
+		}
+
+	def newest():
+		out = {}
+		for table in tables:
+			if table.startswith("tab") and frappe.db.has_column(table[3:], "modified"):
+				out[table[3:]] = str(frappe.db.sql(f"select max(modified) from `{table}`")[0][0])
+		return out
+
+	before, before_modified = count_all(), newest()
+	summary = seed_regression_data(create_users=create_users)
+	frappe.db.commit()  # nosemgrep
+	after, after_modified = count_all(), newest()
+	return {
+		"site": frappe.local.site,
+		"created": {t: after[t] - before.get(t, 0) for t in after if after[t] != before.get(t, 0)},
+		"changed": {
+			t: after_modified[t]
+			for t in after_modified
+			if after[t] == before.get(t, 0) and before_modified.get(t) != after_modified[t]
+		},
+		"users": summary.get("users"),
+	}
 
 
 # --- The regression dataset (docs/regression/README.md) -------------------------------------------
@@ -735,7 +995,7 @@ def _ensure_regression_agents():
 	return [agent["email"] for agent in REGRESSION_AGENTS]
 
 
-def seed_regression_data():
+def seed_regression_data(create_users=None):
 	"""A believable dataset for a clickthrough, built only through sellos.crm.api, never by inserting.
 
 	Every name starts with "Regression ". It runs as each person would: the agents create their own
@@ -1013,7 +1273,30 @@ def seed_regression_data():
 
 	Each task that adds data to the product adds its data here and updates this list.
 	Returns {"leads": {title: name}, "agents": [emails], "phone_changed_client": name}.
+
+	Users (Jayman, 22 December 2026): create_users says whether the seed may make the example.com users. It defaults
+	to True everywhere except a demo site (sellos_tenant_demo...), where the users are real: there the seed finds
+	each by its existing address (jayman.pandya+sos_test_agent@gmail.com), never creates a user, never sets or
+	changes a password, and lists what it skipped under "users" in its return value. On a control site it seeds
+	only the plan, tenants and usage.
 	"""
+	if create_users is None:
+		create_users = _create_users_default()
+	if frappe.conf.get("sellos_control_site"):
+		with _real_site_users(create_users) as state:
+			_seed_control_site()
+			_seed_company_usage()
+			frappe.db.commit()  # nosemgrep
+		return {"control": True, "users": state.report if state else None}
+	with _real_site_users(create_users) as state:
+		summary = _seed_regression_body()
+	if state:
+		summary["users"] = state.report
+	return summary
+
+
+def _seed_regression_body():
+	"""The seed itself (seed_regression_data wraps it)."""
 	from sellos.crm import api as crm
 
 	admin = TEST_USERS["company_admin"]["email"]
@@ -1047,6 +1330,20 @@ def seed_regression_data():
 		_seed_inbound_opt_in()
 		_seed_buildings(admin)
 		_seed_market_profile(admin)
+		# Steps a first run makes that the shortcut skipped; each is safe to run again (22 December 2026).
+		_seed_sales_teams(admin, agent_one, agent_two, agent_three)
+		if not frappe.db.exists("Listing Candidate", {"title": ["like", f"{REGRESSION_PREFIX}Portal %"]}):
+			_seed_portal_candidates(f"{REGRESSION_PREFIX}Portal ")
+		_seed_facebook_posts()
+		_seed_campaign_forms(admin)
+		_seed_flow_builder(admin)
+		_seed_published_flow(admin)
+		_seed_report_definitions()
+		_seed_report_views(admin)
+		_seed_index2_searches()
+		_seed_rera_checks()
+		_restore_regression_baselines(admin)
+		frappe.db.commit()  # nosemgrep
 		return _regression_summary()
 
 	def make(user, title, client_type, seed, source, assigned_to=None, **client_extra):
@@ -2366,12 +2663,19 @@ def _seed_users(admin):
 
 	with _as_user(admin), patch.object(users, "mail_ready", return_value=False):
 		for email, first_name, seed in SEEDED_USERS:
+			email = _mapped(email)
 			if not frappe.db.exists("User", email):
+				if _guarded():
+					_skip_record(f"invitation of {email} (an invitation makes a user)")
+					continue
 				users.invite_user(
 					email, first_name, "SellOS Agent", "", phones.in_mobile(seed) if seed else ""
 				)
-		former = SEEDED_USERS[2][0]
-		handover = SEEDED_USERS[1][0]  # SOS-P1-19: a leaving agent's work goes to another agent
+		former = _mapped(SEEDED_USERS[2][0])
+		handover = _mapped(SEEDED_USERS[1][0])  # SOS-P1-19: a leaving agent's work goes to another agent
+		if _guarded() and not (frappe.db.exists("User", former) and frappe.db.exists("User", handover)):
+			_skip_record("Regression Former Agent Buyer, its lead and task (an agent it needs is missing)")
+			return
 		if not frappe.db.exists("Client", {"client_name": f"{REGRESSION_PREFIX}Former Agent Buyer"}):
 			client = crm.save_client(
 				values={
@@ -2392,7 +2696,10 @@ def _seed_users(admin):
 				}
 			)
 		if frappe.db.get_value("User", former, "enabled"):
-			users.deactivate_user(former, reassign_to=handover)
+			if _guarded():
+				_skip_record(f"deactivation of {former} (it is a real user, left as it is)")
+			else:
+				users.deactivate_user(former, reassign_to=handover)
 
 
 def seed_user_work(email):
@@ -3020,21 +3327,24 @@ def _seed_sales_teams(admin, agent_one, agent_two, agent_three):
 
 	_test_users()
 	manager_two = {
-		"email": "regression_manager_two@example.com",
+		"email": _mapped("regression_manager_two@example.com"),
 		"first_name": "Regression Manager Two",
 		"roles": ["SellOS Sales Manager"],
 		"desk": False,
 	}
 	_ensure_user(manager_two)
+	if _guarded() and not frappe.db.exists("User", manager_two["email"]):
+		_skip_record("Regression Team South and Regression Team North Annex (their manager is missing)")
+		manager_two = None
 	with _as_user(admin):
 		for name, manager, members in (
 			("Regression Team North", TEST_USERS["sales_manager"]["email"], [agent_one, agent_two]),
-			("Regression Team South", manager_two["email"], [agent_three]),
+			("Regression Team South", manager_two and manager_two["email"], [agent_three]),
 		):
-			if not frappe.db.exists("Sales Team", name):
+			if manager and not frappe.db.exists("Sales Team", name):
 				teams.save_team(values={"team_name": name, "manager": manager, "members": members})
 		# SOS-AGENT-1: a team under North with no agents, so the Parent team column and the hierarchy have a row.
-		if not frappe.db.exists("Sales Team", "Regression Team North Annex"):
+		if manager_two and not frappe.db.exists("Sales Team", "Regression Team North Annex"):
 			teams.save_team(
 				values={
 					"team_name": "Regression Team North Annex",
@@ -3484,6 +3794,9 @@ def _seed_partner_firms(admin):
 	"""The regression channel partner firms. Safe to run again: a firm that exists is left alone."""
 	for seed, (firm_name, email, stage) in enumerate(PARTNER_FIRM_SEEDS, start=7010):
 		if not frappe.db.exists("Channel Partner Firm", {"firm_name": firm_name}):
+			if _guarded():
+				_skip_record(f"{firm_name} (inviting its contact person makes a user)")
+				continue
 			_make_partner_firm(admin, firm_name, email, stage, seed)
 
 
