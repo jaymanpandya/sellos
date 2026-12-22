@@ -155,6 +155,14 @@ class TestBudgetAndConfirmation(Case):
 		with self.assertRaises(frappe.ValidationError):
 			self.run_with([{"district": "Nashik"}], 4)
 
+	def test_estimate_without_a_key_says_to_save_the_key_and_shows_no_spend(self):
+		"""F29: the key is checked at Estimate, not only at Spend."""
+		frappe.db.delete("__Auth", {"doctype": SETTINGS, "fieldname": "legiscore_api_key"})
+		for estimate in (runs.estimate, api.estimate_market_run.__wrapped__):
+			with self.subTest(estimate=estimate.__name__), self.assertRaises(frappe.ValidationError) as caught:
+				estimate([SEARCH_A])
+			self.assertIn("Save the LegiScore API key first.", str(caught.exception))
+
 	def test_a_budget_or_cap_of_zero_allows_nothing(self):
 		runs.save_settings(monthly_budget=0)
 		self.assertTrue(runs.estimate([SEARCH_A])["refused"])

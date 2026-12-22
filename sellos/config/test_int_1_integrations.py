@@ -396,6 +396,13 @@ class TestAdapters(IntegrationsCase):
 			def noop(self):
 				calls.append("noop")
 
+			def mail(self, address):
+				calls.append(("mail", address))
+				return 250, b"ok"
+
+			def rset(self):
+				calls.append("rset")
+
 			def quit(self):
 				calls.append("quit")
 
@@ -413,9 +420,78 @@ class TestAdapters(IntegrationsCase):
 			refused = integrations.check_integration("email")
 		self.assertTrue(ok["ok"], ok["message"])
 		self.assertIn(("login", "mailer"), calls)
+		self.assertIn(("mail", "hello@example.com"), calls)  # the sender check a send makes (F31)
 		self.assertIn("quit", calls)
 		self.assertFalse(refused["ok"])
 		self.assertIn("refused this user and password", refused["message"])
+
+	def test_whatsapp_test_connection_asks_the_provider_for_a_key_that_is_not_a_fake_one(self):
+		"""F31: a dummy key is answered by the provider, never by a made up success."""
+		from sellos.whatsapp.base import ProviderError
+		from sellos.whatsapp.meta import MetaCloudProvider
+
+		integrations.save_integration(
+			"whatsapp", {"access_token": "dummy-token-123456", "phone_number_id": "123456789"}
+		)
+		with patch.object(MetaCloudProvider, "test_connection", side_effect=ProviderError("Invalid OAuth access token.")) as asked:
+			result = integrations.check_integration("whatsapp")
+		asked.assert_called_once()
+		self.assertFalse(result["ok"])
+		self.assertIn("Invalid OAuth access token.", result["message"])
+		self.assertNotIn("accepted the keys", result["message"])
+
+	def test_email_test_connection_fails_when_the_server_needs_a_login_or_refuses_the_sender(self):
+		"""F31: Test connection does what a send does, so it cannot say Connected for a send that fails."""
+		import smtplib
+
+		behaviour = {"auth": False, "sender": 250}
+
+		class FakeServer:
+			def __init__(self, host, port, **kwargs):
+				pass
+
+			def ehlo(self):
+				pass
+
+			def has_extn(self, name):
+				return name == "auth" and behaviour["auth"]
+
+			def starttls(self, **kwargs):
+				pass
+
+			def login(self, user, password):
+				pass
+
+			def noop(self):
+				pass
+
+			def mail(self, address):
+				if behaviour["sender"] >= 400:
+					raise smtplib.SMTPSenderRefused(502, b"5.7.0 Please authenticate first", address)
+				return 250, b"ok"
+
+			def rset(self):
+				pass
+
+			def quit(self):
+				pass
+
+		integrations.save_integration(
+			"email",
+			{"host": "localhost", "port": "2525", "user": "", "from_address": "hello@example.com"},
+		)
+		behaviour["auth"] = True
+		with patch("smtplib.SMTP", FakeServer):
+			needs_login = integrations.check_integration("email")
+		self.assertFalse(needs_login["ok"])
+		self.assertIn("needs a login", needs_login["message"])
+		integrations.save_integration("email", {"user": "mailer", "password": "smtp-password-5566"})
+		behaviour["sender"] = 502
+		with patch("smtplib.SMTP", FakeServer):
+			refused = integrations.check_integration("email")
+		self.assertFalse(refused["ok"])
+		self.assertIn("refused the sender address hello@example.com (502", refused["message"])
+		self.assertNotIn("smtp-password-5566", json.dumps(refused))
 
 	def test_email_with_only_an_api_key_says_it_cannot_be_tested(self):
 		integrations.save_integration(

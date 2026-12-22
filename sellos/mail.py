@@ -181,9 +181,12 @@ def _probe(row) -> None:
 				server.ehlo()
 				server.starttls()
 			server.ehlo()
+			if server.has_extn("auth") and not (login and password):
+				raise CheckFailed(_("The mail server needs a login, and the account has none."))
 			if login and password:
 				server.login(login, password)
 			server.noop()
+			_check_sender(server, row.email_id)
 		finally:
 			try:
 				server.quit()
@@ -191,8 +194,31 @@ def _probe(row) -> None:
 				pass
 	except smtplib.SMTPAuthenticationError:
 		raise CheckFailed(_("The mail server refused the SMTP user and password.")) from None
+	except CheckFailed:
+		raise
 	except (smtplib.SMTPException, OSError):
 		raise CheckFailed(_("The mail server could not be reached with this host and port.")) from None
+
+
+def _check_sender(server, address) -> None:
+	"""The sender check a send makes (MAIL FROM), so the login check and a real send agree (F9, F31)."""
+	if not address:
+		return
+	try:
+		code, text = server.mail(address)
+	except smtplib.SMTPResponseException as error:
+		code, text = error.smtp_code, error.smtp_error
+	try:
+		server.rset()
+	except (smtplib.SMTPException, OSError):
+		pass
+	if code >= 400:
+		reason = text.decode(errors="replace") if isinstance(text, bytes) else str(text)
+		raise CheckFailed(
+			_("The mail server refused the sender address {0} ({1}: {2}).").format(
+				address, code, reason.strip()[:120]
+			)
+		)
 
 
 def verify_login() -> tuple[bool, str]:

@@ -352,8 +352,12 @@ def _decode(content_base64) -> bytes:
 def check_file(filename, content: bytes):
 	"""Refuse a file that is not a PDF, PNG or JPG of up to 5 MB: its name and its first bytes must agree."""
 	name = frappe.utils.cstr(filename).strip().lower()
-	if not name.endswith(FILE_TYPES) or not content or not content.startswith(_MAGIC):
+	if not name.endswith(FILE_TYPES):
 		frappe.throw(_("The file must be a PDF, PNG or JPG file."))
+	if not content:
+		frappe.throw(_("The file is empty. Choose the signed document again."))
+	if not content.startswith(_MAGIC):
+		frappe.throw(_("This file is not a valid PDF, PNG or JPG file. Choose the signed document again."))
 	if len(content) > FILE_LIMIT:
 		frappe.throw(_("A file can be up to {0} MB.").format(FILE_LIMIT // (1024 * 1024)))
 

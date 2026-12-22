@@ -121,6 +121,7 @@ def plan(projects=None, salt=None):
 
 def estimate_run(salt=None) -> dict:
 	"""The credits of the checks not yet made today, and why the run is refused if it is. Submits nothing."""
+	runs.require_key()
 	salt = salt or _today()
 	searches, _meta, skipped = plan(salt=salt)
 	if not searches:

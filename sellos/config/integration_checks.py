@@ -47,14 +47,17 @@ def http_get(url, headers=None, params=None):
 	return response.status_code, body if isinstance(body, dict) else {}
 
 
-def _fake(secret):
+def _fake(secret, real_otherwise=False):
 	"""The answer for a fake key on a site that allows tests, or None when the key is not a fake one."""
 	if not frappe.conf.get("allow_tests") or not secret:
 		return None
 	if secret.startswith(FAKE_DOWN):
 		raise CheckFailed(_("The provider could not be reached. Try again in a few minutes."))
 	if secret.startswith(FAKE_OK):
-		return _("Connected. The provider accepted the keys.")
+		return _("Test mode: a fake key was accepted. No provider was called.")
+	if real_otherwise:
+		# Any other key is a real one: the provider is asked, and its own answer is shown (F31).
+		return None
 	raise CheckFailed(_("The provider refused these keys. Check them and try again."))
 
 
@@ -82,7 +85,7 @@ def whatsapp(values) -> str:
 	from sellos.whatsapp.base import ProviderError
 	from sellos.whatsapp.meta import MetaCloudProvider
 
-	fake = _fake(values["access_token"])
+	fake = _fake(values["access_token"], real_otherwise=True)
 	if fake:
 		return fake
 	try:
@@ -153,6 +156,29 @@ def _public_host(host) -> bool:
 	return bool(addresses) and all(ipaddress.ip_address(a).is_global for a in addresses)
 
 
+def _check_sender(server, address):
+	"""Ask the server, as a send would, whether it takes mail from this address, then drop the request."""
+	if not address:
+		return
+	try:
+		code, text = server.mail(address)
+	except smtplib.SMTPSenderRefused as error:
+		code, text = error.smtp_code, error.smtp_error
+	except smtplib.SMTPResponseException as error:
+		code, text = error.smtp_code, error.smtp_error
+	try:
+		server.rset()
+	except (smtplib.SMTPException, OSError):
+		pass
+	if code >= 400:
+		reason = text.decode(errors="replace") if isinstance(text, bytes) else str(text)
+		raise CheckFailed(
+			_("The mail server refused the sender address {0} ({1}: {2}).").format(
+				address, code, reason.strip()[:120]
+			)
+		)
+
+
 def email(values) -> str:
 	host = values["host"]
 	if not host:
@@ -173,9 +199,15 @@ def email(values) -> str:
 			if port != 465 and server.has_extn("starttls"):
 				server.starttls(context=context)
 				server.ehlo()
+			# The same steps a send takes: log in, then an authenticated NOOP, then the sender check (F31).
+			if server.has_extn("auth") and not (values["user"] and values["password"]):
+				raise CheckFailed(
+					_("The mail server needs a login. Enter the SMTP user and the SMTP password and save.")
+				)
 			if values["user"]:
 				server.login(values["user"], values["password"])
 			server.noop()
+			_check_sender(server, values.get("from_address") or values["user"])
 		finally:
 			try:
 				server.quit()
@@ -183,6 +215,8 @@ def email(values) -> str:
 				pass
 	except smtplib.SMTPAuthenticationError:
 		raise CheckFailed(_("The mail server refused this user and password.")) from None
+	except CheckFailed:
+		raise
 	except (smtplib.SMTPException, OSError):
 		raise CheckFailed(_("The mail server could not be reached with this host and port.")) from None
 	return _("Connected. The mail server accepted the login.")

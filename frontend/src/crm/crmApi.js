@@ -143,6 +143,22 @@ export function serverMessage(error, fallback) {
 	);
 	const text = messages.find((m) => m && m !== "Internal Server Error" && !/frappe/i.test(m));
 	if (text) return text;
+	// Some failures carry the reason in the answer body instead of in the parsed messages.
+	const body = error?.response?.data;
+	for (const raw of [body?._server_messages, body?.message]) {
+		try {
+			const list = typeof raw === "string" && raw.startsWith("[") ? JSON.parse(raw) : [];
+			const first = list.map((x) =>
+				typeof x === "string" ? JSON.parse(x).message : x?.message
+			)[0];
+			const clean = String(first || "")
+				.replace(/<[^>]*>/g, "")
+				.trim();
+			if (clean) return clean;
+		} catch {
+			// not a message list
+		}
+	}
 	if (error?.response?.status === 403) return "You do not have permission to do this.";
 	return fallback;
 }

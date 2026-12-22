@@ -28,9 +28,10 @@ def _recipients(agent) -> list[str]:
 def _email(user, title, message) -> None:
 	address = frappe.db.get_value("User", user, "email") or user
 	try:
-		mail.send_mail(recipients=[address], subject=title, message=escape_html(message))
-	except Exception:
-		frappe.log_error(title="Mandate ending email failed")
+		# send_mail never raises: it answers whether the mail server took the message (F9).
+		mail.send_mail(recipients=[address], subject=title, message=escape_html(message)).check()
+	except Exception as error:
+		frappe.log_error(title="Mandate ending email failed", message=str(error))
 
 
 def send_expiry_alerts(now=None) -> dict:

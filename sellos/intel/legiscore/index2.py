@@ -228,6 +228,7 @@ def plan(years, api=None, buildings=None, transport=None):
 
 def estimate_run(years, transport=None, buildings=None) -> dict:
 	"""The credits of the searches not yet made, and why the run is refused if it is. Submits nothing."""
+	runs.require_key()
 	searches, _meta, skipped = plan(years, transport=transport, buildings=buildings)
 	if not searches:
 		return {

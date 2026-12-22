@@ -200,7 +200,7 @@ def _send_login_email(job, tenant, site, link_path):
 	url = tenant_url(site, tenant.tenant_id)
 	name = frappe.utils.escape_html(tenant.admin_name or tenant.company_name)
 	company = frappe.utils.escape_html(tenant.company_name)
-	mail.send_mail(
+	result = mail.send_mail(
 		recipients=[tenant.admin_email],
 		subject=f"Your SellOS account for {tenant.company_name} is ready",
 		message=(
@@ -214,6 +214,7 @@ def _send_login_email(job, tenant, site, link_path):
 		reference_name=job.name,
 	)
 	frappe.db.commit()  # nosemgrep  the queued email must outlive this worker
+	return result
 
 
 def _provision(job_name, log):
@@ -269,9 +270,18 @@ def _provision(job_name, log):
 
 	with _captured(log):
 		link = _tenant_command(site, tenant.tenant_id, "make_login_link", admin_email=tenant.admin_email)
-	_send_login_email(job, tenant, site, link["path"])
+	sent = _send_login_email(job, tenant, site, link["path"])
 	log.step(STEP_EMAILED)
-	_finish(job_name, status.ACTIVE, f"{site} is ready. The login email to the admin is queued.")
+	if sent.ok:
+		_finish(job_name, status.ACTIVE, f"{site} is ready. The login email to the admin was sent.")
+	else:
+		# The site works, so it stays Active, but the failure is written where the Platform Admin reads (F9).
+		log.add(f"The login email to the admin was NOT sent: {sent.reason}")
+		_finish(
+			job_name,
+			status.ACTIVE,
+			f"{site} is ready. The login email was not sent: {sent.reason} Send the admin their link another way.",
+		)
 
 
 def _give_up_or_retry(job_name, error, max_attempts=MAX_ATTEMPTS):

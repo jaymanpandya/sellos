@@ -112,6 +112,14 @@
 					:hint="renewing ? `It now ends on ${formatDate(renewing.ends_on)}.` : ''"
 					data-testid="sellos-renew-end-date"
 				/>
+				<p
+					v-if="dateError"
+					role="alert"
+					data-testid="sellos-renew-date-error"
+					class="ui-text-error"
+				>
+					{{ dateError }}
+				</p>
 				<FileField
 					label="New signed document"
 					accept=".pdf,.png,.jpg,.jpeg"
@@ -120,6 +128,14 @@
 					data-testid="sellos-renew-file"
 					@change="chosen"
 				/>
+				<p
+					v-if="fileError"
+					role="alert"
+					data-testid="sellos-renew-file-error"
+					class="ui-text-error"
+				>
+					{{ fileError }}
+				</p>
 			</FormSection>
 			<p v-if="error" role="alert" data-testid="sellos-renew-error" class="ui-text-error">
 				{{ error }}
@@ -194,20 +210,60 @@ const leftText = (m) =>
 	m.days_left < 0
 		? `ended ${-m.days_left} days ago`
 		: m.days_left === 0
-		? "ends today"
-		: `${m.days_left} days left`;
+			? "ends today"
+			: `${m.days_left} days left`;
+
+const dateError = ref("");
+const fileError = ref("");
+const FILE_ENDINGS = [".pdf", ".png", ".jpg", ".jpeg"];
+
+// What can be told before anything is sent, each reason beside its own field (F30).
+function checkBeforeSending() {
+	dateError.value = "";
+	fileError.value = "";
+	if (!newEnd.value) dateError.value = "Enter the new end date.";
+	else if (renewing.value && newEnd.value <= String(renewing.value.ends_on).slice(0, 10))
+		dateError.value = `The new end date must be after the current one, ${formatDate(
+			renewing.value.ends_on
+		)}.`;
+	const f = file.value;
+	if (!f) fileError.value = "Attach the new signed document.";
+	else if (!FILE_ENDINGS.some((e) => f.name.toLowerCase().endsWith(e)))
+		fileError.value = `The file must be a PDF, PNG or JPG file. This one is called ${f.name}.`;
+	else if (f.size > fileLimit.value * 1024 * 1024)
+		fileError.value = `A file can be up to ${fileLimit.value} MB. This one is ${(
+			f.size /
+			1024 /
+			1024
+		).toFixed(1)} MB.`;
+	else if (f.size === 0)
+		fileError.value = "The file is empty. Choose the signed document again.";
+	return !dateError.value && !fileError.value;
+}
+
+// A reason the server gave goes beside the field it is about; one that names neither stays at the bottom.
+function placeServerReason(reason) {
+	if (/end date|date/i.test(reason)) dateError.value = reason;
+	else if (/file|pdf|png|jpg|document|mb/i.test(reason)) fileError.value = reason;
+	else error.value = reason;
+}
 
 function openRenew(m) {
+	dateError.value = "";
+	fileError.value = "";
 	error.value = "";
 	newEnd.value = "";
 	file.value = null;
 	renewing.value = m;
 }
 function closeRenew() {
+	dateError.value = "";
+	fileError.value = "";
 	renewing.value = null;
 	error.value = "";
 }
 function chosen(event) {
+	fileError.value = "";
 	file.value = event.target.files?.[0] || null;
 }
 
@@ -228,10 +284,7 @@ async function load() {
 
 async function renew() {
 	error.value = "";
-	if (!newEnd.value || !file.value) {
-		error.value = "Enter the new end date and attach the new signed document.";
-		return;
-	}
+	if (!checkBeforeSending()) return;
 	try {
 		const content = await readFileBase64(file.value);
 		await mandateApi.renew(renewing.value.name, newEnd.value, file.value.name, content);
@@ -239,7 +292,12 @@ async function renew() {
 		notice.value = "The mandate is renewed.";
 		await load();
 	} catch (e) {
-		error.value = serverMessage(e, "The mandate could not be renewed.");
+		placeServerReason(
+			serverMessage(
+				e,
+				"The mandate could not be renewed. Check the date and the file, then try again."
+			)
+		);
 	}
 }
 

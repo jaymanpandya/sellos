@@ -109,11 +109,17 @@ def save_settings(
 	return state()
 
 
-def client(transport=None) -> LegiScoreClient:
+def require_key() -> str:
+	"""The saved key, or the plain refusal. Every Estimate asks first, so no spend confirmation is ever shown
+	for a run that could not be made (F29)."""
 	key = api_key()
 	if not key:
 		frappe.throw(_("Save the LegiScore API key first."), frappe.ValidationError)
-	return LegiScoreClient(key, transport=transport)
+	return key
+
+
+def client(transport=None) -> LegiScoreClient:
+	return LegiScoreClient(require_key(), transport=transport)
 
 
 def _fail(error: LegiScoreError):
@@ -170,6 +176,7 @@ def _new_searches(searches, salt=""):
 
 def estimate(searches, fields=SEARCH_FIELDS, salt="") -> dict:
 	"""The credits of the searches not yet made, and the reason the run is refused, if it is. Submits nothing."""
+	require_key()
 	searches = clean_searches(searches, fields)
 	new = _new_searches(searches, salt)
 	doc = _doc()

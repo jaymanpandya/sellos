@@ -226,6 +226,22 @@ class TestMandateRenewal(MandateCase):
 		doc = frappe.get_doc("Mandate", self.name)
 		self.assertEqual((doc.end_date, len(doc.renewals)), (END, 0))
 
+	def test_each_refusal_says_its_real_reason_and_a_small_valid_pdf_is_accepted(self):
+		"""F30: the reason is the file's or the date's own, never a general failure."""
+		cases = (
+			(("2027-07-01", "p711_a.pdf", None), "after the current one"),
+			((NEW_END, "p711_b.txt", b"hello"), "must be a PDF, PNG or JPG"),
+			((NEW_END, "p711_c.pdf", b""), "file is empty"),
+			((NEW_END, "p711_d.pdf", b"<html>x</html>"), "not a valid PDF"),
+			((NEW_END, "p711_e.pdf", PDF + b"x" * (5 * 1024 * 1024)), "up to 5 MB"),
+		)
+		for (end, filename, content), reason in cases:
+			with self.subTest(reason=reason), self.assertRaises(frappe.ValidationError) as caught:
+				self.renew(end, filename, content)
+			self.assertIn(reason, str(caught.exception))
+		self.renew(NEW_END, "p711_small.pdf", PDF)
+		self.assertEqual(frappe.get_doc("Mandate", self.name).end_date, getdate(NEW_END))
+
 	def test_only_a_signed_mandate_that_is_not_archived_can_be_renewed(self):
 		draft = self.mandate(self.agent_seller("Draft"), start_date=START)
 		as_user("agent")

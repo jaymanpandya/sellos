@@ -191,7 +191,8 @@ async function sendTest() {
 		const result = await integrationsApi.sendTestEmail();
 		emit("update", result.card);
 		if (result.ok) notice.value = result.message;
-		else error.value = result.message;
+		// The card already shows its own reason line; the same words are not shown a second time.
+		else if (result.message !== result.card?.reason) error.value = result.message;
 	} catch (e) {
 		error.value = serverMessage(e, "The test email could not be sent.");
 	} finally {

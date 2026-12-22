@@ -196,3 +196,36 @@ class TestSendTestEmail(Int3Case):
 		send.assert_not_called()
 		self.assertFalse(result["ok"])
 		self.assertIn("password", result["message"])
+
+
+class TestMailFailuresAreSeen(IntegrationTestCase):
+	"""F9: a refused send is never reported as sent by the senders that used to ignore the result."""
+
+	def test_a_refused_mandate_ending_email_is_logged_with_its_reason(self):
+		from unittest.mock import patch
+
+		from sellos import mail as mail_module
+		from sellos.inventory import mandate_expiry
+
+		refused = mail_module.SendResult(
+			False, "The mail server refused the message (502: 5.7.0 Please authenticate first)."
+		)
+		with (
+			patch.object(mail_module, "send_mail", return_value=refused),
+			patch("frappe.log_error") as logged,
+		):
+			mandate_expiry._email("Administrator", "Mandate ends in 30 days", "text")
+		logged.assert_called_once()
+		self.assertIn("502", logged.call_args.kwargs["message"])
+
+	def test_a_refused_provisioning_login_email_is_returned_to_the_worker(self):
+		from unittest.mock import patch
+
+		from sellos import mail as mail_module
+		from sellos.provisioning import worker
+
+		refused = mail_module.SendResult(False, "no")
+		tenant = frappe._dict(tenant_id="zzmail", admin_name="A", company_name="ZZ", admin_email="a@example.com")
+		with patch.object(mail_module, "send_mail", return_value=refused), patch("frappe.db.commit"):
+			result = worker._send_login_email(frappe._dict(name="job"), tenant, "zzmail.localhost", "/x")
+		self.assertFalse(result.ok)
