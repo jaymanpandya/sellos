@@ -109,6 +109,8 @@ def notify_lead_assignment(lead) -> None:
 			_("{0} was assigned to you.").format(lead.lead_title),
 			lead=lead.name,
 		)
+	if old and new:
+		_notify_managers_of_move_in(lead, old, new, actor)
 	if old and old != actor:
 		if can_see_lead(old, lead.name):
 			notify(
@@ -122,6 +124,48 @@ def notify_lead_assignment(lead) -> None:
 			)
 		else:  # the lead is no longer theirs to see, so the notice says nothing about it
 			notify(old, LEAD_REASSIGNED_AWAY, _("A lead was reassigned away from you"))
+
+
+def managers_of(user) -> list[str]:
+	"""The managers above a user: the manager of the team they belong to, of the team they manage's parent, and
+	of every team above, nearest first (SOS-P1-18, SOS-AGENT-1). A loop in the data is visited once."""
+	teams = frappe.get_all(
+		"Sales Team Member", filters={"parenttype": "Sales Team", "agent": user}, pluck="parent"
+	)
+	teams += frappe.get_all("Sales Team", filters={"manager": user}, pluck="parent_team")
+	managers, seen = [], set()
+	while teams:
+		team = teams.pop(0)
+		if not team or team in seen:
+			continue
+		seen.add(team)
+		row = frappe.db.get_value("Sales Team", team, ["manager", "parent_team"], as_dict=True)
+		if row:
+			if row.manager and row.manager != user and row.manager not in managers:
+				managers.append(row.manager)
+			teams.append(row.parent_team)
+	return managers
+
+
+def _notify_managers_of_move_in(lead, old, new, actor) -> None:
+	"""A lead reassigned into a manager's team tells that manager (F-B6). It is told only when the lead came from
+	outside their line, so a move inside the team is not told again, and never of their own action."""
+	from sellos.access.lead_permissions import team_members
+
+	for manager in managers_of(new):
+		if manager in (actor, new, old):
+			continue
+		if old in team_members(manager):
+			continue
+		notify(
+			manager,
+			LEAD_ASSIGNED,
+			_("Lead reassigned into your team"),
+			_("{0} was reassigned to {1}, who is in your team.").format(
+				lead.lead_title, get_fullname(new)
+			),
+			lead=lead.name,
+		)
 
 
 # --- events made by the scheduler ----------------------------------------------------------------------

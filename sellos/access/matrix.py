@@ -344,6 +344,7 @@ MATRIX: dict[str, frozenset[str]] = {
 	"sellos.reports.partner.partner_report": _PARTNER_ONLY,
 	"sellos.reports.platform.list_platform_reports": frozenset({PLATFORM_ADMIN}),
 	"sellos.reports.platform.run_platform_report": frozenset({PLATFORM_ADMIN}),
+	"sellos.access.users.invite_client_user": _ADMIN_ONLY,  # B4
 	"sellos.provisioning.usage.refresh_platform_usage": frozenset({PLATFORM_ADMIN}),  # F27
 	# SOS-P3-02: the raw transaction table is on the control site and is read through this method only.
 	"sellos.intel.api.list_raw_transactions": frozenset({PLATFORM_ADMIN}),

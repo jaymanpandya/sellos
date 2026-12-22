@@ -319,3 +319,31 @@ class TestFixtures(SalesTeamCase):
 				[m.agent for m in frappe.get_doc("Sales Team", "Regression Team South").members],
 				[self.agent_a2],
 			)
+
+
+class TestMoveIntoATeam(SalesTeamCase):
+	"""F-B6: a lead reassigned into a manager's team is told to that manager, and opens the lead."""
+
+	def rows(self, recipient):
+		return frappe.get_all(
+			"App Notification",
+			filters={"recipient": recipient, "title": "Lead reassigned into your team"},
+			fields=["lead", "event", "show_in_app"],
+		)
+
+	def test_the_manager_is_told_when_a_lead_comes_into_the_team_from_outside(self):
+		frappe.set_user(self.admin)
+		api.reassign_lead(self.lead_b, self.agent_a)  # from Team B into Team A
+		told = self.rows(self.manager_a)
+		self.assertEqual([(r.lead, r.event, r.show_in_app) for r in told], [(self.lead_b, "Lead assigned", 1)])
+		self.assertEqual(self.rows(self.manager_b), [])  # the old team's manager is not told it came in
+
+	def test_a_move_inside_the_team_does_not_tell_the_manager_again(self):
+		frappe.set_user(self.admin)
+		api.reassign_lead(self.lead_a, self.agent_a2)  # both in Team A
+		self.assertEqual(self.rows(self.manager_a), [])
+
+	def test_a_manager_is_not_told_of_their_own_move(self):
+		frappe.set_user(self.manager_a)
+		api.reassign_lead(self.lead_a, self.agent_a2)
+		self.assertEqual(self.rows(self.manager_a), [])

@@ -13,5 +13,7 @@ export const usersApi = {
 	// SOS-P1-19: an agent with open work needs `reassignTo` (an agent) or `distribute` (the team shares it).
 	deactivate: (email, { reassignTo = null, distribute = 0 } = {}) =>
 		call("deactivate_user", { email, reassign_to: reassignTo, distribute }),
+	// B4: a login for a seller (a Client record): an invitation, or a link to the user who has that email.
+	inviteClient: (client, email = "") => call("invite_client_user", { client, email }),
 	reactivate: (email) => call("reactivate_user", { email }),
 };

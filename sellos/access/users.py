@@ -23,7 +23,14 @@ from frappe.utils import cint, validate_email_address
 
 from sellos import mail
 from sellos.access.registry import sellos_api
-from sellos.access.roles import COMPANY_ADMIN, PLATFORM_ADMIN
+from sellos.access.roles import (
+	AGENT,
+	CHANNEL_PARTNER,
+	CLIENT,
+	COMPANY_ADMIN,
+	PLATFORM_ADMIN,
+	SALES_MANAGER,
+)
 from sellos.config.setup_wizard import GRANTABLE_ROLES, _max_users, _users
 from sellos.crm import assignment
 
@@ -57,13 +64,18 @@ def _roles_of(email) -> set[str]:
 	return set(frappe.get_all("Has Role", filters={"parent": email, "parenttype": "User"}, pluck="role"))
 
 
+# The roles the Users page shows and filters by. A person with none of them is a Basic user (B4).
+BASIC = "Basic"
+LISTED_ROLES = [COMPANY_ADMIN, SALES_MANAGER, AGENT, CLIENT, CHANNEL_PARTNER]
+FILTER_ROLES = [*LISTED_ROLES, BASIC]
+
+
 def _managed_user(email):
-	"""The User this screen may change: holds one of the grantable roles and never the Platform Admin role."""
+	"""The User this screen may change: never the Platform Admin, and nobody who is not on this site's list."""
 	email = str(email or "").strip().lower()
-	if email in STANDARD_USERS or not frappe.db.exists("User", email):
+	if email in {u.lower() for u in STANDARD_USERS} or not frappe.db.exists("User", email):
 		frappe.throw(_("There is no user {0}.").format(email), frappe.DoesNotExistError)
-	roles = _roles_of(email)
-	if PLATFORM_ADMIN in roles or not roles & set(GRANTABLE_ROLES):
+	if PLATFORM_ADMIN in _roles_of(email):
 		frappe.throw(_("This user can not be managed here."), frappe.PermissionError)
 	return frappe.get_doc("User", email)
 
@@ -132,7 +144,7 @@ def _status(row) -> str:
 
 
 def _row(row, roles) -> dict:
-	role = next((r for r in GRANTABLE_ROLES if r in roles), None)
+	role = next((r for r in LISTED_ROLES if r in roles), BASIC)
 	leads, tasks = _counts(row.name)
 	mobile = row.mobile_no or None
 	return {
@@ -153,14 +165,21 @@ def _row(row, roles) -> dict:
 
 
 def _listed_roles() -> dict[str, set[str]]:
-	rows = frappe.get_all(
+	"""Every user of this site with the SellOS roles they hold (an empty set for a Basic user)."""
+	roles: dict[str, set[str]] = {
+		name: set()
+		for name in frappe.get_all(
+			"User", filters={"name": ["not in", list(STANDARD_USERS)]}, pluck="name", limit_page_length=0
+		)
+	}
+	for r in frappe.get_all(
 		"Has Role",
-		filters={"role": ["in", [*GRANTABLE_ROLES, PLATFORM_ADMIN]], "parenttype": "User"},
+		filters={"role": ["in", [*LISTED_ROLES, PLATFORM_ADMIN]], "parenttype": "User"},
 		fields=["parent", "role"],
-	)
-	roles: dict[str, set[str]] = {}
-	for r in rows:
-		roles.setdefault(r.parent, set()).add(r.role)
+		limit_page_length=0,
+	):
+		if r.parent in roles:
+			roles[r.parent].add(r.role)
 	return roles
 
 
@@ -185,6 +204,7 @@ def _state() -> dict:
 	return {
 		"users": _list(),
 		"roles": GRANTABLE_ROLES,
+		"filter_roles": FILTER_ROLES,
 		"mail_ready": mail_ready(),
 		"mail_reason": mail.state_reason(),
 		"max_users": _max_users(),
@@ -193,7 +213,8 @@ def _state() -> dict:
 
 @sellos_api(COMPANY_ADMIN)
 def list_users():
-	"""Every Company Admin, Agent and Channel Partner on this site, active or not."""
+	"""Every user on this site with a role, active or not: Company Admins, Sales Managers, Agents, Clients and
+	Channel Partners, and Basic users who hold none of those."""
 	return _state()
 
 
@@ -286,6 +307,51 @@ def resend_invitation(email):
 		frappe.throw(_("{0} has already signed in.").format(user.name))
 	invited, reason = _send_invitation(user)
 	return {**_state(), "invited": invited, "reason": reason, "email": user.name}
+
+
+@sellos_api(COMPANY_ADMIN)
+def invite_client_user(client, email=""):
+	"""Give a seller (or any Client record) a login: make a user with the Client role and send the invitation, or
+	link an existing user who is not staff. The Client record's email is the link a seller signs in with
+	(sellos.crm.client_views), so it is set here when it is empty and never changed when it is not. Safe to
+	repeat (B4)."""
+	if not client or not frappe.db.exists("Client", client):
+		frappe.throw(_("This client does not exist."))
+	record = frappe.get_doc("Client", client)
+	if record.archived:
+		frappe.throw(_("This client is archived."))
+	email = str(email or record.email or "").strip().lower()
+	if not validate_email_address(email):
+		frappe.throw(_("Enter a valid email address for the seller."))
+	if record.email and record.email.strip().lower() != email:
+		frappe.throw(_("This client's email is {0}. Use that address for the login.").format(record.email))
+	if not record.email:
+		record.email = email
+		record.flags.ignore_permissions = True
+		record.save()
+	if frappe.db.exists("User", email):
+		held = _roles_of(email)
+		if held & {PLATFORM_ADMIN, COMPANY_ADMIN, SALES_MANAGER, AGENT, CHANNEL_PARTNER}:
+			frappe.throw(_("{0} works for the company, so it can not also be a client login.").format(email))
+		if CLIENT not in held:
+			user = frappe.get_doc("User", email)
+			user.append("roles", {"role": CLIENT})
+			user.flags.ignore_permissions = True
+			_save_user(user)
+		return {**_state(), "invited": False, "reason": _("This person already has an account."), "email": email}
+	user = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": _name_part(record.client_name, "name", required=True),
+			"send_welcome_email": 0,
+			"roles": [{"role": CLIENT}],
+		}
+	)
+	user.flags.ignore_permissions = True
+	_save_user(user, insert=True)
+	invited, reason = _send_invitation(user)
+	return {**_state(), "invited": invited, "reason": reason, "email": email}
 
 
 def _save_user(user, insert=False):

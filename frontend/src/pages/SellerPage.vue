@@ -52,6 +52,51 @@
 				</dl>
 			</SectionCard>
 
+			<SectionCard
+				v-if="isAdmin && client.name"
+				title="Seller sign in"
+				help="Give the seller a login so they can see the enquiries on their property. They never see a name, phone or message."
+				data-testid="sellos-seller-login"
+			>
+				<FormField
+					v-model="loginEmail"
+					type="email"
+					label="Seller email"
+					:hint="
+						client.email
+							? 'The email on the seller record.'
+							: 'The seller record has no email yet. It is saved with the login.'
+					"
+					:readonly="Boolean(client.email)"
+					data-testid="sellos-seller-login-email"
+				/>
+				<p
+					v-if="loginNote"
+					role="status"
+					class="ui-text-small"
+					data-testid="sellos-seller-login-note"
+				>
+					{{ loginNote }}
+				</p>
+				<p
+					v-if="loginError"
+					role="alert"
+					class="ui-text-error"
+					data-testid="sellos-seller-login-error"
+				>
+					{{ loginError }}
+				</p>
+				<template #footer>
+					<AppButton
+						type="button"
+						data-testid="sellos-seller-login-send"
+						@click="inviteSeller"
+					>
+						Invite the seller to sign in
+					</AppButton>
+				</template>
+			</SectionCard>
+
 			<NotesPanel :lead="route.params.name" />
 
 			<SectionCard
@@ -142,6 +187,8 @@ import StatusBadge from "../components/StatusBadge.vue";
 import { crmApi, serverMessage } from "../crm/crmApi";
 import { mandateApi } from "../crm/mandatesApi";
 import { formatWhen } from "../format";
+import { usersApi } from "../company/usersApi";
+import { session } from "../session";
 
 // One seller (SOS-P4-04) on its own page: its stage, the move along the seller pipeline and the stage history.
 // Every move is made on the server and the record read back.
@@ -158,6 +205,29 @@ const error = ref("");
 const notice = ref("");
 const loadError = ref("");
 const loaded = ref(false);
+
+const isAdmin = computed(() => session.roles.includes("SellOS Company Admin"));
+const loginEmail = ref("");
+const loginNote = ref("");
+const loginError = ref("");
+
+// The Company Admin gives the seller a login (B4): an invitation with a link to choose a password.
+async function inviteSeller() {
+	loginNote.value = "";
+	loginError.value = "";
+	try {
+		const done = await usersApi.inviteClient(
+			client.value.name,
+			loginEmail.value || client.value.email
+		);
+		client.value = { ...client.value, email: client.value.email || done.email };
+		loginNote.value = done.invited
+			? `Invitation sent to ${done.email}.`
+			: done.reason || `${done.email} can sign in.`;
+	} catch (e) {
+		loginError.value = serverMessage(e, "The seller login could not be made.");
+	}
+}
 
 const labelOf = (name) => stages.value.find((s) => s.name === name)?.label || name || "";
 const kindOf = (name) => stages.value.find((s) => s.name === name)?.stage_type || "";
@@ -180,6 +250,7 @@ async function load() {
 		]);
 		lead.value = view.lead;
 		client.value = view.client || {};
+		loginEmail.value = client.value.email || "";
 		log.value = view.pipeline.log;
 		stages.value = st;
 		reasons.value = lr.lost_reasons;

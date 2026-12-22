@@ -307,18 +307,37 @@ class TestRoleLimits(UsersCase):
 		emails = [u["email"] for u in users.list_users()["users"]]
 		self.assertNotIn(_email("platform_admin"), emails)
 		self.assertIn(_email("agent"), emails)
-		self.assertNotIn(_email("client"), emails)
+		# B4: a Client, a Sales Manager and a Basic user are listed now, each with its own role label.
+		listed = {u["email"]: u["role"] for u in users.list_users()["users"]}
+		self.assertEqual(listed[_email("client")], "SellOS Client")
+		self.assertEqual(listed[_email("sales_manager")], "SellOS Sales Manager")
+		self.assertEqual(listed[_email("basic")], "Basic")
+		self.assertIn("Basic", users.list_users()["filter_roles"])
 		for call in (
 			lambda: users.save_user(_email("platform_admin"), {"first_name": "X"}),
 			lambda: users.deactivate_user(_email("platform_admin")),
 			lambda: users.reactivate_user(_email("platform_admin")),
 			lambda: users.user_open_work(_email("platform_admin")),
-			lambda: users.save_user(_email("client"), {"first_name": "X"}),
 			lambda: users.deactivate_user("Administrator"),
 		):
 			with self.assertRaises((frappe.PermissionError, frappe.DoesNotExistError)):
 				call()
 		self.assertTrue(frappe.db.get_value("User", _email("platform_admin"), "enabled"))
+
+	def test_a_company_admin_gives_a_seller_a_login_and_it_can_be_repeated(self):
+		"""B4: invite_client_user makes a Client login for a seller, links the record's email, and is safe to repeat."""
+		client = frappe.get_doc({"doctype": "Client", "client_name": "P117 Seller", "client_type": "Seller"}).insert()
+		done = users.invite_client_user(client.name, "p117seller@example.com")
+		self.assertEqual(done["email"], "p117seller@example.com")
+		self.assertIn("SellOS Client", frappe.get_roles("p117seller@example.com"))
+		self.assertEqual(frappe.db.get_value("Client", client.name, "email"), "p117seller@example.com")
+		users.invite_client_user(client.name)  # again: nothing new, nothing refused
+		with self.assertRaises(frappe.ValidationError):
+			users.invite_client_user(client.name, "someone.else@example.com")  # the record has its own email
+		with self.assertRaises(frappe.ValidationError):
+			users.invite_client_user(client.name, _email("agent"))  # staff are not clients
+		listed = {u["email"]: u["role"] for u in users.list_users()["users"]}
+		self.assertEqual(listed["p117seller@example.com"], "SellOS Client")
 
 	def test_an_edit_can_change_the_role_but_not_your_own(self):
 		self.invite()

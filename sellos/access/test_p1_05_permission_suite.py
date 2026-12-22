@@ -529,6 +529,7 @@ SAMPLE_CALLS = {
 	"sellos.reports.platform.list_platform_reports": {},
 	"sellos.reports.platform.run_platform_report": {"report": "companies"},
 	"sellos.provisioning.usage.refresh_platform_usage": {},  # F27
+	"sellos.access.users.invite_client_user": {"client": "{client}", "email": "b4login@example.com"},  # B4
 	"sellos.crm.enquiry.get_enquiry_settings": {},  # SOS-P2-08
 	"sellos.crm.enquiry.rotate_enquiry_key": {},
 	"sellos.crm.website_form.get_website_settings": {},  # SOS-P1-09

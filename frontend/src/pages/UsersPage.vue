@@ -345,11 +345,13 @@ const form = reactive({
 	mobile_no: "",
 });
 
+const filterRoles = ref([]);
 const roleLabel = (role) => (role || "").replace(/^SellOS /, "");
 
 function take(state) {
 	users.value = state.users;
 	roles.value = state.roles;
+	filterRoles.value = state.filter_roles || state.roles;
 	mailReady.value = state.mail_ready;
 	mailReason.value = state.mail_reason || "";
 }
@@ -395,11 +397,10 @@ const statusOptions = [
 	{ label: "Deactivated", value: "Deactivated" },
 ];
 const roleFilter = ref("");
+// Every role a person can have here, Client, Sales Manager and Basic included, not only the ones on this page now.
 const roleFilterOptions = computed(() => [
 	{ label: "Any role", value: "" },
-	...[...new Set(users.value.map((u) => u.role).filter(Boolean))]
-		.sort()
-		.map((r) => ({ label: roleLabel(r), value: r })),
+	...filterRoles.value.map((r) => ({ label: roleLabel(r), value: r })),
 ]);
 const chips = computed(() => [
 	...(search.value ? [{ key: "search", label: `Search: ${search.value}` }] : []),
