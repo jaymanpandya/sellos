@@ -1170,6 +1170,7 @@ def seed_regression_data():
 	_seed_support_grants(admin)
 	_seed_telephony(admin)
 	_seed_click_to_call_agent(admin, agent_one)
+	_seed_click_to_call_agent(admin, agent_two, CLICK_TO_CALL_SEED + 1)  # F7: Regression Agent Two has a mobile
 	_seed_calling_rules(admin, agent_one)
 	_seed_call_reports_regression()
 	_seed_control_site()
@@ -1200,10 +1201,29 @@ def seed_regression_data():
 	_seed_report_views(admin)
 	_seed_index2_searches()
 	_seed_rera_checks()
+	_restore_regression_baselines(admin)
 
 	# bench execute is not a request, and the regression site is read by another process.
 	frappe.db.commit()  # nosemgrep
 	return _regression_summary()
+
+
+def _restore_regression_baselines(admin):
+	"""The settings a regression run changes and a reseed must give back (docs/regression/README.md): the cost
+	sheet percentages 6, 1 and 5, calling hours with Limit calls back Off, Regression Partner Draft as a draft
+	(not published), and the market data limits 0, 0 and 1. Safe to run again."""
+	from sellos.inventory import listings, pricing
+	from sellos.telephony import hours
+
+	for field, value in (("monthly_credit_budget", 0), ("per_run_cap", 0), ("credits_per_search", 1)):
+		frappe.db.set_single_value("Market Data Settings", field, value)
+	with _as_user(admin):
+		if frappe.db.get_single_value("SellOS Settings", "cost_rates_saved"):
+			pricing.save_cost_settings(6, 1, 5)
+		hours.save_calling_hours(0, "09:00", "21:00", "Mon,Tue,Wed,Thu,Fri,Sat")
+		draft = frappe.db.get_value("Listing", {"title": "Regression Partner Draft"}, ["name", "published"], as_dict=True)
+		if draft and draft.published:
+			listings.unpublish_listing(draft.name)
 
 
 def _seed_index2_searches():
@@ -2468,7 +2488,7 @@ CLICK_TO_CALL_SEED = 2301
 SHORTLIST_AGENT_SEED = 7109  # SOS-P7-09: the gate agent's mobile number on the shortlist the client reads
 
 
-def _seed_click_to_call_agent(admin, agent):
+def _seed_click_to_call_agent(admin, agent, seed=None):
 	"""The agent's Indian mobile number (SOS-P2-07), saved by the Company Admin through the users API, so
 	click to call can ring them first. Safe to run again: a number already saved is left alone."""
 	from sellos.access import users
@@ -2476,7 +2496,7 @@ def _seed_click_to_call_agent(admin, agent):
 	if frappe.db.get_value("User", agent, "mobile_no"):
 		return
 	with _as_user(admin):
-		users.save_user(agent, {"mobile_no": phones.in_mobile(CLICK_TO_CALL_SEED)})
+		users.save_user(agent, {"mobile_no": phones.in_mobile(seed or CLICK_TO_CALL_SEED)})
 
 
 CALLING_RULES_SEED = 2401
@@ -3463,6 +3483,8 @@ def _seed_partner_firms(admin):
 	for seed, (firm_name, email, stage) in enumerate(PARTNER_FIRM_SEEDS, start=7010):
 		if not frappe.db.exists("Channel Partner Firm", {"firm_name": firm_name}):
 			_make_partner_firm(admin, firm_name, email, stage, seed)
+	# F11: the gate channel partner belongs to an approved firm, so its screens have a firm to work with
+	seed_gate_partner_firm("approved")
 
 
 def seed_gate_partner_firm(stage="pending"):
