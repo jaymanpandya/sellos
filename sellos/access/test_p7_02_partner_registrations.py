@@ -1,6 +1,7 @@
 """SOS-P7-02: a partner of an approved firm registers a buyer, and the registration is protected."""
 
 import json
+from pathlib import Path
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -263,6 +264,11 @@ class TestRateLimit(PartnerRegistrationCase):
 		self.as_partner()
 		self.assertFalse(pr.register_buyer("A", phone)["accepted"])
 		self.assertFalse(pr.register_buyer("B", phone)["accepted"])
+		# F12: a refused duplicate takes one off the hourly count, and the register page says so.
+		self.assertEqual(pr.partner_registration_form()["remaining"], 0)
+		page = Path(__file__).resolve().parents[2] / "frontend/src/pages/PartnerRegisterPage.vue"
+		page = page.read_text()
+		self.assertIn("Refused tries also count toward the hourly limit.", page)
 		with self.assertRaises(frappe.TooManyRequestsError):
 			pr.register_buyer("C", phone)
 

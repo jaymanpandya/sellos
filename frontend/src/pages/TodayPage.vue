@@ -108,28 +108,15 @@
 			</SectionCard>
 		</template>
 
-		<!-- Calling a lead: the number the person's role may see, from the row menu. Consent never stops a call. -->
-		<FormDrawer
-			:open="Boolean(calling)"
-			:title="calling ? `Call ${calling.lead_name || calling.lead_title}` : 'Call'"
-			text="The number to dial. A consent warning never stops a call."
-			submit-label="Done"
-			testid="sellos-today-call-drawer"
-			submit-testid="sellos-today-call-done"
+		<!-- Calling a lead: the one call dialog (F3), with the consent line, the purpose and the warning. -->
+		<ClickToCall
+			v-if="calling"
+			:key="calling.lead"
+			:lead="calling.lead"
+			hide-button
+			auto-open
 			@close="calling = null"
-			@submit="calling = null"
-		>
-			<p v-if="calling" class="ui-text-body" data-testid="sellos-today-number">
-				<template v-if="calling.phone">
-					<a v-if="view.full_numbers" :href="`tel:${calling.phone}`" class="ui-link">{{
-						calling.phone
-					}}</a>
-					<span v-else>{{ calling.phone }}</span>
-					<span v-if="calling.overseas_phone"> · {{ calling.overseas_phone }}</span>
-				</template>
-				<template v-else>No phone</template>
-			</p>
-		</FormDrawer>
+		/>
 
 		<!-- Rescheduling a visit asks for the new date and time. -->
 		<FormDrawer
@@ -216,6 +203,7 @@ import { computed, defineComponent, h, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import CellText from "../components/CellText.vue";
+import ClickToCall from "../components/ClickToCall.vue";
 import DataTable from "../components/DataTable.vue";
 import EmptyState from "../components/EmptyState.vue";
 import FormDrawer from "../components/FormDrawer.vue";

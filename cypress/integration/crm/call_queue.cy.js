@@ -54,12 +54,16 @@ context("SOS-P2-09: the caller queue", () => {
 			.should("have.attr", "data-level", "none");
 	});
 
-	it("never blocks a call on a warned lead, and shows only the masked number", () => {
+	it("never blocks a call on a warned lead: the one call dialog shows the red consent line, the warning and the purpose", () => {
 		cy.signInFresh("agent");
 		cy.visit("/sellos/crm/queue");
 		row("opted").find("[data-testid=sellos-row-menu-button]").click();
 		cy.contains("[role=menuitem]", "Call").should("be.visible").click();
-		cy.getByTestId("queue-number").should("be.visible");
+		cy.getByTestId("call-dialog").should("be.visible");
+		cy.getByTestId("call-consent").should("have.attr", "data-level", "red");
+		cy.getByTestId("call-warning").should("be.visible");
+		cy.getByTestId("call-purpose").should("be.visible");
+		cy.getByTestId("call-start").should("not.be.disabled");
 	});
 
 	it("is in the agent's navigation", () => {

@@ -54,12 +54,14 @@ context("SOS-P1-26: the Today screen", () => {
 		cy.getByTestId("today-agent").should("not.exist");
 	});
 
-	it("shows an agent the masked number and never the full one", () => {
+	it("opens the one call dialog from a Home row, with the consent line and the purpose, and never the full number", () => {
 		cy.signInFresh("agent");
 		cy.visit("/sellos");
 		menu(rowFor("new_leads", seed.mine_new), "Call");
-		cy.get("[data-testid=sellos-today-number]")
-			.should("be.visible")
+		cy.getByTestId("call-dialog").should("be.visible");
+		cy.getByTestId("call-consent").should("be.visible");
+		cy.getByTestId("call-purpose").should("be.visible");
+		cy.getByTestId("call-dialog")
 			.invoke("text")
 			.then((text) => {
 				seed.phone_forms.forEach((form) => expect(text).not.to.contain(form));

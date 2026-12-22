@@ -131,45 +131,15 @@
 			</template>
 		</DataTable>
 
-		<!-- Calling a lead: the number to dial, from the row menu. A warning never stops a call. -->
-		<FormDrawer
-			:open="Boolean(calling)"
-			:title="calling ? `Call ${calling.lead_name || calling.lead_title}` : 'Call'"
-			text="The number to dial. A consent warning never stops a call."
-			submit-label="Done"
-			testid="sellos-queue-call-drawer"
-			submit-testid="sellos-queue-call-done"
+		<!-- Calling a lead: the one call dialog (F3), with the consent line, the purpose and the warning. -->
+		<ClickToCall
+			v-if="calling"
+			:key="calling.lead"
+			:lead="calling.lead"
+			hide-button
+			auto-open
 			@close="calling = null"
-			@submit="calling = null"
-		>
-			<!-- F3: the consent status and its warning show in the call panel too. Never a block. -->
-			<div v-if="calling" class="mb-ui-md" data-testid="sellos-queue-call-consent-box">
-				<StatusBadge
-					:tone="toneOf(calling.consent_warning)"
-					:label="calling.consent_status"
-					data-testid="sellos-queue-call-consent"
-					:data-level="calling.consent_warning || 'none'"
-				/>
-				<p
-					v-if="calling.consent_message"
-					class="mt-ui-sm ui-text-small"
-					:class="calling.consent_warning === 'red' ? 'ui-text-error' : 'ui-text-muted'"
-					data-testid="sellos-queue-call-warning"
-				>
-					{{ calling.consent_message }}
-				</p>
-			</div>
-			<p v-if="calling" class="ui-text-body" data-testid="sellos-queue-number">
-				<template v-if="calling.phone">
-					<a v-if="view.full_numbers" :href="`tel:${calling.phone}`" class="ui-link">{{
-						calling.phone
-					}}</a>
-					<span v-else>{{ calling.phone }}</span>
-					<span v-if="calling.overseas_phone"> · {{ calling.overseas_phone }}</span>
-				</template>
-				<template v-else>No phone</template>
-			</p>
-		</FormDrawer>
+		/>
 	</PageTemplate>
 </template>
 
@@ -178,9 +148,9 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
 import CellText from "../components/CellText.vue";
+import ClickToCall from "../components/ClickToCall.vue";
 import DataTable from "../components/DataTable.vue";
 import FilterBar from "../components/FilterBar.vue";
-import FormDrawer from "../components/FormDrawer.vue";
 import FormField from "../components/FormField.vue";
 import KpiStrip from "../components/KpiStrip.vue";
 import LoadError from "../components/LoadError.vue";

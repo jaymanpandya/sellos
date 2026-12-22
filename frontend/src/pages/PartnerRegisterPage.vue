@@ -142,6 +142,9 @@
 			<p class="ui-text-muted" data-testid="sellos-partner-register-left">
 				You can register {{ remaining }} more buyers this hour.
 			</p>
+			<p class="ui-text-muted" data-testid="sellos-partner-register-refused-note">
+				Refused tries also count toward the hourly limit.
+			</p>
 			<p
 				v-if="error"
 				role="alert"

@@ -1,6 +1,7 @@
 <template>
 	<span>
 		<AppButton
+			v-if="!hideButton"
 			type="button"
 			variant="primary"
 			data-testid="sellos-click-to-call"
@@ -159,11 +160,16 @@ import FormField from "./FormField.vue";
 import StatusBadge from "./StatusBadge.vue";
 
 // checkPending: ask for the outcome of an ended call of this lead that has none (one lead page, not every row).
+// hideButton and autoOpen (F3): a row menu on Home, Today and the Call queue opens this same dialog, so every
+// Call button shows the consent line, the purpose list and the warning. The page mounts the component for
+// the chosen row and hears "close" when the dialog is shut.
 const props = defineProps({
 	lead: { type: String, required: true },
 	checkPending: { type: Boolean, default: false },
+	hideButton: { type: Boolean, default: false },
+	autoOpen: { type: Boolean, default: false },
 });
-const emit = defineEmits(["done"]);
+const emit = defineEmits(["done", "close"]);
 
 const TONE = { red: "danger", amber: "warning", none: "success" };
 const POLL_MS = 2000;
@@ -193,7 +199,10 @@ const shown = computed({
 		}
 		closeRefused.value = false;
 		open.value = value;
-		if (!value) stopPolling();
+		if (!value) {
+			stopPolling();
+			emit("close");
+		}
 	},
 });
 const outcomeOptions = computed(() => [
@@ -298,6 +307,7 @@ async function saveOutcome() {
 		step.value = "ready";
 		open.value = false;
 		emit("done");
+		emit("close");
 	} catch (e) {
 		error.value = serverMessage(e, "The outcome could not be saved.");
 	}
@@ -305,6 +315,7 @@ async function saveOutcome() {
 
 // A call that ended while the screen was away still owes its outcome: ask for it now.
 onMounted(async () => {
+	if (props.autoOpen) await openDialog();
 	if (!props.checkPending) return;
 	try {
 		const owed = (await callApi.pending()).find((row) => row.lead === props.lead);
