@@ -55,8 +55,8 @@
 							row.status === 'Published'
 								? 'success'
 								: row.status === 'Draft'
-								? 'info'
-								: 'neutral'
+									? 'info'
+									: 'neutral'
 						"
 					/>
 				</template>
@@ -180,6 +180,8 @@ import StatusBadge from "./StatusBadge.vue";
 const props = defineProps({
 	flow: { type: Object, required: true },
 	isAdmin: { type: Boolean, default: false },
+	// The problems the canvas shows on the steps being edited ("1 to fix"): the Publish check counts them too.
+	localProblems: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["changed"]);
 
@@ -207,7 +209,7 @@ const killLine = computed(() =>
 	props.flow.kill_switch_by
 		? `Last changed by ${props.flow.kill_switch_by} on ${formatDateTime(
 				props.flow.kill_switch_on
-		  )}.`
+			)}.`
 		: "Never changed."
 );
 const confirmTitle = computed(() =>
@@ -218,7 +220,7 @@ const confirmTitle = computed(() =>
 const verdictLine = computed(() => {
 	const v = verdict.value;
 	if (!v) return "";
-	if (v.errors.length) return "This version has errors and cannot be published.";
+	if (v.errors.length) return "Error: this flow has errors and cannot be published.";
 	if (v.warnings.length)
 		return "Checked: no errors. The warnings below are kept with the version.";
 	return "Checked: no problems.";
@@ -233,7 +235,15 @@ async function askPublish(row, action) {
 	confirming.value = true;
 	checking.value = true;
 	try {
-		verdict.value = await flowsApi.validateVersion(props.flow.name, row.name);
+		const server = await flowsApi.validateVersion(props.flow.name, row.name);
+		// The same problems the canvas shows are errors here too (SOS-WA-7-4), each with the way to fix it.
+		const local = props.localProblems.map((p) => ({
+			step: p.step,
+			label: p.label,
+			text: p.text,
+			fix: "Fix it on the canvas, save the draft, then publish.",
+		}));
+		verdict.value = { ...server, errors: [...local, ...(server.errors || [])] };
 	} catch (e) {
 		confirmError.value = serverMessage(e, "The flow could not be checked.");
 	} finally {

@@ -5,7 +5,24 @@
 				title="Platform reports"
 				text="Companies, usage and calling spend as totals for each company. These reports hold no lead, client or call record and no phone number."
 				icon="lucide-chart-column"
-			/>
+			>
+				<AppButton
+					type="button"
+					:disabled="refreshing"
+					data-testid="sellos-platform-reports-refresh"
+					@click="refresh"
+				>
+					{{ refreshing ? "Reading the companies" : "Refresh figures" }}
+				</AppButton>
+			</PageHeader>
+			<Notice
+				v-if="refreshNote"
+				:tone="refreshFailed ? 'warning' : 'info'"
+				title="Figures"
+				testid="sellos-platform-reports-refresh-note"
+			>
+				{{ refreshNote }}
+			</Notice>
 		</template>
 
 		<template v-if="result && !error" #kpis>
@@ -77,6 +94,8 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from "vue";
 
+import AppButton from "../components/AppButton.vue";
+import Notice from "../components/Notice.vue";
 import FilterBar from "../components/FilterBar.vue";
 import FormField from "../components/FormField.vue";
 import KpiStrip from "../components/KpiStrip.vue";
@@ -119,6 +138,29 @@ const kpis = computed(() =>
 		attrs: { "data-stat": stat.label },
 	}))
 );
+
+const refreshing = ref(false);
+const refreshNote = ref("");
+const refreshFailed = ref(false);
+// Each company's own site is read, and the totals stored here (SOS-P5-03). A company that cannot be read keeps
+// its last figures and is named.
+async function refresh() {
+	refreshing.value = true;
+	refreshNote.value = "";
+	try {
+		const done = await platformReportApi.refresh();
+		refreshFailed.value = done.failed.length > 0;
+		refreshNote.value = refreshFailed.value
+			? `Read ${done.recorded.length} companies. Could not read: ${done.failed.join(", ")}.`
+			: `Read ${done.recorded.length} companies.`;
+		await load();
+	} catch (e) {
+		refreshFailed.value = true;
+		refreshNote.value = serverMessage(e, "The companies could not be read.");
+	} finally {
+		refreshing.value = false;
+	}
+}
 
 async function start() {
 	error.value = "";

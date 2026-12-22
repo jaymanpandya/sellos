@@ -16,6 +16,7 @@ export const partnerReportApi = {
 
 export const platformReportApi = {
 	list: () => call("sellos.reports.platform.list_platform_reports"),
+	refresh: () => call("sellos.provisioning.usage.refresh_platform_usage"),
 	run: (report, range) =>
 		call("sellos.reports.platform.run_platform_report", clean({ report, ...range })),
 };

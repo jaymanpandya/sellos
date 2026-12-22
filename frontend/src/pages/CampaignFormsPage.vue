@@ -78,6 +78,82 @@
 			</template>
 		</SectionCard>
 
+		<SectionCard
+			title="Enquiry page"
+			help="A page of your own where a person leaves a name and a phone number. Share the link. Only a Company Admin can see it or make a new key."
+			class="mb-ui-md"
+			data-testid="sellos-enquiry-page-card"
+		>
+			<div v-if="enquiry" class="space-y-ui-sm">
+				<FormField
+					:model-value="enquiry.link"
+					label="Enquiry page link"
+					hint="The link carries the key."
+					readonly
+					data-testid="sellos-enquiry-page-link"
+				/>
+				<FormField
+					:model-value="enquiry.key"
+					label="Enquiry page key"
+					readonly
+					data-testid="sellos-enquiry-page-key"
+				/>
+				<Notice
+					tone="warning"
+					title="A new key stops the old one"
+					testid="sellos-enquiry-page-warning"
+				>
+					A link shared before you make a new key stops working. Share the new link.
+				</Notice>
+			</div>
+			<p v-else class="text-ui-sm" data-testid="sellos-enquiry-page-loading">
+				Loading the link.
+			</p>
+			<template #footer>
+				<AppButton
+					type="button"
+					data-testid="sellos-enquiry-page-copy-link"
+					:disabled="!enquiry"
+					@click="copy(enquiry.link)"
+				>
+					Copy link
+				</AppButton>
+				<AppButton
+					type="button"
+					data-testid="sellos-enquiry-page-copy-key"
+					:disabled="!enquiry"
+					@click="copy(enquiry.key)"
+				>
+					Copy key
+				</AppButton>
+				<AppButton
+					v-if="!confirmingEnquiryKey"
+					type="button"
+					data-testid="sellos-enquiry-page-rotate"
+					@click="confirmingEnquiryKey = true"
+				>
+					Make a new key
+				</AppButton>
+				<template v-else>
+					<AppButton
+						type="button"
+						data-testid="sellos-enquiry-page-rotate-cancel"
+						@click="confirmingEnquiryKey = false"
+					>
+						Cancel
+					</AppButton>
+					<AppButton
+						type="button"
+						variant="danger"
+						data-testid="sellos-enquiry-page-rotate-confirm"
+						@click="rotateEnquiry"
+					>
+						Stop the old key and make a new one
+					</AppButton>
+				</template>
+			</template>
+		</SectionCard>
+
 		<div class="mb-ui-sm flex justify-end">
 			<FormField
 				v-model="showArchived"
@@ -301,7 +377,7 @@ import PageHeader from "../components/PageHeader.vue";
 import PageTemplate from "../components/PageTemplate.vue";
 import SectionCard from "../components/SectionCard.vue";
 import StatusBadge from "../components/StatusBadge.vue";
-import { campaignFormsApi, serverMessage } from "../crm/crmApi";
+import { campaignFormsApi, enquiryPageApi, serverMessage } from "../crm/crmApi";
 
 // The Company Admin's campaign forms (SOS-P4-11). Every change is saved on the server and the list read
 // back. The Lead intake key is shown once, when it is made, and is kept here only until the page is left.
@@ -325,6 +401,26 @@ const snippetTitle = ref("the form");
 const copied = ref(false);
 const confirmingKey = ref(false);
 const freshKey = ref("");
+const enquiry = ref(null);
+const confirmingEnquiryKey = ref(false);
+
+async function loadEnquiry() {
+	try {
+		enquiry.value = await enquiryPageApi.get();
+	} catch (e) {
+		error.value = serverMessage(e, "The Enquiry page link could not be read.");
+	}
+}
+
+async function rotateEnquiry() {
+	confirmingEnquiryKey.value = false;
+	error.value = "";
+	try {
+		enquiry.value = await enquiryPageApi.rotate();
+	} catch (e) {
+		error.value = serverMessage(e, "The key could not be made.");
+	}
+}
 
 const columns = [
 	{ key: "form_name", label: "Form", primary: true, sortable: true },
@@ -483,7 +579,7 @@ const rowActions = (r) =>
 							"The form could not be restored."
 						),
 				},
-		  ]
+			]
 		: [
 				{ label: "Copy snippet", onClick: () => showSnippets(r) },
 				{ label: "Open test page", onClick: () => openTestPage(r) },
@@ -508,7 +604,10 @@ const rowActions = (r) =>
 							"The form could not be archived."
 						),
 				},
-		  ];
+			];
 
-onMounted(load);
+onMounted(() => {
+	load();
+	loadEnquiry();
+});
 </script>

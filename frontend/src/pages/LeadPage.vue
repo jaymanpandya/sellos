@@ -305,6 +305,26 @@
 					<p data-testid="sellos-lead-req-summary" class="ui-text-muted">
 						{{ summary }}
 					</p>
+					<div data-testid="sellos-lead-req-changes">
+						<h3 class="ui-text-strong">Changes</h3>
+						<p
+							v-if="!(detail.requirement_changes || []).length"
+							class="ui-text-muted"
+							data-testid="sellos-lead-req-changes-empty"
+						>
+							No requirement has been changed yet.
+						</p>
+						<ul v-else class="space-y-ui-xs ui-text-small">
+							<li
+								v-for="(c, i) in detail.requirement_changes"
+								:key="i"
+								data-testid="sellos-lead-req-change"
+							>
+								{{ c.label }} changed from {{ c.old }} to {{ c.new }} by
+								{{ c.who }} on {{ formatDateTime(c.when) }}.
+							</li>
+						</ul>
+					</div>
 				</SectionCard>
 
 				<LeadMatches
@@ -849,9 +869,9 @@
 							record.withdrawn
 								? "withdrawn when the lead opted out"
 								: record.expires_on
-								? (record.live ? "expires " : "expired ") +
-								  formatWhen(record.expires_on)
-								: "no expiry"
+									? (record.live ? "expires " : "expired ") +
+										formatWhen(record.expires_on)
+									: "no expiry"
 						}}
 						<span v-if="record.renewal_count"
 							>, renewal {{ record.renewal_count }}</span
@@ -961,7 +981,7 @@ import LoadError from "../components/LoadError.vue";
 import LoadingSkeleton from "../components/LoadingSkeleton.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import VisitConfirm from "../components/VisitConfirm.vue";
-import { formatBudget, formatDate, formatWhen } from "../format";
+import { formatBudget, formatDate, formatDateTime, formatWhen } from "../format";
 import { setPageTitle } from "../shell";
 import { teamsApi } from "../company/teamsApi";
 import { session } from "../session";
@@ -1349,9 +1369,9 @@ const toggleConfiguration = (value, on) => {
 const withBlank = (list, label) => [{ label, value: "" }, ...list];
 const consentTone = computed(
 	() =>
-		({ Consented: "success", "Opted out": "danger", "Registered DND": "warning" }[
+		({ Consented: "success", "Opted out": "danger", "Registered DND": "warning" })[
 			detail.value?.consent?.status
-		] || "neutral")
+		] || "neutral"
 );
 const asOptions = (rows, value = "name", label = "name") =>
 	(rows || []).map((r) => ({ value: r[value], label: r[label] }));

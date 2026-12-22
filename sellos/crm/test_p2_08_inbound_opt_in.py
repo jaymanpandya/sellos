@@ -364,7 +364,9 @@ class TestPublicIntakeChecks(EnquiryCase):
 
 	def test_rotating_the_key_stops_the_old_link(self):
 		frappe.set_user("Administrator")
-		new_key = enquiry.rotate_enquiry_key.__wrapped__()["link"].split("?k=")[1]
+		rotated = enquiry.rotate_enquiry_key.__wrapped__()
+		new_key = rotated["link"].split("?k=")[1]
+		self.assertEqual(rotated["key"], new_key)  # the Company Admin screen shows the key too (F25)
 		self.assertNotEqual(new_key, self.key)
 		self.assertEqual(self.refused(self.form())[1], 400)
 		message, status = submit(self.form(key=new_key))

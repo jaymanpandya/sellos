@@ -166,6 +166,21 @@ class TestSavingRequirements(CrmCase):
 		self.assertEqual(changed["timeline"][-1], ("Immediate", "Over 6 months"))
 		self.assertEqual(changed["configuration"][-1], ("1 RK", "1 RK\n2 BHK"))
 
+	def test_the_lead_page_lists_each_requirement_change_with_who_and_when(self):
+		"""F28: old and new value of every changed requirement, newest first, with who and when."""
+		_, lead = self.make_lead("agent")
+		for values in ({"timeline": "Immediate", "budget_to": 5000000}, {"timeline": "Over 6 months"}):
+			doc = frappe.get_doc("Lead", lead)
+			doc.update(values)
+			doc.save(ignore_version=False)
+		rows = api.get_lead(lead)["requirement_changes"]
+		timeline = [r for r in rows if r["field"] == "timeline"]
+		self.assertEqual((timeline[0]["old"], timeline[0]["new"]), ("Immediate", "Over 6 months"))
+		self.assertEqual(timeline[0]["label"], "Timeline")
+		self.assertTrue(timeline[0]["who"] and timeline[0]["when"])
+		budget = next(r for r in rows if r["field"] == "budget_to")
+		self.assertEqual((budget["old"], budget["new"]), ("Not set", "5000000"))
+
 
 class TestListFilters(CrmCase):
 	"""SOS-P1-15: the list filters."""

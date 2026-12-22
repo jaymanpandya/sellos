@@ -96,7 +96,12 @@ def submit_enquiry(request: IntakeRequest):
 def get_enquiry_settings():
 	"""The link to share, the wording shown on the page and its version."""
 	wording = consent_wording()
-	return {"link": page_link(), "consent_wording": wording, "wording_version": wording_version(wording)}
+	return {
+		"link": page_link(),
+		"key": form_key(),
+		"consent_wording": wording,
+		"wording_version": wording_version(wording),
+	}
 
 
 @sellos_api(COMPANY_ADMIN)

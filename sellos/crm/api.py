@@ -26,7 +26,7 @@ from sellos.crm import (
 	site_visits,
 	today,
 )
-from sellos.crm.requirements import REQUIREMENT_FIELDS, join_values, requirements_view
+from sellos.crm.requirements import REQUIREMENT_FIELDS, join_values, requirement_changes, requirements_view
 from sellos.telephony import queue as caller_queue_rows
 
 # SOS-P1-18: a Sales Manager works like an Agent, on the leads of their team, with masked phone numbers.
@@ -650,6 +650,7 @@ def get_lead(name):
 	return {
 		"lead": lead_dict,
 		"requirements": requirements_view(lead),
+		"requirement_changes": requirement_changes(name),
 		"client": client_view(frappe.get_doc("Client", lead.client)),
 		"can_merge": COMPANY_ADMIN in frappe.get_roles(),
 		"timeline": _timeline(name),

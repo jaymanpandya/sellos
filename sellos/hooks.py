@@ -246,6 +246,7 @@ scheduler_events = {
 		"sellos.intel.runner.run_scheduled",  # SOS-P3-01
 		"sellos.reports.exports.send_due_schedules",  # SOS-P5-04
 		"sellos.crm.consent.expire_due_records",
+		"sellos.provisioning.usage.collect_hourly",  # SOS-P5-03: the control site reads each company's totals
 		"sellos.crm.notifications.notify_site_visits",  # SOS-P1-23
 		"sellos.access.partner_registrations.expire_registrations",  # SOS-P7-02
 		"sellos.inventory.mandate_expiry.send_expiry_alerts",  # SOS-P7-11

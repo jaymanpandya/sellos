@@ -12,6 +12,14 @@ const callForms = (method, params = {}) =>
 		params,
 	});
 
+// SOS-P2-08: the Company Admin's Enquiry page link and key.
+export const enquiryPageApi = {
+	get: () =>
+		apiRequest({ url: "/api/method/sellos.crm.enquiry.get_enquiry_settings", method: "POST" }),
+	rotate: () =>
+		apiRequest({ url: "/api/method/sellos.crm.enquiry.rotate_enquiry_key", method: "POST" }),
+};
+
 // SOS-P4-11: the Company Admin's campaign forms. The Lead intake key is shown once, when it is made.
 export const campaignFormsApi = {
 	list: (includeArchived = 0) =>

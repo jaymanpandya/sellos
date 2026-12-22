@@ -96,6 +96,50 @@ def requirements_view(lead) -> dict:
 	}
 
 
+def requirement_changes(lead_name, limit=100) -> list[dict]:
+	"""What changed in the requirements of a lead, newest first: the field, the old and the new value, who
+	and when (SOS-P1-15, F28). It reads the Lead's change history, so a change made any way shows. The caller
+	has already checked that the user may read the lead."""
+	labels = {f: frappe.get_meta("Lead").get_label(f) for f in REQUIREMENT_FIELDS}
+	out = []
+	for version in frappe.get_all(
+		"Version",
+		filters={"ref_doctype": "Lead", "docname": lead_name},
+		fields=["data", "owner", "creation"],
+		order_by="creation desc",
+		limit_page_length=limit,
+	):
+		try:
+			changed = frappe.parse_json(version.data).get("changed") or []
+		except ValueError:
+			continue
+		who = frappe.db.get_value("User", version.owner, "full_name") or version.owner
+		for field, old, new in (c[:3] for c in changed if len(c) >= 3 and c[0] in REQUIREMENT_FIELDS):
+			out.append(
+				{
+					"field": field,
+					"label": labels[field],
+					"old": _show(field, old),
+					"new": _show(field, new),
+					"who": who,
+					"when": version.creation,
+				}
+			)
+	return out
+
+
+def _show(field, value) -> str:
+	if value in (None, "", 0) or (isinstance(value, float) and value == 0):
+		return "Not set"
+	if field in MULTI_FIELDS:
+		return ", ".join(split_values(str(value).replace("<br>", "\n"))) or "Not set"
+	if field in BUDGET_FIELDS:
+		# The history keeps a new number as formatted text ("5,000,000.00").
+		amount = flt(str(value).replace(",", ""))
+		return str(int(amount)) if amount.is_integer() else str(amount)
+	return str(value)
+
+
 def matches(row, budget_min=None, budget_max=None, configuration=None, locality=None, timeline=None) -> bool:
 	"""True when a lead satisfies every filter given. Budget filters match a lead whose range overlaps
 	the asked range; a lead with no budget at all never matches one. Configuration takes any of the

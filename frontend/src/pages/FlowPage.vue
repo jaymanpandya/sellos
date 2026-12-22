@@ -64,7 +64,12 @@
 			</div>
 
 			<!-- Versions, publish, roll back and the kill switch (SOS-WA-7). -->
-			<FlowVersionsPanel :flow="flow" :is-admin="isAdmin" @changed="onVersionsChanged" />
+			<FlowVersionsPanel
+				:flow="flow"
+				:is-admin="isAdmin"
+				:local-problems="problems"
+				@changed="onVersionsChanged"
+			/>
 
 			<!-- The test panel (SOS-WA-6): a Company Admin and a Sales Manager both open it. -->
 			<FlowTestPanel :flow="flow.name" :version="version" @highlight="onHighlight" />
@@ -224,7 +229,11 @@ const selectedStep = computed(() =>
 );
 const problems = computed(() => (graph.value ? graphProblems(graph.value, schemas.value) : []));
 const issues = computed(() => issuesByStep(validation.value));
-const counts = computed(() => issueCounts(validation.value));
+// The check counts the canvas problems ("1 to fix") as errors too, so Check flow and Publish agree.
+const counts = computed(() => {
+	const c = issueCounts(validation.value);
+	return { ...c, errors: c.errors + problems.value.length };
+});
 const flowLevel = computed(() => issues.value[""] || []);
 const verdictTitle = computed(() => {
 	const { errors, warnings } = counts.value;

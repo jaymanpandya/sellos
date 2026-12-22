@@ -62,9 +62,14 @@ context("SOS-P2-08: the enquiry page", () => {
 		outcome().then((state) => expect(state.lead).to.eq(null));
 	});
 
-	it("says the link is not complete when it has no key", () => {
+	it("shows the form without a key and refuses the send in the same short words", () => {
 		cy.visit("/enquiry");
-		cy.getByTestId("enquiry-incomplete").should("be.visible");
-		cy.getByTestId("enquiry-form").should("not.exist");
+		cy.getByTestId("enquiry-form").should("be.visible");
+		cy.getByTestId("enquiry-incomplete").should("not.exist");
+		cy.getByTestId("enquiry-name").type("Regression No Key");
+		cy.getByTestId("enquiry-submit").click();
+		cy.getByTestId("enquiry-result")
+			.should("have.attr", "data-state", "refused")
+			.and("contain", "We could not take this form. Please check it and try again.");
 	});
 });

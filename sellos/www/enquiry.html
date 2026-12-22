@@ -36,11 +36,7 @@
 			{% if logo %}<img class="logo" src="{{ logo | e }}" alt="" />{% endif %}
 			<h1>Enquire with {{ company | e }}</h1>
 			<p>Tell us how to reach you and we will call you back.</p>
-			{% if not key %}
-			<div class="notice bad" data-testid="sellos-enquiry-incomplete">
-				This link is not complete. Please open the link you were sent again.
-			</div>
-			{% else %}
+			
 			<form id="enquiry-form" class="card" data-testid="sellos-enquiry-form" novalidate>
 				<label for="name">Your name</label>
 				<input id="name" name="name" type="text" maxlength="100" required autocomplete="name" data-testid="sellos-enquiry-name" />
@@ -62,7 +58,7 @@
 				<button type="submit" data-testid="sellos-enquiry-submit">Send</button>
 				<div id="enquiry-result" role="status" data-testid="sellos-enquiry-result"></div>
 			</form>
-			{% endif %}
+			
 		</main>
 		<script>
 			(function () {
