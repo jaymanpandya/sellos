@@ -95,9 +95,12 @@ class TestContactRace(IntegrationTestCase):
 		"""The control: the race these tests make is the one that Blocked SOS-P1-06A."""
 		self.assertTrue(self.contact, "the agent has no Contact, so there is nothing to race on")
 		self._start_read_view_then_change_the_row_elsewhere(0)
-		with self.assertRaises(frappe.QueryDeadlockError) as caught:
+		# Frappe 16.63.2 and later catch the stale save and ask for a retry (RetryBackgroundJobError);
+		# older Frappe let MariaDB error 1020 through. Either way the write is refused.
+		with self.assertRaises((frappe.QueryDeadlockError, frappe.RetryBackgroundJobError)) as caught:
 			create_contact(frappe.get_doc("User", self.email), ignore_mandatory=True)
-		self.assertIn("1020", str(caught.exception))
+		if isinstance(caught.exception, frappe.QueryDeadlockError):
+			self.assertIn("1020", str(caught.exception))
 
 	def test_ensure_test_users_does_not_raise_when_the_contact_changed_20_times_in_a_row(self):
 		self.assertTrue(self.contact)
