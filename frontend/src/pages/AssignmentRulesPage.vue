@@ -143,10 +143,12 @@
 				{{ error }}
 			</p>
 		</FormDrawer>
+		<ConfirmDialog v-model="ask" />
 	</PageTemplate>
 </template>
 
 <script setup>
+import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { computed, onMounted, reactive, ref } from "vue";
 
 import AppButton from "../components/AppButton.vue";
@@ -228,8 +230,8 @@ const describe = (r) =>
 	r.rule_type === "Source"
 		? `Source ${r.source}`
 		: r.rule_type === "Locality"
-		? `Locality ${r.locality}`
-		: "Every lead";
+			? `Locality ${r.locality}`
+			: "Every lead";
 
 async function load() {
 	try {
@@ -267,8 +269,15 @@ const saveDefault = (value) => {
 };
 const save = (name, values) =>
 	run(() => crmApi.saveAssignmentRule(values, name), "The rule could not be saved.");
+const ask = ref(null);
 const remove = (r) =>
-	run(() => crmApi.deleteAssignmentRule(r.name), "The rule could not be removed.");
+	(ask.value = {
+		title: "Remove this assignment rule?",
+		text: "New leads stop being given out by this rule. Leads already assigned stay with their agents.",
+		confirmLabel: "Remove rule",
+		run: () =>
+			run(() => crmApi.deleteAssignmentRule(r.name), "The rule could not be removed."),
+	});
 
 // Every row action is in the row menu (docs/DESIGN_SYSTEM.md, "Lists", rule c).
 const rowActions = (r) => [

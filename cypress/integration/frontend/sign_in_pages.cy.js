@@ -27,7 +27,7 @@ context("SOS-UI-LOGIN: sign in pages", () => {
 			$body
 				.find(".form-control:visible:not(:focus)")
 				.each((_, field) =>
-					expect(getComputedStyle(field).borderTopColor).to.eq("rgb(119, 131, 153)"),
+					expect(getComputedStyle(field).borderTopColor).to.eq("rgb(119, 131, 153)")
 				);
 			$body
 				.find(".form-control:visible")
@@ -67,7 +67,9 @@ context("SOS-UI-LOGIN: sign in pages", () => {
 		expectSellosLook();
 		cy.get("#forgot_email").type(agent.user);
 		cy.get(".btn-forgot").should("not.be.disabled").click();
-		cy.get("section.for-forgot .login-success-banner").should("not.have.class", "hidden");
+		cy.get("section.for-forgot .login-success-banner")
+			.should("not.have.class", "hidden")
+			.and("contain", "The link is on its way.");
 		fixture("latest_mail").then(({ status, link }) => {
 			expect(status).to.eq("Not Sent");
 			expect(link).to.match(/^\/update-password\?key=/);
@@ -126,7 +128,7 @@ context("SOS-UI-LOGIN: sign in pages", () => {
 			cy.contains("h4", "Welcome").should("be.visible");
 			cy.contains(
 				".page-card-subtitle",
-				"Choose a password to finish setting up your account.",
+				"Choose a password to finish setting up your account."
 			).should("be.visible");
 			expectSellosLook();
 			choosePassword(NEW_PASSWORD);
@@ -155,7 +157,7 @@ context("SOS-UI-LOGIN: sign in pages", () => {
 			},
 		});
 		cy.contains("This sign in link has expired or is not valid. Ask for a new one.").should(
-			"be.visible",
+			"be.visible"
 		);
 		expectSellosLook({ button: false });
 	});

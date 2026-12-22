@@ -535,7 +535,7 @@ import Notice from "../components/Notice.vue";
 import PageHeader from "../components/PageHeader.vue";
 import PageTemplate from "../components/PageTemplate.vue";
 import StatusBadge from "../components/StatusBadge.vue";
-import { formatBudget, formatShortWhen } from "../format";
+import { formatBudget, formatShortWhen, plural } from "../format";
 import { session } from "../session";
 import { shell } from "../shell";
 
@@ -682,8 +682,8 @@ const consentTone = (lead) =>
 	lead.consent_warning === "red"
 		? "danger"
 		: lead.consent_warning === "amber"
-		? "warning"
-		: "success";
+			? "warning"
+			: "success";
 const projectInterest = (lead) => {
 	const r = lead.requirements || {};
 	return [...(r.configuration || []), ...(r.preferred_localities || [])].join(", ");
@@ -723,8 +723,8 @@ const chips = computed(() => {
 				key === "assigned_to"
 					? agentName(value)
 					: key.startsWith("budget")
-					? formatBudget(value)
-					: value;
+						? formatBudget(value)
+						: value;
 			return { key, label: `${CHIP_LABELS[key] || key}: ${shown}` };
 		});
 	if (untouchedOnly.value)
@@ -837,7 +837,7 @@ async function bulkReassign() {
 	bulkError.value = "";
 	try {
 		const result = await crmApi.bulkReassign(bulkAgent.value, selected.value);
-		bulkNotice.value = `${result.count} leads reassigned. ${result.tasks_moved} follow ups and ${result.visits_moved} site visits moved with them.`;
+		bulkNotice.value = `${plural(result.count, "lead")} reassigned. ${plural(result.tasks_moved, "follow up")} and ${plural(result.visits_moved, "site visit")} moved with ${result.count === 1 ? "it" : "them"}.`;
 		selected.value = [];
 		await load();
 	} catch (e) {

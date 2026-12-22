@@ -176,10 +176,12 @@
 				/>
 			</template>
 		</DataTable>
+		<ConfirmDialog v-model="ask" />
 	</PageTemplate>
 </template>
 
 <script setup>
+import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { computed, onMounted, reactive, ref } from "vue";
 
 import CellText from "../components/CellText.vue";
@@ -236,7 +238,7 @@ const search = ref("");
 const shown = computed(() => {
 	const q = search.value.trim().toLowerCase();
 	return teams.value.filter(
-		(r) => (!q || `${r.team_name} ${r.manager_name}`.toLowerCase().includes(q)) && true,
+		(r) => (!q || `${r.team_name} ${r.manager_name}`.toLowerCase().includes(q)) && true
 	);
 });
 const chips = computed(() => [
@@ -260,7 +262,7 @@ function openAdd() {
 	adding.value = true;
 }
 const managerOptions = computed(() =>
-	managers.value.map((m) => ({ label: m.full_name, value: m.name })),
+	managers.value.map((m) => ({ label: m.full_name, value: m.name }))
 );
 // Teams a team may sit under: any other team. The server refuses a loop.
 const parentOptions = (self = null) => [
@@ -306,7 +308,14 @@ const add = () =>
 		adding.value = false;
 	}, "The team could not be saved.");
 
-const remove = (team) => run(() => teamsApi.remove(team.name), "The team could not be removed.");
+const ask = ref(null);
+const remove = (team) =>
+	(ask.value = {
+		title: `Remove ${team.team_name || "this team"}?`,
+		text: "The team is removed. Its members stay as users, and no lead is deleted. Leads of its members are no longer shared inside the team.",
+		confirmLabel: "Remove team",
+		run: () => run(() => teamsApi.remove(team.name), "The team could not be removed."),
+	});
 
 // Every row action is in the row menu (docs/DESIGN_SYSTEM.md, "Lists", rule c).
 const rowActions = (team) => [
@@ -325,7 +334,7 @@ async function saveParent() {
 	const team = parentFor.value;
 	await run(
 		() => teamsApi.save({ parent_team: parentValue.value }, team.name),
-		"The parent team could not be saved.",
+		"The parent team could not be saved."
 	);
 	if (!error.value) parentFor.value = null;
 }

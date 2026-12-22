@@ -342,7 +342,7 @@ import { crmApi, serverMessage } from "../crm/crmApi";
 import { mandateApi } from "../crm/mandatesApi";
 import { useRouter } from "vue-router";
 import { session } from "../session";
-import { formatBudget, formatShortWhen, formatWhen } from "../format";
+import { formatBudget, formatShortWhen, formatWhen, plural } from "../format";
 
 // The seller pipeline (SOS-P4-04). Every move is made on the server and the list read back, so what is shown
 // is what is saved. A move to Closed lost asks for a reason.
@@ -425,7 +425,7 @@ const chips = computed(() => [
 						mandateFilter.value === "none" ? "none" : mandateFilter.value
 					}`,
 				},
-		  ]
+			]
 		: []),
 ]);
 function clearFilters() {
@@ -464,7 +464,7 @@ async function bulkReassign() {
 	bulkNotice.value = bulkError.value = "";
 	try {
 		const result = await crmApi.bulkReassign(bulkAgent.value, selected.value);
-		bulkNotice.value = `${result.count} sellers reassigned.`;
+		bulkNotice.value = `${plural(result.count, "seller")} reassigned.`;
 		selected.value = [];
 		await load();
 	} catch (e) {
@@ -484,7 +484,7 @@ const rowActions = (row) => [
 					onClick: () =>
 						router.push({ path: "/crm/mandates", query: { lead: row.name } }),
 				},
-		  ]),
+			]),
 	...(isAdmin.value ? [{ label: "Archive", onClick: () => archive(row) }] : []),
 ];
 const isAdmin = computed(() => session.roles.includes("SellOS Company Admin"));

@@ -279,11 +279,12 @@ class TestConfirmation(VisitCase):
 		as_user("agent")
 		self.assertEqual(api.site_visit_options()["confirmations"], list(site_visits.CONFIRMATIONS))
 
-	def test_confirmed_is_saved_and_shows_on_the_list(self):
+	def test_confirmed_is_saved_and_leaves_the_list_to_confirm(self):
+		"""B5: tomorrow's visits to confirm list only the visits that are not yet Confirmed."""
+		self.assertEqual(len(site_visits.tomorrows_visits(now=NOW)["visits"]), 1)
 		self.assertEqual(self.confirm("Confirmed")["confirmation_status"], "Confirmed")
 		self.assertEqual(frappe.db.get_value("Site Visit", self.visit, "status"), "Scheduled")
-		row = site_visits.tomorrows_visits(now=NOW)["visits"][0]
-		self.assertEqual(row["confirmation_status"], "Confirmed")
+		self.assertEqual(site_visits.tomorrows_visits(now=NOW)["visits"], [])
 
 	def test_rescheduled_needs_the_new_time_and_moves_the_visit(self):
 		with self.assertRaises(frappe.MandatoryError):

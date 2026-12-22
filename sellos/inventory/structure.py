@@ -13,6 +13,8 @@ import re
 
 import frappe
 from frappe import _
+
+from sellos.plural import is_are
 from frappe.utils import cint, flt, getdate
 
 from sellos.access.registry import sellos_api
@@ -86,8 +88,8 @@ def _archive_units(filters):
 def _refuse_if_occupied(units, what):
 	if units:
 		frappe.throw(
-			_("{0} can not be removed: {1} of its units are not Available ({2}).").format(
-				what, len(units), ", ".join(u.unit_number for u in units[:10])
+			_("{0} can not be removed: {1} of its units {2} not Available ({3}).").format(
+				what, len(units), is_are(len(units)), ", ".join(u.unit_number for u in units[:10])
 			)
 		)
 

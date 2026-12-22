@@ -358,10 +358,12 @@
 				Copied.
 			</p>
 		</FormDrawer>
+		<ConfirmDialog v-model="ask" />
 	</PageTemplate>
 </template>
 
 <script setup>
+import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { computed, onMounted, reactive, ref } from "vue";
 
 import AppButton from "../components/AppButton.vue";
@@ -401,6 +403,7 @@ const snippetTitle = ref("the form");
 const copied = ref(false);
 const confirmingKey = ref(false);
 const freshKey = ref("");
+const ask = ref(null);
 const enquiry = ref(null);
 const confirmingEnquiryKey = ref(false);
 
@@ -599,10 +602,16 @@ const rowActions = (r) =>
 				{
 					label: "Archive",
 					onClick: () =>
-						run(
-							() => campaignFormsApi.archive(r.name),
-							"The form could not be archived."
-						),
+						(ask.value = {
+							title: `Archive ${r.form_name}?`,
+							text: "The form stops taking leads on your website. Leads it already brought in stay, and you can restore the form later.",
+							confirmLabel: "Archive form",
+							run: () =>
+								run(
+									() => campaignFormsApi.archive(r.name),
+									"The form could not be archived."
+								),
+						}),
 				},
 			];
 

@@ -98,6 +98,15 @@ class TestControlRecords(IntegrationTestCase):
 			}
 		).insert()
 
+	def test_a_company_asked_for_through_the_web_needs_a_plan(self):
+		"""B1: the Add company panel refuses a company with no plan, on the server too."""
+		frappe.get_doc({"doctype": "Plan", "plan_name": "P101 Needed", "max_users": 5}).insert()
+		with patch("sellos.sellos.doctype.tenant.tenant.plan_is_required", return_value=True):
+			with self.assertRaises(frappe.MandatoryError) as caught:
+				self.tenant("p101noplan")
+			self.assertIn("Choose a plan", str(caught.exception))
+			self.assertEqual(self.tenant("p101hasplan", plan="P101 Needed").plan, "P101 Needed")
+
 	def test_a_platform_admin_creates_a_tenant_and_reads_it_back(self):
 		self.tenant()
 		saved = frappe.get_doc("Tenant", "p101acme")

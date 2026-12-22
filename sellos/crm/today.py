@@ -107,7 +107,10 @@ def today_view(user=None, now=None) -> dict:
 		"follow_ups": _follow_up_rows(user, agents, now),
 		"new_leads": _new_lead_rows(agents, user),
 		"visits_today": _visit_rows(user, day),
-		"visits_tomorrow": _visit_rows(user, add_days(day, 1)),
+		# Only the visits still to confirm: a Confirmed one is done with (B5).
+		"visits_tomorrow": [
+			r for r in _visit_rows(user, add_days(day, 1)) if r.confirmation_status != "Confirmed"
+		],
 	}
 	for key, rows in lists.items():
 		_decorate(rows, "assigned_to" if key in ("follow_ups", "new_leads") else "agent")

@@ -63,10 +63,16 @@
 					v-model="form.tenant_id"
 					label="Tenant ID"
 					hint="Lower case letters and digits."
-					required
-					pattern="[a-z0-9]+"
 					data-testid="sellos-tenant-id"
 				/>
+				<p
+					v-if="idError"
+					role="alert"
+					class="ui-text-error"
+					data-testid="sellos-tenant-id-error"
+				>
+					{{ idError }}
+				</p>
 				<FormField
 					v-model="form.company_name"
 					label="Company name"
@@ -84,9 +90,18 @@
 					v-model="form.plan"
 					type="select"
 					label="Plan"
+					required
 					:options="planOptions"
 					data-testid="sellos-tenant-plan"
 				/>
+				<p
+					v-if="planError"
+					role="alert"
+					class="ui-text-error"
+					data-testid="sellos-tenant-plan-error"
+				>
+					{{ planError }}
+				</p>
 			</FormSection>
 			<p v-if="error" data-testid="sellos-tenant-error" role="alert" class="ui-text-error">
 				{{ error }}
@@ -134,7 +149,7 @@
 				<CellText :value="row.admin_email" />
 			</template>
 			<template #cell-plan="{ row }">
-				<CellText :value="row.plan" />
+				<CellText :value="row.plan || 'No plan yet'" />
 			</template>
 			<template #cell-status="{ row }">
 				<StatusBadge
@@ -181,7 +196,7 @@ const STATUS_TONE = {
 	Failed: "danger",
 };
 const planOptions = computed(() => [
-	{ label: "No plan yet", value: "" },
+	{ label: "Choose a plan", value: "" },
 	...plans.value.map((p) => ({ label: p.name, value: p.name })),
 ]);
 const countOf = (status) => tenants.value.filter((t) => t.status === status).length;
@@ -257,6 +272,8 @@ const columns = [
 ];
 function openCreate() {
 	error.value = "";
+	idError.value = "";
+	planError.value = "";
 	creating.value = true;
 }
 const form = reactive({ tenant_id: "", company_name: "", admin_email: "", plan: "" });
@@ -276,11 +293,22 @@ async function load() {
 	}
 }
 
+const idError = ref("");
+const planError = ref("");
+// The messages are the product's own words, not the browser's "Please match the requested format."
+function checkForm() {
+	idError.value = /^[a-z0-9]+$/.test(form.tenant_id.trim())
+		? ""
+		: "The company ID may only use lower case letters and digits.";
+	planError.value = form.plan ? "" : "Choose a plan for the company.";
+	return !idError.value && !planError.value;
+}
+
 async function create() {
 	error.value = "";
+	if (!checkForm()) return;
 	try {
 		const values = { ...form };
-		if (!values.plan) delete values.plan;
 		await controlApi.createTenant(values);
 		Object.assign(form, { tenant_id: "", company_name: "", admin_email: "", plan: "" });
 		creating.value = false;

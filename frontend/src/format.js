@@ -14,6 +14,16 @@ const MONTHS = [
 	"Dec",
 ];
 
+// A number with its noun: plural(1, "lead") is "1 lead", plural(2, "lead") is "2 leads". One helper for every
+// screen that counts, so nothing says "1 leads" (the Python twin is sellos/plural.py).
+export function plural(count, singular, many) {
+	const n = Number(count) || 0;
+	return `${n} ${n === 1 ? singular : many || singular + "s"}`;
+}
+
+// "is" for one, "are" for any other count.
+export const isAre = (count) => (Number(count) === 1 ? "is" : "are");
+
 // A server timestamp such as "2026-11-24 11:44:44.464787" as "24 Nov 2026, 11:44". The parts are read from
 // the text, so the site's own time shows and the browser's time zone cannot move it. Anything that is not
 // a timestamp comes back unchanged, so no value is ever lost.

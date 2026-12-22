@@ -66,15 +66,18 @@
 				</FieldGrid>
 
 				<p class="mt-ui-md ui-text-small" data-testid="sellos-import-counts">
-					{{ preview.counts.rows }} rows: {{ preview.counts.new_leads }} new leads,
+					{{ plural(preview.counts.rows, "row") }}:
+					{{ plural(preview.counts.new_leads, "new lead") }},
 					{{ preview.counts.merged_with_existing }} merged with people already in SellOS,
 					{{ preview.counts.merged_in_file }} merged within the file,
 					{{ preview.counts.registered_dnd }} on the do not call list,
 					{{ preview.counts.skipped }} skipped.
 				</p>
 				<p v-if="preview.counts.unrecognised_dnd" class="ui-text-muted">
-					{{ preview.counts.unrecognised_dnd }} do not call values were not recognised
-					and are treated as no result.
+					{{ plural(preview.counts.unrecognised_dnd, "do not call value") }}
+					{{ preview.counts.unrecognised_dnd === 1 ? "was" : "were" }} not recognised and
+					{{ preview.counts.unrecognised_dnd === 1 ? "is" : "are" }} treated as no
+					result.
 				</p>
 			</SectionCard>
 
@@ -122,12 +125,15 @@
 			role="status"
 		>
 			<p class="ui-text-strong">
-				{{ result.counts.new_leads }} leads imported, {{ result.merged.length }} merged
-				into leads already there, {{ result.counts.skipped }} skipped.
+				{{ plural(result.counts.new_leads, "lead") }} imported,
+				{{ result.merged.length }} merged into leads already there,
+				{{ result.counts.skipped }} skipped.
 			</p>
 			<p class="mt-1 ui-text-muted">
-				{{ result.counts.registered_dnd }} are registered on the do not call list. They can
-				still be called, with the warning shown.
+				{{ result.counts.registered_dnd }}
+				{{ isAre(result.counts.registered_dnd) }} registered on the do not call list.
+				{{ result.counts.registered_dnd === 1 ? "It" : "They" }} can still be called, with
+				the warning shown.
 			</p>
 			<ul v-if="result.skipped.length" class="mt-ui-sm ui-text-muted">
 				<li v-for="s in result.skipped" :key="s.row">Row {{ s.row }}: {{ s.reason }}</li>
@@ -144,6 +150,7 @@
 </template>
 
 <script setup>
+import { isAre, plural } from "../format";
 import { computed, reactive, ref } from "vue";
 
 import AppButton from "../components/AppButton.vue";

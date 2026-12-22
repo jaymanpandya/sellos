@@ -204,10 +204,12 @@ def calendar(view="week", date=None, user=None) -> dict:
 
 
 def tomorrows_visits(now=None, user=None) -> dict:
-	"""Tomorrow's visits to confirm, each with its confirmation status. A cancelled visit stays on the
-	list, marked Cancelled. Returns {"date", "visits"}."""
+	"""Tomorrow's visits that are not yet Confirmed, each with its confirmation status: the list to ring
+	through. A confirmed visit leaves the list; a cancelled one stays, marked Cancelled. Returns {"date",
+	"visits"}."""
 	tomorrow = add_days(getdate(get_datetime(now) if now else now_datetime()), 1)
-	return {"date": str(tomorrow), "visits": _rows(tomorrow, add_days(tomorrow, 1), user)}
+	rows = _rows(tomorrow, add_days(tomorrow, 1), user)
+	return {"date": str(tomorrow), "visits": [r for r in rows if r.confirmation_status != "Confirmed"]}
 
 
 # --- confirming and finishing a visit ---------------------------------------------------------------

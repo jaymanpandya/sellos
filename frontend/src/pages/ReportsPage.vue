@@ -411,10 +411,12 @@
 				{{ scheduleNote }}
 			</p>
 		</FormDrawer>
+		<ConfirmDialog v-model="ask" />
 	</PageTemplate>
 </template>
 
 <script setup>
+import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
@@ -512,7 +514,7 @@ const scopeText = computed(
 			all: "All records of the company.",
 			team: "Your team's records only.",
 			own: "Your own records only.",
-		}[scope.value] || "")
+		})[scope.value] || ""
 );
 const kpis = computed(() => {
 	const r = result.value;
@@ -561,9 +563,19 @@ const groupActions = (row) => [
 ];
 const recordActions = (row) =>
 	row.lead ? [{ label: "Open lead", onClick: () => router.push(`/crm/leads/${row.lead}`) }] : [];
+const ask = ref(null);
 const scheduleActions = (row) => [
 	{ label: "Send now", onClick: () => sendSchedule(row) },
-	{ label: "Delete", onClick: () => deleteSchedule(row) },
+	{
+		label: "Remove schedule",
+		onClick: () =>
+			(ask.value = {
+				title: `Remove ${row.title}?`,
+				text: "The report is no longer emailed on this schedule. Reports already sent stay in people's inboxes.",
+				confirmLabel: "Remove schedule",
+				run: () => deleteSchedule(row),
+			}),
+	},
 ];
 
 // The records behind a figure: one column for each the server names.
@@ -729,7 +741,7 @@ async function saveView() {
 						range_days: 0,
 						from_date: range.from_date || result.value?.from_date,
 						to_date: range.to_date || result.value?.to_date,
-				  }),
+					}),
 		};
 		const mine = chosenView.value?.mine ? chosenView.value.name : undefined;
 		const saved = await exportsApi.saveView(values, mine);

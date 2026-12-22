@@ -16,7 +16,27 @@
 {#- The invitation email links to /update-password?key=...&welcome=1 (sellos/access/users.py). The page is Frappe's new
     password page, so the words are set here and nothing else changes. -#}
 <script>
+	/* B3: the browser's own form messages, and Frappe's reset line, in the product's words. */
+	document.addEventListener("invalid", function (event) {
+		var f = event.target;
+		if (!f.setCustomValidity) return;
+		f.setCustomValidity("");
+		var v = f.validity, text = {{ _("Check this field.") | tojson }};
+		if (v.valueMissing) text = {{ _("Fill in this field.") | tojson }};
+		else if (v.typeMismatch) text = {{ _("Enter a valid email address, like name@example.com.") | tojson }};
+		else if (v.tooShort) text = {{ _("This is too short.") | tojson }};
+		f.setCustomValidity(text);
+	}, true);
+	document.addEventListener("input", function (event) {
+		if (event.target.setCustomValidity) event.target.setCustomValidity("");
+	}, true);
 	document.addEventListener("DOMContentLoaded", function () {
+		var banner = document.querySelector("section.for-forgot .login-success-banner");
+		if (banner) {
+			new MutationObserver(function () {
+				if (!banner.classList.contains("hidden")) banner.textContent = {{ _("The link is on its way. Check your email.") | tojson }};
+			}).observe(banner, { attributes: true, attributeFilter: ["class"] });
+		}
 		if (new URLSearchParams(window.location.search).get("welcome") !== "1") return;
 		var title = document.querySelector(".for-reset-password .page-card-head h4");
 		var subtitle = document.querySelector(".for-reset-password .page-card-subtitle");

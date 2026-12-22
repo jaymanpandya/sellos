@@ -295,10 +295,12 @@
 				>
 			</template>
 		</DataTable>
+		<ConfirmDialog v-model="ask" />
 	</PageTemplate>
 </template>
 
 <script setup>
+import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { computed, onMounted, reactive, ref } from "vue";
 
 import CellText from "../components/CellText.vue";
@@ -415,7 +417,7 @@ const shown = computed(() => {
 		(u) =>
 			(!statusFilter.value || u.status === statusFilter.value) &&
 			(!roleFilter.value || u.role === roleFilter.value) &&
-			(!q || `${u.full_name || ""} ${u.email}`.toLowerCase().includes(q)),
+			(!q || `${u.full_name || ""} ${u.email}`.toLowerCase().includes(q))
 	);
 });
 function clearFilters() {
@@ -439,13 +441,25 @@ const columns = [
 	{ key: "work", label: "Open work" },
 ];
 // Every row action is in the row menu (docs/DESIGN_SYSTEM.md, "Lists", rule c).
+const ask = ref(null);
 const rowActions = (u) => [
 	{ label: "Change mobile number", onClick: () => openEdit(u) },
 	...(u.status === "Invited"
 		? [{ label: "Send invitation again", onClick: () => resend(u) }]
 		: []),
 	...(u.enabled && u.email !== session.user
-		? [{ label: "Deactivate", onClick: () => deactivate(u) }]
+		? [
+				{
+					label: "Deactivate",
+					onClick: () =>
+						(ask.value = {
+							title: `Deactivate ${u.full_name || u.email}?`,
+							text: "They can no longer sign in. Their open work is handed to someone else next, and you can turn them back on later.",
+							confirmLabel: "Deactivate user",
+							run: () => deactivate(u),
+						}),
+				},
+			]
 		: []),
 	...(!u.enabled ? [{ label: "Turn back on", onClick: () => reactivate(u) }] : []),
 ];
@@ -488,7 +502,7 @@ function openInvite() {
 async function invite() {
 	const result = await run(
 		() => usersApi.invite({ ...form }),
-		"The invitation could not be sent.",
+		"The invitation could not be sent."
 	);
 	if (!result) return;
 	take(result);
@@ -524,7 +538,7 @@ async function saveMobile() {
 	if (!u) return;
 	const result = await run(
 		() => usersApi.save(u.email, { mobile_no: mobileDraft.value }),
-		"The number could not be saved.",
+		"The number could not be saved."
 	);
 	if (result) {
 		take(result);
@@ -540,7 +554,7 @@ async function deactivate(u, choice = {}) {
 	handedOver.value = "";
 	const result = await run(
 		() => usersApi.deactivate(u.email, choice),
-		"The user could not be deactivated.",
+		"The user could not be deactivated."
 	);
 	if (!result) return;
 	take(result);
@@ -561,14 +575,14 @@ async function deactivate(u, choice = {}) {
 function handOver(u) {
 	return deactivate(
 		u,
-		handoverTo.value === "__team" ? { distribute: 1 } : { reassignTo: handoverTo.value },
+		handoverTo.value === "__team" ? { distribute: 1 } : { reassignTo: handoverTo.value }
 	);
 }
 
 async function reactivate(u) {
 	const result = await run(
 		() => usersApi.reactivate(u.email),
-		"The user could not be turned on.",
+		"The user could not be turned on."
 	);
 	if (!result) return;
 	take(result);

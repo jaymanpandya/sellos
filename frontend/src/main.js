@@ -5,9 +5,11 @@ import App from "./App.vue";
 import { apiRequest } from "./api";
 import { base, loadSession, watchSession } from "./session";
 import { createAppRouter } from "./router";
+import { installPlainMessages } from "./formMessages";
 import "./index.css";
 
 setConfig("resourceFetcher", apiRequest);
+installPlainMessages();
 
 async function start() {
 	await loadSession();

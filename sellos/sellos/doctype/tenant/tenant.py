@@ -7,6 +7,12 @@ from sellos.provisioning import status
 from sellos.provisioning.tenant_sites import TenantNameError, names
 
 
+def plan_is_required() -> bool:
+	"""A company asked for through the web (the Add company panel, or any API call) must have a plan. Code that
+	seeds or provisions (bench commands, tests) may make one without, as it always could."""
+	return bool(getattr(frappe.local, "request", None)) and not frappe.flags.in_test
+
+
 class Tenant(Document):
 	def validate(self):
 		if not self.is_new() and self.has_value_changed("tenant_id"):
@@ -16,6 +22,8 @@ class Tenant(Document):
 			status.check_new(self)
 		else:
 			status.check_change(self)
+		if self.is_new() and not self.plan and plan_is_required():
+			frappe.throw(_("Choose a plan for the company."), frappe.MandatoryError)
 		if self.plan and not frappe.db.get_value("Plan", self.plan, "enabled"):
 			frappe.throw(_("Plan {0} is switched off.").format(self.plan))
 
