@@ -242,6 +242,25 @@ class TestMandateRenewal(MandateCase):
 		self.renew(NEW_END, "p711_small.pdf", PDF)
 		self.assertEqual(frappe.get_doc("Mandate", self.name).end_date, getdate(NEW_END))
 
+	def test_a_45_byte_file_called_zz_test_pdf_is_told_what_is_wrong_with_it(self):
+		"""F30: the failure was a vague "The mandate could not be renewed." for a 45 byte file."""
+		not_a_pdf = b"zz test file, not a real pdf, 45 bytes long.."
+		self.assertEqual(len(not_a_pdf), 45)
+		with self.assertRaises(frappe.ValidationError) as caught:
+			self.renew(NEW_END, "zz_test.pdf", not_a_pdf)
+		self.assertIn(
+			"This file is not a valid PDF, PNG or JPG file. Choose the signed document again.",
+			str(caught.exception),
+		)
+		# The real failure: it begins with %PDF but is not a readable PDF. It reached Frappe's File insert,
+		# which raised a bare PdfReadError, and the screen could only say "could not be renewed".
+		damaged = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+		self.assertEqual(len(damaged), 45)
+		with self.assertRaises(frappe.ValidationError) as caught:
+			self.renew(NEW_END, "zz_test.pdf", damaged)
+		self.assertIn("This PDF is damaged or incomplete and cannot be read.", str(caught.exception))
+		self.assertEqual(frappe.get_doc("Mandate", self.name).end_date, END)  # nothing was renewed
+
 	def test_only_a_signed_mandate_that_is_not_archived_can_be_renewed(self):
 		draft = self.mandate(self.agent_seller("Draft"), start_date=START)
 		as_user("agent")

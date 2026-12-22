@@ -360,6 +360,19 @@ def check_file(filename, content: bytes):
 		frappe.throw(_("This file is not a valid PDF, PNG or JPG file. Choose the signed document again."))
 	if len(content) > FILE_LIMIT:
 		frappe.throw(_("A file can be up to {0} MB.").format(FILE_LIMIT // (1024 * 1024)))
+	if content.startswith(b"%PDF"):
+		# F30: a file that begins like a PDF but cannot be read made Frappe's File insert raise a bare
+		# PdfReadError, which the screen could only call "could not be renewed". Say what is wrong instead.
+		from io import BytesIO
+
+		from pypdf import PdfReader
+
+		try:
+			len(PdfReader(BytesIO(content), strict=False).pages)  # reading the page list is the check
+		except Exception:
+			frappe.throw(
+				_("This PDF is damaged or incomplete and cannot be read. Choose the signed document again.")
+			)
 
 
 def _store(doc, filename, content, field) -> str:
