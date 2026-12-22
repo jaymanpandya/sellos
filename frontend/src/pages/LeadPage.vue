@@ -1,5 +1,10 @@
 <template>
-	<PageTemplate v-if="detail" shape="record" data-testid="sellos-lead-page">
+	<PageTemplate
+		v-if="detail"
+		shape="record"
+		data-testid="sellos-lead-page"
+		@click.capture="clearMessages"
+	>
 		<template #header>
 			<RecordHeader
 				:title="detail.client.client_name"
@@ -1202,6 +1207,24 @@ const call = reactive({
 });
 const callError = ref("");
 const callSaved = ref("");
+// F4, F24: a message belongs to the action that made it. The next click anywhere on the page clears the old
+// ones, so a red line from the last try never stays beside the result of the next.
+function clearMessages() {
+	for (const message of [
+		error,
+		visitError,
+		requirementsError,
+		stageError,
+		callError,
+		callSaved,
+		consentError,
+		doneError,
+		mergeError,
+		mergeDone,
+		reassignError,
+	])
+		message.value = "";
+}
 const chosenOutcome = computed(() => outcomes.value.find((o) => o.name === call.outcome));
 const suggestedStage = computed(() => {
 	const stage = chosenOutcome.value?.suggested_stage;

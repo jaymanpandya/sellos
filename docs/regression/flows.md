@@ -307,7 +307,7 @@ FLOW SOS-P4-02-6 | sales_manager | /sellos/inventory/listings | Sign in as the s
 
 ## SOS-P4-03: photos and videos of a listing
 
-FLOW SOS-P4-03-1 | agent | /sellos/inventory/listings | Sign in as the agent. On Regression Primary 2 BHK click Photos and videos (2). | Two photos show with a small picture each: 1. Regression Front View then 2. Regression Living Room, each marked Photo with its size.
+FLOW SOS-P4-03-1 | agent | /sellos/inventory/listings | Sign in as the agent. On Regression Primary 2 BHK click Photos and videos (2). | A drawer opens on screen, one listing at a time, and two photos show with a small picture each: 1. Regression Front View then 2. Regression Living Room, each marked Photo with its size.
 FLOW SOS-P4-03-2 | agent | /sellos/inventory/listings | Under Regression Primary 2 BHK's photos click Move down on Regression Front View. | A message says the order was saved. Regression Living Room is now 1 and Regression Front View is 2, and it stays so after the page is reloaded.
 FLOW SOS-P4-03-3 | agent | /sellos/inventory/listings | On Regression Direct Resale open Photos and videos, choose Regression Floor Plan under Or link a file from the library and click Link this file. | The photo is added as 1. Regression Floor Plan. Click Remove and it goes, and it is offered in the library list again.
 FLOW SOS-P4-03-4 | agent | /sellos/inventory/listings | On Regression Direct Resale open Photos and videos, type a title and choose a PDF file under Photo or video. | A message says a file must be a JPG, PNG, WEBP, MP4, MOV or WEBM file. Nothing is added.

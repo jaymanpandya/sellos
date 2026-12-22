@@ -180,7 +180,7 @@
 									v.lead_name || v.lead_title
 								}}</router-link>
 								<span v-if="v.lead_source" class="ui-text-muted">{{
-									v.lead_source
+									` (${v.lead_source})`
 								}}</span>
 								, {{ v.project_name }}, {{ v.agent_name }}
 							</span>

@@ -150,16 +150,18 @@
 			<SuitedLeads v-if="suited" kind="listing" :name="suited.name" />
 		</FormDrawer>
 
-		<!-- The photos and videos of a listing open under the table, full width, not inside a narrow cell. -->
-		<ListCard
-			v-for="name in [...shownMedia]"
-			:key="name"
-			:title="`Photos and videos: ${listingTitle(name)}`"
-			class="mt-ui-md"
-			data-testid="sellos-listing-media-panel"
+		<!-- The photos and videos of a listing open in a drawer, on screen, one listing at a time. -->
+		<FormDrawer
+			:open="Boolean(mediaFor)"
+			:title="`Photos and videos: ${listingTitle(mediaFor)}`"
+			submit-label="Done"
+			testid="sellos-listing-media-panel"
+			submit-testid="sellos-listing-media-done"
+			@close="mediaFor = ''"
+			@submit="mediaFor = ''"
 		>
-			<ListingMedia :listing="name" @changed="load" />
-		</ListCard>
+			<ListingMedia v-if="mediaFor" :key="mediaFor" :listing="mediaFor" @changed="load" />
+		</FormDrawer>
 
 		<FormDrawer
 			v-if="canEdit"
@@ -233,7 +235,6 @@ import PageTemplate from "../components/PageTemplate.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { serverMessage } from "../crm/crmApi";
 import { formatBudget, formatWhen } from "../format";
-import ListCard from "../components/ListCard.vue";
 import ListingMedia from "../inventory/ListingMedia.vue";
 import SuitedLeads from "../inventory/SuitedLeads.vue";
 import AttachedComparables from "../intel/AttachedComparables.vue";
@@ -312,7 +313,7 @@ const listingActions = (row) => [
 									() => listingApi.unpublish(row.name),
 									`${row.title} is withdrawn.`
 								),
-					  }
+						}
 					: {
 							label: "Publish",
 							onClick: () =>
@@ -320,9 +321,9 @@ const listingActions = (row) => [
 									() => listingApi.publish(row.name),
 									`${row.title} is published.`
 								),
-					  },
+						},
 				{ label: "Edit", onClick: () => edit(row) },
-		  ]
+			]
 		: []),
 	...(row.published ? [{ label: "Leads this suits", onClick: () => (suited.value = row) }] : []),
 	...(comparablesLicensed.value
@@ -339,7 +340,7 @@ const listingActions = (row) => [
 							`${row.title} is archived.`
 						),
 				},
-		  ]
+			]
 		: []),
 ];
 function startNew() {
@@ -347,13 +348,11 @@ function startNew() {
 	reset();
 	formOpen.value = true;
 }
-// The listings whose photos and videos are open (SOS-P4-03).
-const shownMedia = ref(new Set());
+// The listing whose photos and videos are open (SOS-P4-03). F22: one drawer at a time, never panels that stack.
+const mediaFor = ref("");
 const listingTitle = (name) => listings.value.find((l) => l.name === name)?.title || name;
 function toggleMedia(name) {
-	const next = new Set(shownMedia.value);
-	if (!next.delete(name)) next.add(name);
-	shownMedia.value = next;
+	mediaFor.value = name;
 }
 
 const NONE = "";
@@ -384,7 +383,7 @@ const targetOptions = computed(() => [
 		: properties.value.map((p) => ({
 				label: `Property: ${p.label}`,
 				value: `Property|${p.value}`,
-		  }))),
+			}))),
 ]);
 
 function show(data) {

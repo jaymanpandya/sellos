@@ -99,6 +99,14 @@
 						>
 							{{ live.message }} How did it go?
 						</p>
+						<p
+							v-if="closeRefused"
+							role="alert"
+							class="text-danger text-sm"
+							data-testid="sellos-call-close-refused"
+						>
+							Choose how the call went and save it. The box closes after that.
+						</p>
 						<FormField
 							v-model="outcome.outcome"
 							type="select"
@@ -172,13 +180,18 @@ const consent = reactive({ status: "", level: "none", message: "" });
 const live = reactive({ call_log: "", stage: "", message: "" });
 const outcomes = ref([]);
 const outcome = reactive({ outcome: "", notes: "", followUp: "" });
+const closeRefused = ref(false);
 let timer = null;
 
 // While an outcome is owed the dialog cannot be closed.
 const shown = computed({
 	get: () => open.value,
 	set: (value) => {
-		if (!value && step.value === "outcome") return;
+		if (!value && step.value === "outcome") {
+			closeRefused.value = true; // F2: the close button says why it does nothing
+			return;
+		}
+		closeRefused.value = false;
 		open.value = value;
 		if (!value) stopPolling();
 	},

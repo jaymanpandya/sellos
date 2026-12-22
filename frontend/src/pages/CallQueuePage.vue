@@ -142,6 +142,23 @@
 			@close="calling = null"
 			@submit="calling = null"
 		>
+			<!-- F3: the consent status and its warning show in the call panel too. Never a block. -->
+			<div v-if="calling" class="mb-ui-md" data-testid="sellos-queue-call-consent-box">
+				<StatusBadge
+					:tone="toneOf(calling.consent_warning)"
+					:label="calling.consent_status"
+					data-testid="sellos-queue-call-consent"
+					:data-level="calling.consent_warning || 'none'"
+				/>
+				<p
+					v-if="calling.consent_message"
+					class="mt-ui-sm ui-text-small"
+					:class="calling.consent_warning === 'red' ? 'ui-text-error' : 'ui-text-muted'"
+					data-testid="sellos-queue-call-warning"
+				>
+					{{ calling.consent_message }}
+				</p>
+			</div>
 			<p v-if="calling" class="ui-text-body" data-testid="sellos-queue-number">
 				<template v-if="calling.phone">
 					<a v-if="view.full_numbers" :href="`tel:${calling.phone}`" class="ui-link">{{
@@ -229,7 +246,7 @@ const chips = computed(() => [
 					key: "warning",
 					label: warningFilter.value === "yes" ? "With a warning" : "No warning",
 				},
-		  ]
+			]
 		: []),
 ]);
 function clearFilters() {

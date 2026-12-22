@@ -40,6 +40,7 @@ let next = 1;
 /** Show a toast. `tone` is success, warning, danger or info. Returns its id. */
 export function showToast(text, { tone = "success", time = TOAST_TIME } = {}) {
 	const id = next++;
+	toasts.splice(0, toasts.length); // F24: a new message replaces the old one, never stacks beside it
 	toasts.push({ id, text, tone });
 	if (time) setTimeout(() => dismissToast(id), time);
 	return id;
