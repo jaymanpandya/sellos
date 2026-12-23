@@ -20,6 +20,8 @@ import frappe
 import requests
 from frappe import _
 
+from sellos import mail
+
 TIMEOUT_SECONDS = 15
 GRAPH_ROOT = "https://graph.facebook.com/v21.0"
 LEGISCORE_ROOT = "https://legiscore.in/api/v1"
@@ -171,15 +173,11 @@ def _check_sender(server, address):
 	except (smtplib.SMTPException, OSError):
 		pass
 	if code >= 400:
-		reason = text.decode(errors="replace") if isinstance(text, bytes) else str(text)
-		raise CheckFailed(
-			_("The mail server refused the sender address {0} ({1}: {2}).").format(
-				address, code, reason.strip()[:120]
-			)
-		)
+		raise CheckFailed(mail.sender_refusal(code, text, address))
 
 
 def email(values) -> str:
+	mail.keep_smtp_login()
 	host = values["host"]
 	if not host:
 		raise CheckFailed(
@@ -206,6 +204,7 @@ def email(values) -> str:
 				)
 			if values["user"]:
 				server.login(values["user"], values["password"])
+				mail.greet_after_login(server)
 			server.noop()
 			_check_sender(server, values.get("from_address") or values["user"])
 		finally:

@@ -116,7 +116,9 @@ def _credentials_problem(row) -> str:
 	if not row.smtp_server:
 		return _("The outgoing account has no SMTP host.")
 	if row.awaiting_password and not row.no_smtp_authentication:
-		return _("The outgoing account is waiting for its SMTP password. Enter it on the Email card and save.")
+		return _(
+			"The outgoing account is waiting for its SMTP password. Enter it on the Email card and save."
+		)
 	if row.no_smtp_authentication:
 		return ""
 	if not (row.login_id or row.email_id):
@@ -162,12 +164,37 @@ def state_reason(state=None) -> str:
 	return "" if (state or current) == READY else reason
 
 
+def keep_smtp_login(*args, **kwargs) -> None:
+	"""Stop Frappe greeting the server again after it logs in (F31). Brevo forgets the login on that second EHLO
+	and then refuses the message with "502 Please authenticate first". A second EHLO is only needed after a SASL
+	security layer (RFC 4954), which a password login never sets up. A hook before every request and job, so
+	Frappe's own mail is covered too."""
+	frappe.local.conf.smtp_no_ehlo_after_auth = 1
+
+
+def greet_after_login(server) -> None:
+	"""What Frappe does between the login and the message, so a check meets the server exactly as a send does."""
+	if not frappe.conf.smtp_no_ehlo_after_auth:
+		server.ehlo()
+
+
+def refusal(code, text) -> str:
+	"""The one sentence for a server that refuses a message, used by the checks and by a real send."""
+	text = text.decode(errors="replace") if isinstance(text, bytes) else str(text)
+	return _("The mail server refused the message ({0}: {1}).").format(code, text.strip()[:120].rstrip("."))
+
+
+def sender_refusal(code, text, address) -> str:
+	return f"{refusal(code, text)} {_('It was refused for the sender address {0}.').format(address)}"
+
+
 class CheckFailed(Exception):
 	"""A login or send check that failed; its text is a plain reason with no secret in it."""
 
 
 def _probe(row) -> None:
 	"""Log in to the account's SMTP host the way Frappe will, or raise CheckFailed with a plain reason."""
+	keep_smtp_login()
 	login = None if row.no_smtp_authentication else (row.login_id or row.email_id)
 	password = None if row.no_smtp_authentication else _account_password(row.name)
 	try:
@@ -185,6 +212,7 @@ def _probe(row) -> None:
 				raise CheckFailed(_("The mail server needs a login, and the account has none."))
 			if login and password:
 				server.login(login, password)
+				greet_after_login(server)
 			server.noop()
 			_check_sender(server, row.email_id)
 		finally:
@@ -213,12 +241,7 @@ def _check_sender(server, address) -> None:
 	except (smtplib.SMTPException, OSError):
 		pass
 	if code >= 400:
-		reason = text.decode(errors="replace") if isinstance(text, bytes) else str(text)
-		raise CheckFailed(
-			_("The mail server refused the sender address {0} ({1}: {2}).").format(
-				address, code, reason.strip()[:120]
-			)
-		)
+		raise CheckFailed(sender_refusal(code, text, address))
 
 
 def verify_login() -> tuple[bool, str]:
@@ -323,7 +346,9 @@ def _save(account) -> None:
 		frappe.db.rollback(save_point="sellos_mail")
 		frappe.clear_messages()
 		frappe.throw(
-			_("The mail server did not accept these details, so nothing was changed. Check them and try again."),
+			_(
+				"The mail server did not accept these details, so nothing was changed. Check them and try again."
+			),
 			frappe.ValidationError,
 		)
 	finally:
@@ -365,7 +390,7 @@ def _plain_error(error, secrets=()) -> str:
 	if "AuthenticationError" in text or "credentials" in text.lower():
 		return _("The mail server refused the SMTP user and password.")
 	if refused:
-		return _("The mail server refused the message ({0}: {1}).").format(refused.group(1), refused.group(2))
+		return refusal(refused.group(1), refused.group(2))
 	if "OSError" in text or "Connection" in text or "timed out" in text:
 		return _("The mail server could not be reached.")
 	return _("The mail server did not accept the message.")
@@ -375,6 +400,7 @@ def send_mail(**kwargs) -> SendResult:
 	"""The one place the product sends email. It leaves through the default outgoing account, which
 	`apply_email_settings` keeps in step with the Email card. The message is sent now, not after the commit, and the
 	Email Queue row is read afterwards: the result is ok only when that row is Sent. This never raises."""
+	keep_smtp_login()
 	kwargs["now"] = False  # Frappe would send after the commit and report nothing; it is sent below
 	try:
 		effective = _effective()

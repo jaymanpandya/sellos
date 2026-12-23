@@ -317,6 +317,7 @@ override_whitelisted_methods = {
 # P1.13 a Platform Admin with a support grant has every request logged
 # P1.01 the control site opens for a Platform Admin only
 before_request = [
+	"sellos.mail.keep_smtp_login",  # F31
 	"sellos.provisioning.control.guard_control_site",
 	"sellos.access.desk_guard.block_desk",
 	"sellos.access.registry.guard_api",
@@ -326,7 +327,7 @@ after_request = ["sellos.access.public_listings.add_etag_header"]  # SOS-P4-08
 
 # Job Events
 # ----------
-# before_job = ["sellos.utils.before_job"]
+before_job = ["sellos.mail.keep_smtp_login"]  # F31
 # after_job = ["sellos.utils.after_job"]
 
 # User Data Protection

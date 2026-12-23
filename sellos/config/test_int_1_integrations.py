@@ -433,7 +433,9 @@ class TestAdapters(IntegrationsCase):
 		integrations.save_integration(
 			"whatsapp", {"access_token": "dummy-token-123456", "phone_number_id": "123456789"}
 		)
-		with patch.object(MetaCloudProvider, "test_connection", side_effect=ProviderError("Invalid OAuth access token.")) as asked:
+		with patch.object(
+			MetaCloudProvider, "test_connection", side_effect=ProviderError("Invalid OAuth access token.")
+		) as asked:
 			result = integrations.check_integration("whatsapp")
 		asked.assert_called_once()
 		self.assertFalse(result["ok"])
@@ -490,8 +492,71 @@ class TestAdapters(IntegrationsCase):
 		with patch("smtplib.SMTP", FakeServer):
 			refused = integrations.check_integration("email")
 		self.assertFalse(refused["ok"])
-		self.assertIn("refused the sender address hello@example.com (502", refused["message"])
+		self.assertIn("refused the message (502: 5.7.0 Please authenticate first)", refused["message"])
+		self.assertIn("sender address hello@example.com", refused["message"])
 		self.assertNotIn("smtp-password-5566", json.dumps(refused))
+
+	def test_email_check_and_send_keep_the_login_on_a_server_that_forgets_it_on_a_second_ehlo(self):
+		"""F31: Brevo drops the login on an EHLO after AUTH. The check and Frappe's own sending session must both
+		stay logged in, and nothing is sent: no recipient and no message ever reach the fake server."""
+		from frappe.email.smtp import SMTPServer
+
+		from sellos import mail
+
+		class Forgetful:
+			def __init__(self, *args, **kwargs):
+				self.logged_in = False
+
+			def ehlo(self):
+				self.logged_in = False
+
+			def has_extn(self, name):
+				return name == "auth"
+
+			def starttls(self, **kwargs):
+				pass
+
+			def login(self, user, password):
+				self.logged_in = True
+				return 235, b"ok"
+
+			def noop(self):
+				return 250, b"ok"
+
+			def mail(self, address):
+				return (250, b"ok") if self.logged_in else (502, b"5.7.0 Please authenticate first")
+
+			def rset(self):
+				pass
+
+			def quit(self):
+				pass
+
+		self.addCleanup(frappe.local.conf.pop, "smtp_no_ehlo_after_auth", None)
+		integrations.save_integration(
+			"email",
+			{
+				"host": "localhost",
+				"port": "2525",
+				"user": "mailer",
+				"password": "smtp-password-5566",
+				"from_address": "hello@example.com",
+			},
+		)
+		frappe.local.conf.pop("smtp_no_ehlo_after_auth", None)
+		with patch("smtplib.SMTP", Forgetful):
+			result = integrations.check_integration("email")
+			session = SMTPServer("localhost", login="mailer", password="x", port=2525, use_tls=1).session
+			self.assertEqual(session.mail("hello@example.com")[0], 250)
+		self.assertTrue(result["ok"], result["message"])
+		# A refusal at send time reads the same as the check's.
+		error = "smtplib.SMTPSenderRefused: (502, b'5.7.0 Please authenticate first', 'hello@example.com')"
+		self.assertEqual(mail._plain_error(error), mail.refusal(502, b"5.7.0 Please authenticate first"))
+		self.assertTrue(
+			mail.sender_refusal(502, b"5.7.0 Please authenticate first", "a@b.in").startswith(
+				mail._plain_error(error)
+			)
+		)
 
 	def test_email_with_only_an_api_key_says_it_cannot_be_tested(self):
 		integrations.save_integration(
