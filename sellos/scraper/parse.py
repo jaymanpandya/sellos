@@ -26,6 +26,21 @@ def loose(text) -> str:
 	return re.sub(r"[^a-z0-9]", "", str(text or "").lower())
 
 
+def same_place(a, b) -> bool:
+	"""Whether two names are one place: the shorter is a run of whole words of the longer, so "Khar West" is
+	Khar and "Kharghar" is not. Spacing inside a name does not matter ("Sea View" is "SeaView")."""
+	a, b = (re.findall(r"[a-z0-9]+", str(name or "").lower()) for name in (a, b))
+	short, long = sorted((a, b), key=lambda words: len("".join(words)))
+	name = "".join(short)
+	if len(name) < 3:
+		return False
+	return any(
+		"".join(long[start:end]) == name
+		for start in range(len(long))
+		for end in range(start + 1, len(long) + 1)
+	)
+
+
 def price(text):
 	"""Rupees from "₹ 2.5 Cr", "85 Lac", "Rs. 1,20,00,000". A range takes its first figure."""
 	match = re.search(_NUM + r"\s*([a-zA-Z]+)?", str(text or "").replace("₹", " "))

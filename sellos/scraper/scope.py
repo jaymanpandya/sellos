@@ -55,17 +55,12 @@ def rotate(places: list[Place], cursor: int) -> list[Place]:
 	return places[start:] + places[:start]
 
 
-def _hit(a, b) -> bool:
-	a, b = parse.loose(a), parse.loose(b)
-	return len(a) >= 3 and len(b) >= 3 and (a in b or b in a)
-
-
 def match_place(listing: dict, places: list[Place]) -> Place | None:
 	"""The place a listing belongs to, by its building and then its locality; None when it is outside them all."""
 	for place in places:
-		if place.building_name and _hit(place.building_name, listing.get("building")):
+		if place.building_name and parse.same_place(place.building_name, listing.get("building")):
 			return place
 	for place in places:
-		if not place.building_name and (_hit(place.market_name, listing.get("locality"))):
+		if not place.building_name and parse.same_place(place.market_name, listing.get("locality")):
 			return place
 	return None

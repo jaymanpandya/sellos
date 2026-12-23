@@ -26,14 +26,13 @@ def _close(a, b) -> bool:
 
 def link_building(listing: dict, place: Place | None):
 	"""The Building a listing's building text names, among the buildings of the place or of any market, or None."""
-	text = parse.loose(listing.get("building"))
-	if len(text) < 3:
+	text = listing.get("building")
+	if len(parse.loose(text)) < 3:
 		return None
 	if place and place.building:
 		return place.building
 	for name, bname in frappe.get_all("Building", fields=["name", "building_name"], as_list=True):
-		other = parse.loose(bname)
-		if len(other) >= 3 and (other in text or text in other):
+		if parse.same_place(bname, text):
 			return name
 	return None
 
