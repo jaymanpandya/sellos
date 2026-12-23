@@ -133,8 +133,8 @@ class TestSeedRealSite(IntegrationTestCase):
 		)
 
 	def test_the_real_micro_markets_are_kept_by_a_reseed(self):
-		"""SOS-P6-08: Bandra, Khar and Juhu are searched, Regression Market is not, and each portal reader
-		builds a search address for each."""
+		"""SOS-P6-08: Bandra, Khar and Juhu are searched, Regression Market stays active with its
+		buildings but is never a search area, and each portal reader builds a search address for each."""
 		ensure_roles()
 		create_test_users()
 		self.addCleanup(frappe.db.rollback)
@@ -161,11 +161,21 @@ class TestSeedRealSite(IntegrationTestCase):
 		settings = frappe.get_doc("Scraper Settings")
 		settings.set("areas", [{"micro_market": old}])
 		settings.save(ignore_permissions=True)
+		# A site an earlier seed left with Regression Market archived.
+		frappe.db.set_value("Micro Market", old, "status", "Archived")
 
 		ui_fixtures._seed_real_markets(admin)
 		ui_fixtures._seed_real_markets(admin)
 
-		self.assertEqual(frappe.db.get_value("Micro Market", old, "status"), "Archived")
+		self.assertEqual(frappe.db.get_value("Micro Market", old, "status"), "Active")
+		self.assertEqual(
+			frappe.db.get_value("Building", {"building_name": "ZZ Seed Market Tower"}, "micro_market"), old
+		)
+		picked = [row.micro_market for row in frappe.get_doc("Scraper Settings").areas]
+		self.assertEqual(
+			sorted(frappe.db.get_value("Micro Market", n, "market_name") for n in picked),
+			sorted(ui_fixtures.REAL_MARKETS),
+		)
 		for name in ui_fixtures.REAL_MARKETS:
 			self.assertEqual(
 				frappe.db.count(

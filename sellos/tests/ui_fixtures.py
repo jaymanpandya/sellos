@@ -938,11 +938,8 @@ REAL_MARKETS_CITY = "Mumbai"
 
 
 def _seed_real_markets(admin):
-	"""Make Bandra, Khar and Juhu the searched micro markets and archive Regression Market, which is not a
-	real place. Safe to run again. A search area a Company Admin chose among active markets is kept.
-
-	The screen refuses to archive a micro market that has buildings; Regression Market keeps its sample
-	buildings, which stay linked to it."""
+	"""Make Bandra, Khar and Juhu the searched micro markets, and only them. Regression Market, which is not a
+	real place, stays active for its sample buildings and is never a search area. Safe to run again."""
 	from sellos.intel import buildings_api
 	from sellos.scraper import api as scraper_api
 
@@ -952,15 +949,13 @@ def _seed_real_markets(admin):
 			values = {"market_name": market_name, "country": "India", "parent_area": REAL_MARKETS_CITY}
 			found = frappe.db.get_value("Micro Market", {**values, "status": "Active"}, "name")
 			names.append(found or buildings_api.save_micro_market(values=values)["name"])
-		regression = frappe.db.get_value(
-			"Micro Market", {"market_name": "Regression Market", "status": "Active"}, "name"
-		)
-		if regression:
-			doc = frappe.get_doc("Micro Market", regression)
-			doc.status = "Archived"
-			doc.save()
+		regression = {"market_name": "Regression Market"}
+		if not frappe.db.exists("Micro Market", {**regression, "status": "Active"}):
+			archived = frappe.db.get_value("Micro Market", {**regression, "status": "Archived"}, "name")
+			if archived:
+				buildings_api.set_micro_market_archived(archived, 0)
 		picked = [row.micro_market for row in frappe.get_doc("Scraper Settings").areas or []]
-		if picked and not frappe.db.exists("Micro Market", {"name": ["in", picked], "status": "Active"}):
+		if sorted(picked) != sorted(names):
 			scraper_api.save_scraper_settings({"areas": names})
 
 
