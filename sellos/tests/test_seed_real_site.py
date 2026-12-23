@@ -7,6 +7,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from sellos.access.roles import ensure_roles
+from sellos.scraper.adapters import ADAPTERS
+from sellos.scraper.scope import build_scope
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import ui_fixtures
 
@@ -129,3 +131,52 @@ class TestSeedRealSite(IntegrationTestCase):
 		self.assertEqual(
 			[int(frappe.db.get_single_value("Market Data Settings", f)) for f in fields], [0, 0, 1]
 		)
+
+	def test_the_real_micro_markets_are_kept_by_a_reseed(self):
+		"""SOS-P6-08: Bandra, Khar and Juhu are searched, Regression Market is not, and each portal reader
+		builds a search address for each."""
+		ensure_roles()
+		create_test_users()
+		self.addCleanup(frappe.db.rollback)
+		admin = TEST_USERS["company_admin"]["email"]
+		old = frappe.db.get_value(
+			"Micro Market", {"market_name": "Regression Market", "status": "Active"}, "name"
+		)
+		if not old:
+			old = (
+				frappe.get_doc(
+					{
+						"doctype": "Micro Market",
+						"market_name": "Regression Market",
+						"country": "India",
+						"parent_area": "Regression City",
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		frappe.get_doc(
+			{"doctype": "Building", "building_name": "ZZ Seed Market Tower", "micro_market": old}
+		).insert(ignore_permissions=True)
+		settings = frappe.get_doc("Scraper Settings")
+		settings.set("areas", [{"micro_market": old}])
+		settings.save(ignore_permissions=True)
+
+		ui_fixtures._seed_real_markets(admin)
+		ui_fixtures._seed_real_markets(admin)
+
+		self.assertEqual(frappe.db.get_value("Micro Market", old, "status"), "Archived")
+		for name in ui_fixtures.REAL_MARKETS:
+			self.assertEqual(
+				frappe.db.count(
+					"Micro Market", {"market_name": name, "parent_area": "Mumbai", "status": "Active"}
+				),
+				1,
+			)
+		places = [p for p in build_scope() if not p.building]
+		self.assertEqual([p.market_name for p in places], sorted(ui_fixtures.REAL_MARKETS))
+		for adapter in ADAPTERS.values():
+			for place in places:
+				(url,) = adapter.search_urls(place)
+				self.assertIn(place.market_name, url)
+				self.assertIn("Mumbai", url)

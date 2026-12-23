@@ -931,6 +931,39 @@ def _real_site_users(create_users):
 			spec["email"] = email
 
 
+# SOS-P6-08: the real micro markets of the Mumbai demo company, which the portal readers search.
+REAL_MARKETS_SITE = "sellos_tenant_demobom.localhost"
+REAL_MARKETS = ("Bandra", "Khar", "Juhu")
+REAL_MARKETS_CITY = "Mumbai"
+
+
+def _seed_real_markets(admin):
+	"""Make Bandra, Khar and Juhu the searched micro markets and archive Regression Market, which is not a
+	real place. Safe to run again. A search area a Company Admin chose among active markets is kept.
+
+	The screen refuses to archive a micro market that has buildings; Regression Market keeps its sample
+	buildings, which stay linked to it."""
+	from sellos.intel import buildings_api
+	from sellos.scraper import api as scraper_api
+
+	with _as_user(admin):
+		names = []
+		for market_name in REAL_MARKETS:
+			values = {"market_name": market_name, "country": "India", "parent_area": REAL_MARKETS_CITY}
+			found = frappe.db.get_value("Micro Market", {**values, "status": "Active"}, "name")
+			names.append(found or buildings_api.save_micro_market(values=values)["name"])
+		regression = frappe.db.get_value(
+			"Micro Market", {"market_name": "Regression Market", "status": "Active"}, "name"
+		)
+		if regression:
+			doc = frappe.get_doc("Micro Market", regression)
+			doc.status = "Archived"
+			doc.save()
+		picked = [row.micro_market for row in frappe.get_doc("Scraper Settings").areas or []]
+		if picked and not frappe.db.exists("Micro Market", {"name": ["in", picked], "status": "Active"}):
+			scraper_api.save_scraper_settings({"areas": names})
+
+
 def seed_real_site(create_users=None):
 	"""Run seed_regression_data and report what it did, per record type: {"site", "created": {table: n},
 	"changed": {table: n}, "users": {...}}. Counts are exact row counts of every table before and after; a table
@@ -953,6 +986,10 @@ def seed_real_site(create_users=None):
 
 	before, before_modified = count_all(), newest()
 	summary = seed_regression_data(create_users=create_users)
+	if frappe.local.site == REAL_MARKETS_SITE:
+		_seed_real_markets(
+			_existing_user_for(TEST_USERS["company_admin"]["email"], ("SellOS Company Admin",))
+		)
 	frappe.db.commit()  # nosemgrep
 	after, after_modified = count_all(), newest()
 	return {
