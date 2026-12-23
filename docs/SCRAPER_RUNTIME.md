@@ -28,6 +28,13 @@ element's text, and closed the browser: passed. It made no network request.
   alerts. It never falls back to the bench's Python.
 * Tests drive the adapters against saved pages only (SOS-P6-08). No test and no loop run reaches a live portal.
 
+## Linux server (23 December 2026)
+
+The demo server (Ubuntu 24.04) has `~/scraper-venv` (Python 3.14, Playwright 1.66.1 only) and the browsers in
+`~/scraper-browsers` (Chromium revision 1260), both installed as the bench user with no root. The demo company
+sites name them in `scraper_python` and `scraper_browsers_path`. A site with neither says "Live scraping is not
+set up on this server yet. Ask your platform administrator."
+
 ## Set up on another machine
 
 ```

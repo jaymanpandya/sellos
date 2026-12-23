@@ -15,6 +15,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import now_datetime
 
 from sellos.access.roles import ensure_roles
+from sellos.crm import notifications
 from sellos.provisioning import scraper_process
 from sellos.scraper import api as scraper_api
 from sellos.scraper import candidates, health, limits, runner, scope, sources
@@ -789,6 +790,33 @@ class TestBrowserWorker(ScraperCase):
 		self.assertEqual(len(rows), 3)
 		self.assertEqual(rows[0]["price"], 45000000.0)
 		self.assertNotEqual(os.path.abspath(scraper_process.configured()[0]), os.path.abspath(sys.executable))
+
+
+class TestNotSetUp(ScraperCase):
+	"""SOS-P6-08 (F32): a server with no scraper says so in plain words, on the Sources panel and in the bell."""
+
+	def test_a_missing_interpreter_setting_is_said_plainly_on_the_panel_and_the_bell(self):
+		frappe.db.set_value("Scraper Source", "housing", "enabled", 1)
+		message = "Live scraping is not set up on this server yet. Ask your platform administrator."
+		with (
+			patch.dict(frappe.local.conf, {"scraper_python": ""}),
+			patch.dict(os.environ, {"SELLOS_SCRAPER_PYTHON": ""}),
+		):
+			result = runner.run_all(commit=False)
+		self.assertEqual(result, [{"source": "housing", "status": "Health check failed"}])
+		frappe.set_user(TEST_USERS["company_admin"]["email"])
+		panel = scraper_api.get_scraper_panel()
+		frappe.set_user("Administrator")
+		row = next(r for r in panel["sources"] if r["source_key"] == "housing")
+		self.assertEqual(row["health_detail"], message)
+		bell = frappe.get_all(
+			notifications.DOCTYPE,
+			filters={"recipient": TEST_USERS["company_admin"]["email"], "title": "Housing.com cannot run"},
+			fields=["message"],
+		)
+		self.assertEqual(bell[0].message, message)
+		shown = json.dumps([row, panel["runs"], bell], default=str)
+		self.assertNotIn("scraper_python", shown)
 
 
 class TestNoLiveCalls(ScraperCase):

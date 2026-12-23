@@ -14,6 +14,7 @@ import threading
 from pathlib import Path
 
 import frappe
+from frappe import _
 
 from sellos.scraper.fetch import Fetcher, FetchError, Page
 
@@ -27,12 +28,15 @@ def configured() -> tuple[str, str]:
 	return os.path.expanduser(python), os.path.expanduser(browsers)
 
 
+NOT_SET_UP = "Live scraping is not set up on this server yet. Ask your platform administrator."
+
+
 def runtime_problem(python=None, browsers=None) -> str | None:
 	"""Why the scraper cannot run here, in plain words, or None. Never names a fallback."""
 	cfg_python, cfg_browsers = configured()
 	python, browsers = python or cfg_python, browsers or cfg_browsers
 	if not python:
-		return "The scraper interpreter is not set (the setting scraper_python)."
+		return _(NOT_SET_UP)
 	if not (os.path.isfile(python) and os.access(python, os.X_OK)):
 		return "The scraper interpreter was not found or cannot be run."
 	# Compare the paths as written, not their targets: every venv's python points at the same base interpreter.
@@ -40,7 +44,7 @@ def runtime_problem(python=None, browsers=None) -> str | None:
 	if where == os.path.abspath(sys.executable) or where.startswith(os.path.abspath(sys.prefix) + os.sep):
 		return "The scraper interpreter must not be the bench's Python."
 	if not browsers:
-		return "The scraper browsers folder is not set (the setting scraper_browsers_path)."
+		return _(NOT_SET_UP)
 	if not (os.path.isdir(browsers) and any(p.name.startswith("chromium") for p in Path(browsers).iterdir())):
 		return "The scraper browsers folder has no browser in it."
 	return None
