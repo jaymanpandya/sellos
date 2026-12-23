@@ -820,9 +820,7 @@ def _user_snapshot():
 	from hashlib import sha256
 
 	passwords = dict(
-		frappe.db.sql(
-			"select name, password from `__Auth` where doctype = 'User' and fieldname = 'password'"
-		)
+		frappe.db.sql("select name, password from `__Auth` where doctype = 'User' and fieldname = 'password'")
 	)
 	roles = {}
 	for parent, role in frappe.db.sql("select parent, role from `tabHas Role` where parenttype = 'User'"):
@@ -872,7 +870,7 @@ def _real_site_users(create_users):
 
 	state = _SeedUsers()
 	originals = []
-	for key, spec in TEST_USERS.items():
+	for spec in TEST_USERS.values():
 		real = _existing_user_for(spec["email"], tuple(spec["roles"]))
 		if real:
 			state.mapped[spec["email"]] = real
@@ -1286,6 +1284,7 @@ def seed_regression_data(create_users=None):
 		with _real_site_users(create_users) as state:
 			_seed_control_site()
 			_seed_company_usage()
+			_restore_market_data_limits()
 			frappe.db.commit()  # nosemgrep
 		return {"control": True, "users": state.report if state else None}
 	with _real_site_users(create_users) as state:
@@ -1332,8 +1331,8 @@ def _seed_regression_body():
 		_seed_market_profile(admin)
 		# Steps a first run makes that the shortcut skipped; each is safe to run again (22 December 2026).
 		_seed_sales_teams(admin, agent_one, agent_two, agent_three)
-		if not frappe.db.exists("Listing Candidate", {"title": ["like", f"{REGRESSION_PREFIX}Portal %"]}):
-			_seed_portal_candidates(f"{REGRESSION_PREFIX}Portal ")
+		_seed_gate_partner_link()
+		_seed_portal_candidate_to_review()
 		_seed_facebook_posts()
 		_seed_campaign_forms(admin)
 		_seed_flow_builder(admin)
@@ -1467,7 +1466,9 @@ def _seed_regression_body():
 	_seed_support_grants(admin)
 	_seed_telephony(admin)
 	_seed_click_to_call_agent(admin, agent_one)
-	_seed_click_to_call_agent(admin, agent_two, CLICK_TO_CALL_SEED + 1)  # F7: Regression Agent Two has a mobile
+	_seed_click_to_call_agent(
+		admin, agent_two, CLICK_TO_CALL_SEED + 1
+	)  # F7: Regression Agent Two has a mobile
 	_seed_calling_rules(admin, agent_one)
 	_seed_call_reports_regression()
 	_seed_control_site()
@@ -1478,7 +1479,7 @@ def _seed_regression_body():
 	_seed_notifications(agent_one)
 	_seed_site_visits(agent_one, agent_two)
 	_seed_partner_firms(admin)
-	seed_gate_partner_firm("approved")  # F11: the gate channel partner belongs to an approved firm
+	_seed_gate_partner_link()
 	_seed_partner_registrations(admin)
 	_seed_inventory(admin, agent_one)
 	_seed_inventory_import(admin)
@@ -1506,6 +1507,24 @@ def _seed_regression_body():
 	return _regression_summary()
 
 
+def _restore_market_data_limits():
+	"""The market data limits of a fresh site: monthly budget 0, per run cap 0, 1 credit per search."""
+	for field, value in (("monthly_credit_budget", 0), ("per_run_cap", 0), ("credits_per_search", 1)):
+		frappe.db.set_single_value("Market Data Settings", field, value)
+
+
+def _seed_portal_candidate_to_review():
+	"""SOS-P6-08-2 needs Regression Portal Lotus under To review. Make it when it is missing, and put it back
+	when an earlier run approved or rejected it (the draft or lead it made stays)."""
+	filters = {"title": ["like", f"{REGRESSION_PREFIX}Portal %Lotus"]}
+	found = frappe.db.get_value("Listing Candidate", filters, ["name", "status"], as_dict=True)
+	if not found:
+		_seed_portal_candidates(f"{REGRESSION_PREFIX}Portal ")
+	elif found.status != "New":
+		cleared = dict.fromkeys(("approved_as", "listing", "lead", "decided_by", "decided_on"))
+		frappe.db.set_value("Listing Candidate", found.name, {"status": "New", **cleared})
+
+
 def _restore_regression_baselines(admin):
 	"""The settings a regression run changes and a reseed must give back (docs/regression/README.md): the cost
 	sheet percentages 6, 1 and 5, calling hours with Limit calls back Off, Regression Partner Draft as a draft
@@ -1513,14 +1532,17 @@ def _restore_regression_baselines(admin):
 	from sellos.inventory import listings, pricing
 	from sellos.telephony import hours
 
-	for field, value in (("monthly_credit_budget", 0), ("per_run_cap", 0), ("credits_per_search", 1)):
-		frappe.db.set_single_value("Market Data Settings", field, value)
-	frappe.db.set_single_value("SellOS Settings", "match_budget_band", 10)  # F10: the band the help text names
+	_restore_market_data_limits()
+	frappe.db.set_single_value(
+		"SellOS Settings", "match_budget_band", 10
+	)  # F10: the band the help text names
 	with _as_user(admin):
 		if frappe.db.get_single_value("SellOS Settings", "cost_rates_saved"):
 			pricing.save_cost_settings(6, 1, 5)
 		hours.save_calling_hours(0, "09:00", "21:00", "Mon,Tue,Wed,Thu,Fri,Sat")
-		draft = frappe.db.get_value("Listing", {"title": "Regression Partner Draft"}, ["name", "published"], as_dict=True)
+		draft = frappe.db.get_value(
+			"Listing", {"title": "Regression Partner Draft"}, ["name", "published"], as_dict=True
+		)
 		if draft and draft.published:
 			listings.unpublish_listing(draft.name)
 
@@ -3755,6 +3777,7 @@ def site_date(days=0, at=None):
 # --- Channel partner firms (SOS-P7-01) ------------------------------------------------------------
 
 GATE_FIRM_PREFIX = "Gate Firm "
+REGRESSION_GATE_FIRM = "Regression Gate Partner Firm"
 PARTNER_FIRM_SEEDS = (
 	# firm name, contact email, how far it goes: invited, pending, approved or suspended
 	("Regression Firm Invited", "regression_partner_invited@example.com", "invited"),
@@ -3800,7 +3823,25 @@ def _seed_partner_firms(admin):
 			_make_partner_firm(admin, firm_name, email, stage, seed)
 
 
-def seed_gate_partner_firm(stage="pending"):
+def _seed_gate_partner_link():
+	"""F11: the gate channel partner belongs to an approved firm. On a real site the firm is marked Regression,
+	and a partner user who is not there is listed, never made."""
+	partner = TEST_USERS["channel_partner"]["email"]
+	if _guarded() and not frappe.db.exists("User", partner):
+		_skip_record(f"partner firm of {partner} (the user is not on this site)")
+		return
+	made = seed_gate_partner_firm("approved", REGRESSION_GATE_FIRM if _guarded() else None)
+	move = {"Pending approval": "approve_partner_firm", "Suspended": "reinstate_partner_firm"}.get(
+		made["status"]
+	)
+	if move:
+		from sellos.access import partner_firms
+
+		with _as_user(TEST_USERS["company_admin"]["email"]):
+			getattr(partner_firms, move)(made["name"])
+
+
+def seed_gate_partner_firm(stage="pending", firm_name=None):
 	"""For the partner firm spec (SOS-P7-01): make a firm whose contact person is the gate channel partner,
 	through the production methods, and return {"name", "status"}. The firm is in the stage asked for:
 	"pending" (details and agreement in), "approved" (SOS-P7-02, which needs an approved firm to register), or
@@ -3818,7 +3859,7 @@ def seed_gate_partner_firm(stage="pending"):
 		doc = frappe.get_doc(
 			{
 				"doctype": "Channel Partner Firm",
-				"firm_name": f"{GATE_FIRM_PREFIX}Seeded",
+				"firm_name": firm_name or f"{GATE_FIRM_PREFIX}Seeded",
 				"contact_user": partner,
 				"contact_person": "Gate Channel Partner",
 				"email": partner,

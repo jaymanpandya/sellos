@@ -6,7 +6,8 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from sellos.testing.users import TEST_USERS
+from sellos.access.roles import ensure_roles
+from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests import ui_fixtures
 
 REAL = "seedreal+zz_seedreal_agent@example.org"
@@ -79,3 +80,52 @@ class TestSeedRealSite(IntegrationTestCase):
 		# the swapped addresses are given back
 		self.assertEqual(emails, {key: spec["email"] for key, spec in TEST_USERS.items()})
 		self.assertFalse(ui_fixtures._guarded())
+
+	def test_the_gate_channel_partner_is_linked_to_an_approved_regression_firm(self):
+		ensure_roles()
+		create_test_users()
+		self.addCleanup(frappe.db.rollback)
+		partner = TEST_USERS["channel_partner"]["email"]
+		frappe.db.delete("Channel Partner Firm", {"contact_user": partner})
+		users = frappe.db.count("User")
+		# A guarded run with the partner present, as on a real site. Nothing is committed.
+		with (
+			patch.object(frappe.db, "commit"),
+			patch.object(ui_fixtures, "_SEED_USERS", ui_fixtures._SeedUsers()),
+		):
+			with patch.object(ui_fixtures, "_test_users", lambda: []):
+				ui_fixtures._seed_gate_partner_link()
+				ui_fixtures._seed_gate_partner_link()
+		firms = frappe.get_all(
+			"Channel Partner Firm", filters={"contact_user": partner}, fields=["firm_name", "status"]
+		)
+		self.assertEqual(
+			[(f.firm_name, f.status) for f in firms], [(ui_fixtures.REGRESSION_GATE_FIRM, "Approved")]
+		)
+		self.assertEqual(frappe.db.count("User"), users)
+
+	def test_the_portal_candidate_is_back_under_to_review(self):
+		self.addCleanup(frappe.db.rollback)
+		lotus = {"title": ["like", "Regression Portal %Lotus"]}
+		ui_fixtures._seed_portal_candidate_to_review()
+		name = frappe.db.get_value("Listing Candidate", lotus, "name")
+		frappe.db.set_value("Listing Candidate", name, "status", "Rejected")
+		ui_fixtures._seed_portal_candidate_to_review()
+		self.assertEqual(frappe.db.get_value("Listing Candidate", name, "status"), "New")
+		self.assertEqual(frappe.db.count("Listing Candidate", lotus), 1)
+
+	def test_a_control_site_gets_the_market_data_limits_back(self):
+		self.addCleanup(frappe.db.rollback)
+		fields = ("monthly_credit_budget", "per_run_cap", "credits_per_search")
+		for field, value in zip(fields, (1000, 50, 10), strict=True):
+			frappe.db.set_single_value("Market Data Settings", field, value)
+		with (
+			patch.dict(frappe.local.conf, {"sellos_control_site": 1}),
+			patch.object(frappe.db, "commit"),
+			patch.object(ui_fixtures, "_seed_control_site"),
+			patch.object(ui_fixtures, "_seed_company_usage"),
+		):
+			ui_fixtures.seed_regression_data(create_users=False)
+		self.assertEqual(
+			[int(frappe.db.get_single_value("Market Data Settings", f)) for f in fields], [0, 0, 1]
+		)
