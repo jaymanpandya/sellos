@@ -126,13 +126,18 @@ def ingest(source_key, listing: dict, place: Place | None, run=None, now=None) -
 
 
 def _description(c) -> str:
-	bits = [f"From {c.source}: {c.source_url}"]
+	origin = source_label(c.source)
+	if c.get("group_name"):
+		origin = f"{origin}, {c.get('group_name')}"
+	bits = [f"From {origin}: {c.source_url}" if c.source_url else f"From {origin}"]
 	for label, value in (
 		("Building", c.building_text),
 		("Locality", c.locality),
 		("Floor", c.floor),
 		("Area", f"{c.area_sqft:g} sq ft" if c.area_sqft else ""),
 		("BHK", c.bhk),
+		("Rent per month", f"{c.get('rent'):g}" if c.get("rent") else ""),
+		("Possession", c.get("possession")),
 		("Furnishing", c.furnishing),
 		("Posted by", c.poster_type),
 	):
@@ -200,9 +205,51 @@ def reject(name) -> dict:
 	from sellos.scraper import facebook
 
 	facebook.erase_poster(c.name)  # SOS-P6-10: a rejected post keeps no name or number
+	from sellos.whatsapp.groups import listings
+
+	listings.erase_text(c.name)  # SellOS prompt 6: nor the message it was read from
 	c.decided_by, c.decided_on = frappe.session.user, now_datetime()
 	c.save(ignore_permissions=True)
 	return view(c)
+
+
+SOURCE_LABELS = {
+	"99acres": "99acres",
+	"magicbricks": "MagicBricks",
+	"housing": "Housing.com",
+	"nobroker": "NoBroker",
+	"facebook": "Facebook group",
+	"whatsapp": "WhatsApp groups",
+	"email-99acres": "Portal alert email: 99acres",
+	"email-magicbricks": "Portal alert email: MagicBricks",
+	"email-housing": "Portal alert email: Housing.com",
+}
+
+
+def source_label(key) -> str:
+	return SOURCE_LABELS.get(key, key or "")
+
+
+def _group_fields(c) -> dict:
+	"""SellOS prompt 6: what a candidate from a group or an alert email adds. The message text is shown with
+	its numbers masked unless the reader is a Company Admin."""
+	from sellos.access.roles import COMPANY_ADMIN
+	from sellos.whatsapp.groups import listings
+
+	twin = c.get("possible_duplicate_of")
+	return {
+		"group_name": c.get("group_name") or "",
+		"confidence": c.get("confidence") or 0,
+		"rent": c.get("rent") or 0,
+		"possession": c.get("possession") or "",
+		"repost_count": c.get("repost_count") or 0,
+		"last_seen": c.last_seen,
+		"possible_duplicate_of": twin or "",
+		"possible_duplicate_title": (frappe.db.get_value("Listing Candidate", twin, "title") or "")
+		if twin
+		else "",
+		"source_text": listings.source_text(c.name, COMPANY_ADMIN in frappe.get_roles()),
+	}
 
 
 def _poster(name):
@@ -218,6 +265,8 @@ def view(c) -> dict:
 		"title": c.title,
 		"status": c.status,
 		"source": c.source,
+		"source_label": source_label(c.source),
+		**_group_fields(c),
 		"source_url": c.source_url,
 		"price": c.price,
 		"area_sqft": c.area_sqft,
@@ -236,6 +285,7 @@ def view(c) -> dict:
 		"photos": json.loads(c.photo_urls or "[]"),
 		"first_seen": c.first_seen,
 		"sources": sorted({s.source for s in c.sightings}),
+		"source_labels": sorted({source_label(s.source) for s in c.sightings}),
 		"sightings": [{"source": s.source, "source_url": s.source_url} for s in c.sightings],
 		"approved_as": c.approved_as,
 		"listing": c.listing,

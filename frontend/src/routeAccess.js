@@ -117,6 +117,7 @@ export const METHOD_ROLES = {
 	"sellos.whatsapp.flows.api.get_flow": ["SellOS Company Admin", "SellOS Sales Manager"],
 	"sellos.whatsapp.flows.api.list_flow_runs": ["SellOS Company Admin"],
 	"sellos.whatsapp.flows.api.list_flows": ["SellOS Company Admin", "SellOS Sales Manager"],
+	"sellos.whatsapp.groups.api.get_whatsapp_groups": ["SellOS Company Admin"],
 	"sellos.whatsapp.settings.get_whatsapp_settings": ["SellOS Company Admin"],
 	"sellos.whatsapp.starters.list_starter_workflows": [
 		"SellOS Company Admin",

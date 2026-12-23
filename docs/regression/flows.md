@@ -625,3 +625,37 @@ FLOW SOS-UI-LOGIN-3 | guest | /update-password?key=<a reset link older than 20 m
 FLOW SOS-UI-LOGIN-4 | guest | /update-password?key=<an invitation link> | Open the link from the invitation mail (it has welcome=1 in it) on a computer and on a phone (390px wide), choose a password twice and press Confirm. | The heading says Welcome and the line below asks the person to choose a password to finish setting up the account, the look is the sign in screen's, nothing scrolls sideways on the phone, and the person is signed in after the password is saved.
 
 FLOW SOS-UI-LOGIN-5 | guest | /login | Sign in with an account that has two step sign in on, and look at the code page. Then open a sign in link that has expired. | The code page and the expired link message have the same logo, card, fields and green button as the sign in screen.
+
+## SOS-WAG: WhatsApp group import
+
+FLOW SOS-WAG-1 | company_admin | /sellos/inventory/whatsapp-groups | Open WhatsApp groups from the Inventory menu. | The groups table lists ZZ Test Group with its last import, messages read, listings found, new partners, active partners and an On badge. With no groups it says "No groups yet." When no AI model key is saved a warning line says only obvious posts become listings.
+
+FLOW SOS-WAG-2 | company_admin | /sellos/inventory/whatsapp-groups | Press Upload exports, choose a chat export (.txt or .zip) and press Import. Then upload the same file again. | A Last upload line gives files read, messages read, listings found, merged reposts, new partners, existing partners updated, senders without a number and messages waiting for the AI model. A second line explains the senders without a number. The second upload reads 0 messages and adds nothing.
+
+FLOW SOS-WAG-3 | company_admin | /sellos/inventory/whatsapp-groups | Press Upload exports and press Import with no file. Then choose a file that is not a chat export and press Import. | The first says "Choose at least one export file." The second shows "Some files were not read" and names the file.
+
+FLOW SOS-WAG-4 | company_admin | /sellos/inventory/whatsapp-groups | Press Intake key, then Make the key. Close the panel and open it again. | The address and header name show, the key shows once, and on reopening it says "A key is in use." and no key is shown.
+
+FLOW SOS-WAG-5 | company_admin | /sellos/inventory/whatsapp-groups | Press the row of ZZ Test Group, untick On, press Save group. Upload its export again. | The badge says Off and the upload says the group is switched off.
+
+FLOW SOS-WAG-6 | company_admin | /sellos/inventory/whatsapp-groups | Press Keeping and activity, change Days to keep source text of approved candidates and press Save. | "Settings saved." shows and the value is there on reopening.
+
+FLOW SOS-WAG-7 | company_admin | /sellos/inventory/whatsapp-groups | Open the Requirements posted tab and choose Remove on a row. | Each row shows the poster, what they need, the locality, group and date. The removed row is gone and no lead was made. With none it says "No requirements posted."
+
+FLOW SOS-WAG-8 | company_admin | /sellos/inventory/portal-listings | Open To review and open a candidate whose source is WhatsApp groups. | The group name, poster, date, confidence and source text show. A repost shows one candidate with a repost count, and another poster with the same details is marked Possible duplicate. Approve as draft listing and Reject work as for portal candidates.
+
+FLOW SOS-WAG-9 | agent | /sellos/inventory/portal-listings | Open To review and open a candidate from a WhatsApp group. | The group name shows and no full phone number of the poster shows. The WhatsApp groups menu item is not listed, and its address shows the No access page.
+
+FLOW SOS-WAG-10 | company_admin | /sellos/company/partners | Open the Unverified from WhatsApp tab, tick two contacts, press Verify. Tick one and press Remove. | Verified contacts change their status. Remove asks first and says how many are deleted. A number on the do not call list carries a Do not call badge. With none it says "No contacts to show."
+
+FLOW SOS-WAG-11 | company_admin | /sellos/company/partners | On the Unverified from WhatsApp tab choose Invite as partner firm on a contact. | The partner firm invitation form opens with the name and number filled in.
+
+## SOS-ALERT: Portal alert email intake
+
+FLOW SOS-ALERT-1 | company_admin | /sellos/inventory/portal-listings | Open the Sources tab and find Alert email intake. | With no mailbox a warning line starts "Not connected." and the rules for Housing.com, 99acres and MagicBricks are listed.
+
+FLOW SOS-ALERT-2 | company_admin | /sellos/inventory/portal-listings | Press Test connection with nothing saved. Then enter a mail server, mailbox name and a wrong password, press Save mailbox and Test connection. | The first says to enter and save the details. The second shows a plain refusal and the state stays Not connected. The password field is empty after saving.
+
+FLOW SOS-ALERT-3 | company_admin | /sellos/inventory/portal-listings | Press Add a rule, leave the subject words empty and press Save mailbox. | It says each rule needs a sender domain and at least one subject word.
+
+FLOW SOS-ALERT-4 | company_admin | /sellos/inventory/portal-listings | After an alert has been read, open To review. | The candidate shows the source Portal alert email and the portal name, with title, price or rent, area, locality and the link. It is not approved.

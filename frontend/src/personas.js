@@ -74,6 +74,13 @@ export const PERSONAS = [
 				to: "/inventory/import",
 				area: "inventory",
 			},
+			// SellOS prompt 6: chat exports from partner groups.
+			{
+				key: "whatsapp-groups",
+				label: "WhatsApp groups",
+				to: "/inventory/whatsapp-groups",
+				area: "inventory",
+			},
 			{ key: "users", label: "Users", to: "/company/users", area: "company" },
 			{
 				key: "company-profile",

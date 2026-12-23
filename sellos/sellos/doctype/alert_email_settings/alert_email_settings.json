@@ -1,0 +1,104 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "host",
+  "port",
+  "user",
+  "password",
+  "folder",
+  "last_uid",
+  "uid_validity",
+  "connected",
+  "last_checked",
+  "last_result",
+  "rules"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Read alert emails"
+  },
+  {
+   "fieldname": "host",
+   "fieldtype": "Data",
+   "label": "Mail server"
+  },
+  {
+   "fieldname": "port",
+   "fieldtype": "Int",
+   "label": "Port",
+   "default": "993"
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Data",
+   "label": "Mailbox"
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Mailbox password"
+  },
+  {
+   "fieldname": "folder",
+   "fieldtype": "Data",
+   "label": "Folder",
+   "default": "INBOX"
+  },
+  {
+   "fieldname": "last_uid",
+   "fieldtype": "Int",
+   "label": "Last message read"
+  },
+  {
+   "fieldname": "uid_validity",
+   "fieldtype": "Data",
+   "label": "Mailbox version"
+  },
+  {
+   "fieldname": "connected",
+   "fieldtype": "Check",
+   "label": "Connected"
+  },
+  {
+   "fieldname": "last_checked",
+   "fieldtype": "Datetime",
+   "label": "Last checked"
+  },
+  {
+   "fieldname": "last_result",
+   "fieldtype": "Small Text",
+   "label": "Last result"
+  },
+  {
+   "fieldname": "rules",
+   "fieldtype": "Table",
+   "label": "Alert rules",
+   "options": "Alert Email Rule"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 1,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "Alert Email Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "prompt",
+ "field_order": [
+  "whatsapp_group",
+  "id_key",
+  "sender",
+  "sent_on",
+  "state",
+  "rules_done",
+  "text",
+  "candidates"
+ ],
+ "fields": [
+  {
+   "fieldname": "whatsapp_group",
+   "fieldtype": "Link",
+   "label": "Group",
+   "options": "WhatsApp Group",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "id_key",
+   "fieldtype": "Data",
+   "label": "Message id key",
+   "search_index": 1
+  },
+  {
+   "fieldname": "sender",
+   "fieldtype": "Data",
+   "label": "Sender record"
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "Counted\nWaiting for the AI model\nRead",
+   "default": "Counted",
+   "search_index": 1
+  },
+  {
+   "fieldname": "rules_done",
+   "fieldtype": "Check",
+   "label": "Rule reading done"
+  },
+  {
+   "fieldname": "text",
+   "fieldtype": "Long Text",
+   "label": "Text",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "candidates",
+   "fieldtype": "Small Text",
+   "label": "Candidates made"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "WhatsApp Post",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

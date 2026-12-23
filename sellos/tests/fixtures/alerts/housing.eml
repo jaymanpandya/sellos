@@ -1,0 +1,13 @@
+From: Housing.com <alerts@housing.com>
+To: zz.test@example.com
+Subject: New properties matching your search
+Message-ID: <zz-test@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>Hi ZZ Test, 2 new homes for you.</p>
+<table><tr><td><img src="https://images.housing.com/zz1.jpg"></td><td><p>2 BHK Apartment in Khar West</p><p>&#8377; 2.4 Cr</p><p>820 sq ft carpet, ZZ Test Heights</p><a href="https://housing.com/in/buy/zz-test-1001?utm_source=alert">View details</a></td></tr></table>
+<table><tr><td><p>1 BHK Apartment in Juhu</p><p>&#8377; 55,000 rent</p><p>500 sq ft</p><a href="https://housing.com/in/rent/zz-test-1002?utm_source=alert">View details</a></td></tr></table>
+<p><a href="https://housing.com/unsubscribe/zz">Unsubscribe</a></p>
+</body></html>

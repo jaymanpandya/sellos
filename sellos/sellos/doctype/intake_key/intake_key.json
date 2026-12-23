@@ -24,7 +24,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Scope",
-   "options": "Lead intake\nListings read",
+   "options": "Lead intake\nListings read\nWhatsApp intake",
    "reqd": 1,
    "set_only_once": 1
   },
@@ -48,7 +48,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-21 00:00:00.000000",
+ "modified": "2026-12-23 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "Intake Key",

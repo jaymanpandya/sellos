@@ -18,6 +18,7 @@ from sellos.access.test_webhook_guest_guard import (
 	REQUIRED_INTAKE_CHECKS,
 	guest_methods_in_sellos,
 	registered_intakes,
+	registered_keyed_intakes,
 	registered_listings_feeds,
 	registered_webhooks,
 )
@@ -296,7 +297,12 @@ class TestStillOneKindOfGuestMethod(CampaignSubmitCase):
 			self.assertTrue(checks.get(name), name)
 		self.assertIn("allowed website domains", checks["form_gate"])
 		self.assertIn("campaign_form", checks["field_validation"])
-		registered = {**registered_webhooks(), **registered_intakes(), **registered_listings_feeds()}
+		registered = {
+			**registered_webhooks(),
+			**registered_intakes(),
+			**registered_listings_feeds(),
+			**registered_keyed_intakes(),
+		}
 		self.assertEqual([m for m in guests if m not in registered], [])
 		self.assertEqual([m for m in guests if "campaign" in m], [], "the campaign form adds no method")
 

@@ -45,6 +45,7 @@ export const ROUTE_GATES = {
 	buildings: ["sellos.intel.buildings_api.list_buildings"],
 	"portal-listings": ["sellos.scraper.api.list_listing_candidates"],
 	"facebook-capture": ["sellos.scraper.api.save_facebook_post"],
+	"whatsapp-groups": ["sellos.whatsapp.groups.api.get_whatsapp_groups"],
 	listings: ["sellos.inventory.listings.listing_overview"],
 	"building-market": ["sellos.intel.comparables_api.get_market_profile"],
 	assistant: ["sellos.intel.assistant.ask_assistant"],
@@ -88,6 +89,6 @@ export const APPROVED_FIRM_ROUTES = new Set(["partner-register", "partner-shared
 // method the matrix does not list is refused, so a mistyped gate fails closed.
 export function gateAllows(methodRoles, gate, roles) {
 	return gate.every((method) =>
-		(methodRoles[method] || []).some((role) => roles.includes(role)),
+		(methodRoles[method] || []).some((role) => roles.includes(role))
 	);
 }

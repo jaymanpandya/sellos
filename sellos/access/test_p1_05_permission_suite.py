@@ -710,6 +710,25 @@ SAMPLE_CALLS = {
 	"sellos.whatsapp.flows.api.archive_flow": {"flow": "{flow}"},
 	"sellos.whatsapp.flows.api.list_flow_runs": {},
 	"sellos.whatsapp.flows.api.get_flow_run": {"run": "{flow_run}"},
+	# SOS prompt 6: WhatsApp group import. The file is not a chat export, so the upload reads nothing. The site has
+	# no AI model key and no mailbox, so reading the waiting messages and the mailbox calls answer and do nothing.
+	"sellos.whatsapp.groups.api.get_whatsapp_groups": {},
+	"sellos.whatsapp.groups.api.upload_whatsapp_exports": {
+		"files": [{"filename": "p6.txt", "content_base64": "cDYgbWF0cml4"}]
+	},
+	"sellos.whatsapp.groups.api.save_whatsapp_group": {"name": "{wa_group}", "enabled": 0},
+	"sellos.whatsapp.groups.api.create_whatsapp_intake_key": {},
+	"sellos.whatsapp.groups.api.save_whatsapp_import_settings": {"active_days": 90, "keep_text_days": 90},
+	"sellos.whatsapp.groups.api.read_waiting_messages": {},
+	"sellos.whatsapp.groups.api.remove_whatsapp_requirement": {"name": "p6-none"},
+	"sellos.whatsapp.groups.api.list_whatsapp_partners": {},
+	"sellos.whatsapp.groups.api.verify_whatsapp_partners": {"names": ["p6-none"]},
+	"sellos.whatsapp.groups.api.remove_whatsapp_partners": {"names": ["p6-none"]},
+	# SOS prompt 6: the alert email mailbox. Nothing is configured, so no mail server is reached.
+	"sellos.scraper.alerts.api.get_alert_intake": {},
+	"sellos.scraper.alerts.api.save_alert_intake": {"values": {}},
+	"sellos.scraper.alerts.api.check_alert_connection": {},
+	"sellos.scraper.alerts.api.check_alerts_now": {},
 }
 
 # What a refused call may raise. A role check raises PermissionError. A record the user can't see
@@ -1264,7 +1283,10 @@ class TestEveryMethodAsEveryone(IntegrationTestCase):
 				"micro_market": spare_markets["split"].name,
 			}
 		).insert()
+		from sellos.whatsapp.groups import importer
+
 		self.names = {
+			"wa_group": importer.group_for("P6 Matrix Group").name,
 			"wa_conversation": wa_conversation.name,
 			"flow": flow_doc["name"],
 			"flow_graph": flow_graph,

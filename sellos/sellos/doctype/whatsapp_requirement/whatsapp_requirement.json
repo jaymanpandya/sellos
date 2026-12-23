@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "whatsapp_group",
+  "posted_on",
+  "poster_name",
+  "phone",
+  "phone_masked",
+  "poster_key",
+  "text_key",
+  "text",
+  "locality",
+  "micro_market"
+ ],
+ "fields": [
+  {
+   "fieldname": "whatsapp_group",
+   "fieldtype": "Link",
+   "label": "Group",
+   "options": "WhatsApp Group"
+  },
+  {
+   "fieldname": "posted_on",
+   "fieldtype": "Datetime",
+   "label": "Posted"
+  },
+  {
+   "fieldname": "poster_name",
+   "fieldtype": "Data",
+   "label": "Poster"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "phone_masked",
+   "fieldtype": "Data",
+   "label": "Phone (masked)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "poster_key",
+   "fieldtype": "Data",
+   "label": "Poster key",
+   "search_index": 1
+  },
+  {
+   "fieldname": "text_key",
+   "fieldtype": "Data",
+   "label": "Text key"
+  },
+  {
+   "fieldname": "text",
+   "fieldtype": "Long Text",
+   "label": "What they need"
+  },
+  {
+   "fieldname": "locality",
+   "fieldtype": "Data",
+   "label": "Locality"
+  },
+  {
+   "fieldname": "micro_market",
+   "fieldtype": "Link",
+   "label": "Micro market",
+   "options": "Micro Market"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "WhatsApp Requirement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

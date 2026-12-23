@@ -1,0 +1,92 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "files_read",
+  "messages_read",
+  "listings_found",
+  "merged_reposts",
+  "new_partners",
+  "updated_partners",
+  "no_number",
+  "waiting",
+  "status",
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "files_read",
+   "fieldtype": "Int",
+   "label": "Files read"
+  },
+  {
+   "fieldname": "messages_read",
+   "fieldtype": "Int",
+   "label": "Messages read"
+  },
+  {
+   "fieldname": "listings_found",
+   "fieldtype": "Int",
+   "label": "Listings found"
+  },
+  {
+   "fieldname": "merged_reposts",
+   "fieldtype": "Int",
+   "label": "Merged reposts"
+  },
+  {
+   "fieldname": "new_partners",
+   "fieldtype": "Int",
+   "label": "New partners"
+  },
+  {
+   "fieldname": "updated_partners",
+   "fieldtype": "Int",
+   "label": "Existing partners updated"
+  },
+  {
+   "fieldname": "no_number",
+   "fieldtype": "Int",
+   "label": "Senders without a number"
+  },
+  {
+   "fieldname": "waiting",
+   "fieldtype": "Int",
+   "label": "Waiting for the AI model"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Reading\nDone",
+   "default": "Done"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "WhatsApp Import",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

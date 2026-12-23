@@ -28,6 +28,7 @@ const AREA_OF_KEY = {
 	"response-alerts": "calls",
 	inventory: "inventory",
 	"inventory-import": "inventory",
+	"whatsapp-groups": "inventory",
 	commission: "money",
 	earnings: "money",
 	results: "money",

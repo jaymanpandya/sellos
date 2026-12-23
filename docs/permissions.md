@@ -238,6 +238,8 @@ on a company site, because the data scope above is "none".
 | `sellos.scraper.api.get_scraper_run_state`, `run_scraper_now` (C1, the Run now button on Portal listings: a Company Admin or an Agent starts a live run of the sources a Company Admin switched on, on the long queue, with the schedule limits, the proxy and one session per source; a source that is off is never run, and no portal is called by a test) | Company Admin, Agent |
 | `sellos.scraper.api.list_listing_candidates`, `approve_listing_candidate`, `reject_listing_candidate` (SOS-P6-08, the review queue of listings read from portals: an approved candidate becomes a draft listing, never published, or a seller lead) | Company Admin, Agent |
 | `sellos.scraper.api.save_facebook_post` (SOS-P6-10, an agent shares or pastes a Facebook group post, signed in as themselves, and it joins the review queue as a candidate listing. Nothing is read from Facebook. The poster's name and phone are kept only on the candidate, the phone masked like a lead's (a Company Admin also sees it in full), and deleted when the candidate is rejected) | Company Admin, Agent |
+| `sellos.whatsapp.groups.api.get_whatsapp_groups`, `upload_whatsapp_exports`, `save_whatsapp_group`, `create_whatsapp_intake_key`, `save_whatsapp_import_settings`, `read_waiting_messages`, `remove_whatsapp_requirement`, `list_whatsapp_partners`, `verify_whatsapp_partners`, `remove_whatsapp_partners` (WhatsApp group import: nothing is sent to anyone) | Company Admin |
+| `sellos.scraper.alerts.api.get_alert_intake`, `save_alert_intake`, `check_alert_connection`, `check_alerts_now` (portal alert email intake: the mailbox password is kept encrypted and never returned) | Company Admin |
 
 Each story that adds a method adds a row here.
 
@@ -300,6 +302,18 @@ Registered public intake methods (one row each as they are built):
 | `sellos.crm.website_form.submit_website_lead` (the website's form: name, phone, optional email, message, form name and the consent wording shown; body cap 16 KB, 60 requests a minute per address and 300 per tenant, honeypot field `company_url`, the company's "Lead intake" key in the `key` field, made and rotated by a Company Admin, only its hash kept and shown once; SOS-P4-12 adds the known fields `campaign_form` and `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content` (200 characters each), and one declared check of the same method: a form id must be an Active, unarchived Campaign Form and the page's Origin or Referer must be on the form's allowed website domains, else the same short answer as a bad key, before any write; the script that draws the form is the static file `/assets/sellos/campaign-form.js`, which sets no cookie and reads no record) | SOS-P1-09 | A client and a lead (or the lead the number belongs to) through `sellos.crm.intake.take`. With wording: an inquiry Consent Record (7 days) with a private evidence file and the lead Consented. Without wording: accepted, the lead stays Unknown, a Lead Activity records the warning and no Consent Record is made. With a campaign form (SOS-P4-12) the lead is tagged with the form's campaign and the UTM details, and the evidence names the form and the page |
 
 A missed call to the 022 number (SOS-P2-08) is not a public method: it arrives as a Plivo event through the provider webhook (`plivo_call_event`, signature first) and goes to the same `sellos.crm.intake.take`.
+
+## Keyed intake
+
+A method the company's own machine calls with no SellOS user (WhatsApp group import). It is registered with
+`sellos.access.keyed_intake`, is POST only, and checks the key in the `X-SellOS-Key` header. Only a hash of the key is
+stored, the key is shown once, and a Company Admin can rotate it. A wrong key gets "The key was refused." and writes
+nothing. The body size is capped and requests are rate limited per tenant. It can only store group messages, and it
+sends nothing. The guest guard test fails the build if it does not declare these checks.
+
+| Method | Key |
+| --- | --- |
+| `sellos.whatsapp.groups.listener.receive` | WhatsApp intake |
 
 ## Client views
 

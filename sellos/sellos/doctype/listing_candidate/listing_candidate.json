@@ -31,6 +31,14 @@
   "last_seen",
   "run",
   "sightings",
+  "group_name",
+  "confidence",
+  "rent",
+  "possession",
+  "repost_count",
+  "possible_duplicate_of",
+  "poster_key",
+  "text_key",
   "section_decision",
   "approved_as",
   "listing",
@@ -195,6 +203,55 @@
    "options": "Listing Candidate Sighting"
   },
   {
+   "fieldname": "group_name",
+   "fieldtype": "Data",
+   "label": "WhatsApp group",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Int",
+   "label": "Confidence (percent)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "rent",
+   "fieldtype": "Currency",
+   "label": "Rent per month"
+  },
+  {
+   "fieldname": "possession",
+   "fieldtype": "Data",
+   "label": "Possession or availability"
+  },
+  {
+   "fieldname": "repost_count",
+   "fieldtype": "Int",
+   "label": "Reposts",
+   "read_only": 1
+  },
+  {
+   "fieldname": "possible_duplicate_of",
+   "fieldtype": "Link",
+   "label": "Possible duplicate of",
+   "options": "Listing Candidate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "poster_key",
+   "fieldtype": "Data",
+   "label": "Poster key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "text_key",
+   "fieldtype": "Data",
+   "label": "Text key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
    "fieldname": "section_decision",
    "fieldtype": "Section Break",
    "label": "Decision"
@@ -238,7 +295,7 @@
  "issingle": 0,
  "istable": 0,
  "links": [],
- "modified": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-23 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "SellOS",
  "name": "Listing Candidate",

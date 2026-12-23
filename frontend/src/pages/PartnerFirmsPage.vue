@@ -20,11 +20,11 @@
 			</PageHeader>
 		</template>
 
-		<template v-if="!loadError" #kpis>
+		<template v-if="!loadError && tab === 'firms'" #kpis>
 			<KpiStrip :items="kpis" data-testid="sellos-partners-stats" />
 		</template>
 
-		<template #filters>
+		<template v-if="tab === 'firms'" #filters>
 			<FilterBar
 				v-model:search="search"
 				search-label="Search firms"
@@ -64,7 +64,11 @@
 		>
 			{{ notice }}
 		</p>
-		<div v-if="loadError" class="mb-ui-md" data-testid="sellos-partners-load-error">
+		<PageTabs v-model="tab" :tabs="tabs" label="Channel partners" />
+
+		<WhatsAppContacts v-if="tab === 'whatsapp'" @invite="inviteContact" />
+
+		<div v-else-if="loadError" class="mb-ui-md" data-testid="sellos-partners-load-error">
 			<LoadError :message="loadError" @retry="load" />
 		</div>
 
@@ -263,9 +267,11 @@ import FilterBar from "../components/FilterBar.vue";
 import KpiStrip from "../components/KpiStrip.vue";
 import LoadError from "../components/LoadError.vue";
 import PageHeader from "../components/PageHeader.vue";
+import PageTabs from "../components/PageTabs.vue";
 import PageTemplate from "../components/PageTemplate.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { partnersApi } from "../company/partnersApi";
+import WhatsAppContacts from "../company/WhatsAppContacts.vue";
 import { serverMessage } from "../crm/crmApi";
 import { formatWhen } from "../format";
 
@@ -289,6 +295,24 @@ const suspending = ref(null);
 const viewing = ref(null);
 const reason = ref("");
 const form = reactive({ firm_name: "", contact_person: "", email: "", phone: "" });
+
+const tab = ref("firms");
+const tabs = [
+	{ key: "firms", label: "Partner firms" },
+	{ key: "whatsapp", label: "Unverified from WhatsApp" },
+];
+// A contact from a group goes to the usual invitation, which needs the contact person's email.
+function inviteContact(contact) {
+	error.value = "";
+	notice.value = "";
+	Object.assign(form, {
+		firm_name: "",
+		contact_person: contact.display_name,
+		email: "",
+		phone: contact.phone.startsWith("+91") ? contact.phone : "",
+	});
+	inviting.value = true;
+}
 
 const search = ref("");
 const statusFilter = ref("");

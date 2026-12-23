@@ -37,6 +37,7 @@ const ResponseAlertsPage = () => import("./pages/ResponseAlertsPage.vue");
 const TeamsPage = () => import("./pages/TeamsPage.vue");
 const BuildingsPage = () => import("./pages/BuildingsPage.vue");
 const PortalListingsPage = () => import("./pages/PortalListingsPage.vue");
+const WhatsAppGroupsPage = () => import("./pages/WhatsAppGroupsPage.vue");
 const FacebookCapturePage = () => import("./pages/FacebookCapturePage.vue");
 const WhatsNewPage = () => import("./pages/WhatsNewPage.vue");
 const CampaignFormsPage = () => import("./pages/CampaignFormsPage.vue");
@@ -304,6 +305,13 @@ export function createAppRouter() {
 				name: "buildings",
 				component: BuildingsPage,
 				meta: { area: "inventory", title: "Buildings", crumb: "Inventory" },
+			},
+			{
+				// SellOS prompt 6: chat exports and the listener of partner groups. A Company Admin only.
+				path: "/inventory/whatsapp-groups",
+				name: "whatsapp-groups",
+				component: WhatsAppGroupsPage,
+				meta: { area: "inventory", title: "WhatsApp groups", crumb: "Inventory" },
 			},
 			{
 				path: "/inventory/portal-listings",

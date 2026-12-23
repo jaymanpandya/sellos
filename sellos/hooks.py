@@ -239,11 +239,14 @@ scheduler_events = {
 	},
 	"daily": [
 		"sellos.intel.party_names.purge_expired",  # SOS-P3-12
+		"sellos.whatsapp.groups.jobs.purge_source_text",  # SellOS prompt 6: retention of group message text
 		"sellos.intel.nightly.run_scheduled",  # SOS-P3-07
 		"sellos.reports.engine.refresh_all_summaries",  # SOS-P5-01
 	],
 	"hourly": [
 		"sellos.intel.runner.run_scheduled",  # SOS-P3-01
+		"sellos.whatsapp.groups.jobs.read_waiting",  # SellOS prompt 6: messages waiting for the AI model
+		"sellos.scraper.alerts.mailbox.run_scheduled",  # SellOS prompt 6: portal alert emails
 		"sellos.reports.exports.send_due_schedules",  # SOS-P5-04
 		"sellos.crm.consent.expire_due_records",
 		"sellos.provisioning.usage.collect_hourly",  # SOS-P5-03: the control site reads each company's totals

@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "prompt",
+ "field_order": [
+  "whatsapp_group",
+  "display_name",
+  "phone_key",
+  "phone_masked",
+  "message_count",
+  "first_seen",
+  "last_seen",
+  "joined_on",
+  "left_on",
+  "localities",
+  "property_types"
+ ],
+ "fields": [
+  {
+   "fieldname": "whatsapp_group",
+   "fieldtype": "Link",
+   "label": "Group",
+   "options": "WhatsApp Group",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "display_name",
+   "fieldtype": "Data",
+   "label": "Name"
+  },
+  {
+   "fieldname": "phone_key",
+   "fieldtype": "Data",
+   "label": "Phone key",
+   "permlevel": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "phone_masked",
+   "fieldtype": "Data",
+   "label": "Phone (masked)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "message_count",
+   "fieldtype": "Int",
+   "label": "Messages"
+  },
+  {
+   "fieldname": "first_seen",
+   "fieldtype": "Datetime",
+   "label": "First seen"
+  },
+  {
+   "fieldname": "last_seen",
+   "fieldtype": "Datetime",
+   "label": "Last seen"
+  },
+  {
+   "fieldname": "joined_on",
+   "fieldtype": "Datetime",
+   "label": "Joined"
+  },
+  {
+   "fieldname": "left_on",
+   "fieldtype": "Datetime",
+   "label": "Left"
+  },
+  {
+   "fieldname": "localities",
+   "fieldtype": "Small Text",
+   "label": "Localities posted"
+  },
+  {
+   "fieldname": "property_types",
+   "fieldtype": "Small Text",
+   "label": "Property types posted"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "WhatsApp Group Sender",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

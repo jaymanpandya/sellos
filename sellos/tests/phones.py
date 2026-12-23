@@ -31,6 +31,12 @@ def _first_valid(build, seed):
 	raise ValueError(f"No valid number found for seed {seed}")
 
 
+def group_fixture_mobile(n):
+	"""The fake numbers written in the WhatsApp export fixtures (sellos/tests/fixtures/whatsapp): the range
+	99999 00100 to 99999 00199, given by Jayman for them. n is 0 to 99."""
+	return "+91" + str(9_999_900_100 + n)
+
+
 def in_mobile(seed=1):
 	"""An Indian mobile number: +91 and ten digits that start with 6, 7, 8 or 9."""
 	return _first_valid(lambda s: f"+91{6_000_000_000 + (s * _STEP) % 4_000_000_000}", seed)

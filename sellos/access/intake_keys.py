@@ -14,7 +14,8 @@ from frappe import _
 DOCTYPE = "Intake Key"
 LEAD_INTAKE = "Lead intake"
 LISTINGS_READ = "Listings read"
-SCOPES = (LEAD_INTAKE, LISTINGS_READ)
+WHATSAPP_INTAKE = "WhatsApp intake"  # the WhatsApp group listener endpoint
+SCOPES = (LEAD_INTAKE, LISTINGS_READ, WHATSAPP_INTAKE)
 
 
 def hash_key(key: str) -> str:

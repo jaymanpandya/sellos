@@ -81,17 +81,26 @@
 		>
 			<template #cell-title="{ row }">
 				<NameCell :name="row.title" :detail="row.building_text || row.locality || ''" />
+				<CellText
+					v-if="row.possible_duplicate_of"
+					value="Possible duplicate"
+					muted
+					data-testid="sellos-candidate-duplicate-mark"
+				/>
 			</template>
 			<template #cell-price="{ row }">
 				<CellText :value="money(row.price)" />
 			</template>
 			<template #cell-sources="{ row }">
-				<CellText :value="row.sources.map(label).join(', ')" />
+				<CellText :value="row.source_labels.join(', ')" />
+				<CellText :value="row.group_name" muted blank />
 			</template>
 		</DataTable>
 
+		<AlertEmailIntake v-if="tab === 'Sources'" class="mb-ui-md" />
+
 		<DataTable
-			v-else
+			v-if="tab === 'Sources'"
 			title="Sources"
 			caption="Portal sources"
 			:columns="sourceColumns"
@@ -120,8 +129,8 @@
 						row.health_status === 'Failing'
 							? 'danger'
 							: row.health_status === 'OK'
-								? 'success'
-								: 'neutral'
+							? 'success'
+							: 'neutral'
 					"
 					:label="row.health_status"
 				/>
@@ -131,7 +140,7 @@
 		<FormDrawer
 			:open="drawer === 'candidate'"
 			:title="candidate.title || 'Candidate listing'"
-			text="Check the details against the portal page, then decide."
+			text="Check the details against where it was posted, then decide."
 			submit-label="Close"
 			testid="sellos-candidate-form"
 			submit-testid="sellos-candidate-close"
@@ -158,7 +167,37 @@
 					<ReadField label="Posted" :value="candidate.posted_date || ''" />
 					<ReadField label="Posted by" :value="candidate.poster_type || ''" />
 					<ReadField label="Sale or rent" :value="candidate.deal_type || ''" />
+					<ReadField label="Rent per month" :value="money(candidate.rent)" />
+					<ReadField label="Possession" :value="candidate.possession || ''" />
+					<ReadField label="Source" :value="candidate.source_label || ''" />
+					<ReadField
+						label="Confidence"
+						:value="candidate.confidence ? `${candidate.confidence} percent` : ''"
+					/>
 				</FieldGrid>
+			</FormSection>
+			<FormSection v-if="candidate.group_name" title="From the group">
+				<FieldGrid data-testid="sellos-candidate-group">
+					<ReadField label="Group" :value="candidate.group_name" />
+					<ReadField label="Reposts" :value="String(candidate.repost_count || 0)" />
+					<ReadField
+						label="Last seen"
+						:value="candidate.last_seen ? formatWhen(candidate.last_seen) : ''"
+					/>
+					<ReadField
+						v-if="candidate.possible_duplicate_of"
+						label="Possible duplicate of"
+						:value="candidate.possible_duplicate_title"
+						data-testid="sellos-candidate-duplicate"
+					/>
+				</FieldGrid>
+				<p
+					v-if="candidate.source_text"
+					class="ui-text-secondary whitespace-pre-line md:col-span-2"
+					data-testid="sellos-candidate-text"
+				>
+					{{ candidate.source_text }}
+				</p>
 			</FormSection>
 			<FormSection v-if="candidate.poster" title="Poster">
 				<FieldGrid data-testid="sellos-candidate-poster">
@@ -180,12 +219,13 @@
 			<FormSection title="Seen on">
 				<ul class="md:col-span-2" data-testid="sellos-candidate-sightings">
 					<li
-						v-for="s in candidate.sightings || []"
-						:key="s.source_url"
+						v-for="(s, index) in candidate.sightings || []"
+						:key="index"
 						class="ui-text-secondary"
 						data-testid="sellos-candidate-sighting"
 					>
-						{{ label(s.source) }}: {{ s.source_url }}
+						{{ label(s.source)
+						}}<template v-if="s.source_url">: {{ s.source_url }}</template>
 					</li>
 				</ul>
 			</FormSection>
@@ -389,7 +429,8 @@ import PageTemplate from "../components/PageTemplate.vue";
 import ReadField from "../components/ReadField.vue";
 import StatusBadge from "../components/StatusBadge.vue";
 import { serverMessage } from "../crm/crmApi";
-import { formatMoney, plural } from "../format";
+import { formatMoney, formatWhen, plural } from "../format";
+import AlertEmailIntake from "../scraper/AlertEmailIntake.vue";
 import { scraperApi } from "../scraper/scraperApi";
 import { session } from "../session";
 
@@ -461,6 +502,10 @@ const labels = {
 	housing: "Housing.com",
 	nobroker: "NoBroker",
 	facebook: "Facebook group",
+	whatsapp: "WhatsApp groups",
+	"email-99acres": "Portal alert email: 99acres",
+	"email-magicbricks": "Portal alert email: MagicBricks",
+	"email-housing": "Portal alert email: Housing.com",
 };
 const label = (key) => labels[key] || key;
 const money = (n) => (n ? formatMoney(n) : "");

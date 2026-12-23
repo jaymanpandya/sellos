@@ -80,6 +80,23 @@ def registered_listings_feeds():
 	return module.declared_listings_feeds()
 
 
+# What every keyed intake method declares (docs/permissions.md, "Keyed intake"). SellOS prompt 6.
+REQUIRED_KEYED_CHECKS = (
+	"key_scope",  # the per company key record's scope; only its hash is kept
+	"key_header",  # the key travels in a header, never the URL
+	"max_body_bytes",  # the body size cap
+	"rate_limit_per_tenant",  # requests per minute, per tenant
+	"writes",  # what it may write
+)
+
+
+def registered_keyed_intakes():
+	from sellos.access.keyed_intake import declared_keyed_intakes, load_keyed_modules
+
+	load_keyed_modules()
+	return declared_keyed_intakes()
+
+
 def guest_methods_in_sellos():
 	import_all_sellos_modules()
 	return sorted(
@@ -91,7 +108,12 @@ def guest_methods_in_sellos():
 
 class TestGuestMethodsAreWebhooks(IntegrationTestCase):
 	def test_every_guest_method_is_a_registered_webhook_intake_or_listings_feed(self):
-		registered = {**registered_webhooks(), **registered_intakes(), **registered_listings_feeds()}
+		registered = {
+			**registered_webhooks(),
+			**registered_intakes(),
+			**registered_listings_feeds(),
+			**registered_keyed_intakes(),
+		}
 		unregistered = [path for path in guest_methods_in_sellos() if path not in registered]
 		self.assertEqual(
 			unregistered,
@@ -120,8 +142,21 @@ class TestGuestMethodsAreWebhooks(IntegrationTestCase):
 			for name in REQUIRED_LISTINGS_CHECKS:
 				self.assertTrue(checks.get(name), f"{path} does not declare {name}")
 
+	def test_every_registered_keyed_intake_declares_every_check_and_is_a_guest_method(self):
+		import_all_sellos_modules()
+		guests = set(guest_methods_in_sellos())
+		for path, checks in registered_keyed_intakes().items():
+			for name in REQUIRED_KEYED_CHECKS:
+				self.assertTrue(checks.get(name), f"{path} does not declare {name}")
+			self.assertIn(path, guests, f"{path} is registered as keyed intake but does not allow guests")
+
 	def test_a_method_is_only_one_kind(self):
-		kinds = (set(registered_webhooks()), set(registered_intakes()), set(registered_listings_feeds()))
+		kinds = (
+			set(registered_webhooks()),
+			set(registered_intakes()),
+			set(registered_listings_feeds()),
+			set(registered_keyed_intakes()),
+		)
 		for i, a in enumerate(kinds):
 			for b in kinds[i + 1 :]:
 				self.assertEqual(sorted(a & b), [], "a guest method is one kind, not two")
@@ -166,6 +201,8 @@ class TestRealIntakeMethodIsRegistered(IntegrationTestCase):
 				self.METHOD,
 				"sellos.crm.website_form.submit_website_lead",
 				"sellos.inventory.listings_feed.published_listings",
+				# SellOS prompt 6 added the group listener's keyed intake.
+				"sellos.whatsapp.groups.listener.receive",
 			],
 		)
 

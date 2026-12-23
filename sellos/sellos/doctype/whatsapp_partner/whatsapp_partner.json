@@ -1,0 +1,138 @@
+{
+ "actions": [],
+ "creation": "2026-12-23 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "field_order": [
+  "phone_key",
+  "phone_masked",
+  "display_name",
+  "status",
+  "source",
+  "consent",
+  "firm",
+  "group_names",
+  "first_seen",
+  "last_message_on",
+  "message_count",
+  "joined_on",
+  "left_on",
+  "localities",
+  "property_types"
+ ],
+ "fields": [
+  {
+   "fieldname": "phone_key",
+   "fieldtype": "Data",
+   "label": "Phone",
+   "reqd": 1,
+   "unique": 1,
+   "permlevel": 1
+  },
+  {
+   "fieldname": "phone_masked",
+   "fieldtype": "Data",
+   "label": "Phone (masked)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "display_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Unverified\nVerified\nPartner firm",
+   "default": "Unverified",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "label": "Source"
+  },
+  {
+   "fieldname": "consent",
+   "fieldtype": "Data",
+   "label": "Consent",
+   "default": "Not asked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "firm",
+   "fieldtype": "Link",
+   "label": "Partner firm",
+   "options": "Channel Partner Firm"
+  },
+  {
+   "fieldname": "group_names",
+   "fieldtype": "Small Text",
+   "label": "Groups"
+  },
+  {
+   "fieldname": "first_seen",
+   "fieldtype": "Datetime",
+   "label": "First seen"
+  },
+  {
+   "fieldname": "last_message_on",
+   "fieldtype": "Datetime",
+   "label": "Last message"
+  },
+  {
+   "fieldname": "message_count",
+   "fieldtype": "Int",
+   "label": "Messages"
+  },
+  {
+   "fieldname": "joined_on",
+   "fieldtype": "Datetime",
+   "label": "Joined"
+  },
+  {
+   "fieldname": "left_on",
+   "fieldtype": "Datetime",
+   "label": "Left"
+  },
+  {
+   "fieldname": "localities",
+   "fieldtype": "Small Text",
+   "label": "Localities posted"
+  },
+  {
+   "fieldname": "property_types",
+   "fieldtype": "Small Text",
+   "label": "Property types posted"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-23 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "SellOS",
+ "name": "WhatsApp Partner",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 0,
+   "read": 1
+  },
+  {
+   "role": "SellOS Company Admin",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "display_name"
+}
