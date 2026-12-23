@@ -7,6 +7,7 @@ sends nothing. Running it again changes nothing.
 """
 
 import base64
+import os
 
 import frappe
 
@@ -30,7 +31,8 @@ def seed():
 	check_demo_site()
 	from sellos.whatsapp.groups import api
 
-	path = frappe.get_app_path("sellos", "tests", "fixtures", "whatsapp", EXPORT)
+	# joined by hand: get_app_path would rewrite the file name's spaces and capitals
+	path = os.path.join(frappe.get_app_path("sellos"), "tests", "fixtures", "whatsapp", EXPORT)
 	with open(path, "rb") as source:
 		content = base64.b64encode(source.read()).decode()
 	previous = frappe.session.user

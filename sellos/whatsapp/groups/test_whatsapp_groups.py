@@ -15,6 +15,7 @@ from sellos.access.matrix import MATRIX
 from sellos.access.roles import COMPANY_ADMIN, ensure_roles
 from sellos.scraper import api as scraper_api
 from sellos.telephony import dnd
+from sellos.testing import whatsapp_demo
 from sellos.testing.users import TEST_USERS, create_test_users
 from sellos.tests.phones import group_fixture_mobile as fake
 from sellos.whatsapp.flows import ai_model
@@ -389,6 +390,20 @@ class TestListener(GroupCase):
 
 	def test_the_request_guard_lets_it_through(self):
 		self.assertFalse(registry.is_refused("sellos.whatsapp.groups.listener.receive"))
+
+
+class TestDemoSeed(GroupCase):
+	def test_the_demo_seed_imports_the_fixture_once(self):
+		admin = TEST_USERS["company_admin"]["email"]
+		with (
+			patch.object(whatsapp_demo, "check_demo_site"),
+			patch.object(whatsapp_demo, "_company_admin", return_value=admin),
+			patch.object(frappe.db, "commit"),
+		):
+			first = whatsapp_demo.seed()["summary"]
+			again = whatsapp_demo.seed()["summary"]
+		self.assertEqual((first["messages_read"], again["messages_read"]), (10, 0))
+		self.assertEqual(frappe.db.get_value("WhatsApp Group", {}, "group_name"), GROUP)
 
 
 class TestPermissions(GroupCase):
